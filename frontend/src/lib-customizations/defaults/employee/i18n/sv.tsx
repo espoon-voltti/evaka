@@ -952,7 +952,7 @@ export const sv: typeof fi = {
     childDocuments: {
       title: {
         internal: 'Pedagogiska dokument',
-        decision: 'Andra beslut',
+        decision: 'Andra beslut och brev om hörande',
         external: 'Dokument som ska fyllas i av vårdnadshavare'
       },
       table: {
@@ -972,10 +972,18 @@ export const sv: typeof fi = {
       },
       addNew: {
         internal: 'Skapa nytt pedagogiskt dokument',
-        decision: 'Skapa nytt beslut',
+        decision: 'Skapa nytt beslut eller brev om hörande',
         external: 'Skapa dokument som ska fyllas i av vårdnadshavare'
       },
       select: 'Välj dokument',
+      selectCase: 'Välj ärende',
+      newCase: 'Inled ett nytt ärende',
+      closeCase: 'Avsluta ärendet',
+      closeCaseConfirmation:
+        'Vill du verkligen avsluta ärendet? Därefter kan inget beslut längre fogas till det.',
+      caseIdentifier: 'Ärendets identifikation',
+      caseOpen: 'Öppet',
+      caseClosed: 'Avslutat',
       removeConfirmation: 'Vill du verkligen radera dokumentet?',
       confirmation:
         'Är du säker på att du vill öppna detta dokument för barnet? Alla dokument publiceras för vårdnadshavare och arkiveras automatiskt vid slutet av verksamhetsperioden',
@@ -5094,6 +5102,7 @@ export const sv: typeof fi = {
       LEOPS: 'Förskoleplan',
       CITIZEN_BASIC: 'Dokument som fylls i tillsammans med vårdnadshavare',
       OTHER_DECISION: 'Beslutsdokument',
+      HEARING_INVITATION: 'Brev om hörande',
       OTHER: 'Annat barndokument'
     },
     documentTypeInfos: {
@@ -5101,6 +5110,8 @@ export const sv: typeof fi = {
         'Detta är ett dokument som både kommuninvånare och personal kan fylla i. Vid behov kan personalen svara på frågorna först, varefter dokumentet kan skickas till kommuninvånaren för ifyllnad i eVaka.',
       OTHER_DECISION:
         'Detta används för att göra alla beslutsmallar utom beslut relaterade till ansökningar',
+      HEARING_INVITATION:
+        'Kallelse till hörande av vårdnadshavarna. Skickas till vårdnadshavarna också som Suomi.fi-meddelande och öppnar det ärende som det senare beslutet fogas till.',
       OTHER: 'Dokument om barnets pedagogik eller plan som fylls i av anställd'
     },
     languages: {
@@ -5221,7 +5232,7 @@ export const sv: typeof fi = {
       PUSH_NOTIFICATIONS: 'Mobilnotifieringar',
       SERVICE_APPLICATIONS: 'Ansökningar om förändring av servicebehov',
       STAFF_ATTENDANCE_INTEGRATION: 'Arbetsturplanserings­integration',
-      OTHER_DECISION: 'Övriga beslut',
+      OTHER_DECISION: 'Övriga beslut och brev om hörande',
       CITIZEN_BASIC_DOCUMENT: 'Dokument som vårdnadshavare fyller i'
     }
   },

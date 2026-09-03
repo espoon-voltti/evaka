@@ -4,7 +4,7 @@
 
 package evaka.core.document.childdocument
 
-import evaka.core.caseprocess.deleteCaseProcesses
+import evaka.core.caseprocess.deleteOrphanedCaseProcesses
 import evaka.core.document.ChildDocumentType
 import evaka.core.employee.Employee
 import evaka.core.shared.CaseProcessId
@@ -23,6 +23,7 @@ import evaka.core.shared.auth.UserRole
 import evaka.core.shared.db.Database
 import evaka.core.shared.db.Predicate
 import evaka.core.shared.db.PredicateSql
+import evaka.core.shared.db.SqlBuilder
 import evaka.core.shared.domain.Conflict
 import evaka.core.shared.domain.DateRange
 import evaka.core.shared.domain.HelsinkiDateTime
@@ -841,6 +842,27 @@ data class DeletedChildDocument(
     val sfiMessageIds: List<SfiMessageId>,
 )
 
+/**
+ * Whether a child document has passed its retention period. Spans both child_document and
+ * document_template, so the table aliases are given explicitly.
+ */
+private fun expiredChildDocumentPredicate(
+    document: String,
+    template: String,
+    now: SqlBuilder.Binding,
+    today: SqlBuilder.Binding,
+) =
+    """
+(NOT $template.archive_externally OR $document.archived_at IS NOT NULL)
+  AND CASE $template.deletion_retention_basis
+    WHEN 'STATUS_TRANSITION' THEN
+        $document.status_modified_at + make_interval(days => $template.deletion_retention_days) <= $now
+    WHEN 'PLACEMENT_END' THEN
+        (SELECT MAX(p.end_date) FROM placement p WHERE p.child_id = $document.child_id)
+            + make_interval(days => $template.deletion_retention_days) <= $today
+  END
+"""
+
 fun Database.Transaction.deleteExpiredChildDocuments(
     now: HelsinkiDateTime,
     limit: Int? = null,
@@ -854,14 +876,16 @@ WITH del_batch AS (
     SELECT cd.id
     FROM child_document cd
     JOIN document_template dt ON dt.id = cd.template_id
-    WHERE (NOT dt.archive_externally OR cd.archived_at IS NOT NULL)
-      AND CASE dt.deletion_retention_basis
-        WHEN 'STATUS_TRANSITION' THEN
-            cd.status_modified_at + make_interval(days => dt.deletion_retention_days) <= ${bind(now)}
-        WHEN 'PLACEMENT_END' THEN
-            (SELECT MAX(p.end_date) FROM placement p WHERE p.child_id = cd.child_id)
-                + make_interval(days => dt.deletion_retention_days) <= ${bind(today)}
-      END
+    WHERE ${expiredChildDocumentPredicate("cd", "dt", bind(now), bind(today))}
+      -- documents of one case process are kept until the whole case has expired, so that the
+      -- proof of an already deleted document is never lost from a case that is still retained
+      AND (cd.process_id IS NULL OR NOT EXISTS (
+        SELECT 1
+        FROM child_document sib
+        JOIN document_template sdt ON sdt.id = sib.template_id
+        WHERE sib.process_id = cd.process_id AND sib.id <> cd.id
+          AND NOT coalesce(${expiredChildDocumentPredicate("sib", "sdt", bind(now), bind(today))}, FALSE)
+      ))
     FOR UPDATE OF cd
     ${if (limit != null) "LIMIT ${bind(limit)}" else ""}
 )
@@ -913,7 +937,7 @@ GROUP BY cd.id
         }
         execute { sql("DELETE FROM child_document WHERE id = ANY(${bind(deletableIds)})") }
         deleteChildDocumentDecisions(deletableDecisionIds)
-        deleteCaseProcesses(deletableProcessIds)
+        deleteOrphanedCaseProcesses(deletableProcessIds)
     }
 
     return deletableRows

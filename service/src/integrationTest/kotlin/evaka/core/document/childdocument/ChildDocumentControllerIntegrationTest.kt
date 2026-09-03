@@ -24,6 +24,7 @@ import evaka.core.person.insertGuardian
 import evaka.core.placement.PlacementType
 import evaka.core.sficlient.MockSfiMessagesClient
 import evaka.core.sficlient.rest.EventType
+import evaka.core.shared.CaseProcessId
 import evaka.core.shared.ChildDocumentDecisionId
 import evaka.core.shared.ChildDocumentId
 import evaka.core.shared.ChildId
@@ -110,6 +111,8 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
     final val templateIdHojks = DocumentTemplateId(UUID.randomUUID())
     final val templateIdAssistanceDecision = DocumentTemplateId(UUID.randomUUID())
     final val templateIdCitizenBasic = DocumentTemplateId(UUID.randomUUID())
+    final val templateIdHearingInvitation = DocumentTemplateId(UUID.randomUUID())
+    final val templateIdUnrelatedDecision = DocumentTemplateId(UUID.randomUUID())
 
     final val templateContent =
         DocumentTemplateContent(
@@ -209,6 +212,32 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
             endDecisionWhenUnitChanges = true,
         )
 
+    /** A decision filed under a different process definition number than the hearing invitation. */
+    val devTemplateUnrelatedDecision =
+        DevDocumentTemplate(
+            id = templateIdUnrelatedDecision,
+            type = ChildDocumentType.OTHER_DECISION,
+            name = "Muu päätös",
+            validity = DateRange(clock.today(), clock.today()),
+            content = templateContent,
+            processDefinitionNumber = "999.888.000",
+            archiveDurationMonths = 120,
+            confidentiality = DocumentConfidentiality(100, "JulkL 24.1 § 25 ja 30 kohdat"),
+            endDecisionWhenUnitChanges = true,
+        )
+
+    val devTemplateHearingInvitation =
+        DevDocumentTemplate(
+            id = templateIdHearingInvitation,
+            type = ChildDocumentType.HEARING_INVITATION,
+            name = "Kuulemiskirje",
+            validity = DateRange(clock.today(), clock.today()),
+            content = templateContent,
+            processDefinitionNumber = "123.456.000",
+            archiveDurationMonths = 120,
+            confidentiality = DocumentConfidentiality(100, "JulkL 24.1 § 25 ja 30 kohdat"),
+        )
+
     val devTemplateCitizenBasic =
         DevDocumentTemplate(
             id = templateIdCitizenBasic,
@@ -241,6 +270,8 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
             tx.insert(devTemplatePedagogicalReport)
             tx.insert(devTemplateHojks)
             tx.insert(devTemplateAssistanceDecision)
+            tx.insert(devTemplateHearingInvitation)
+            tx.insert(devTemplateUnrelatedDecision)
             tx.insert(devTemplateCitizenBasic)
         }
     }
@@ -344,7 +375,9 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
                         Action.ChildDocument.PROPOSE_DECISION,
                         Action.ChildDocument.ANNUL_DECISION,
                         Action.ChildDocument.UPDATE_DECISION_VALIDITY,
+                        Action.ChildDocument.CLOSE_CASE_PROCESS,
                     ),
+                caseProcess = null,
             ),
             document,
         )
@@ -424,20 +457,20 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
             assertEquals("1/123.456.789/2022", it.process.caseIdentifier)
             assertEquals("Espoon kaupungin esiopetus ja varhaiskasvatus", it.process.organization)
             assertEquals(120, it.process.archiveDurationMonths)
-            assertEquals(documentId.raw, it.primaryDocument.documentId)
-            assertEquals("HOJKS", it.primaryDocument.name)
+            assertEquals(documentId.raw, it.documents.single().documentId)
+            assertEquals("HOJKS", it.documents.single().name)
             assertEquals(ProcessType.CHILD_DOCUMENT_HOJKS, it.processType)
             assertEquals(
                 devTemplateHojks.confidentiality?.durationYears,
-                it.primaryDocument.confidentiality?.durationYears,
+                it.documents.single().confidentiality?.durationYears,
             )
             assertEquals(
                 devTemplateHojks.confidentiality?.basis,
-                it.primaryDocument.confidentiality?.basis,
+                it.documents.single().confidentiality?.basis,
             )
-            assertNotNull(it.primaryDocument.createdAtDate)
-            assertNotNull(it.primaryDocument.createdAtTime)
-            assertEquals(employeeUser.evakaUserId, it.primaryDocument.createdBy?.id)
+            assertNotNull(it.documents.single().createdAtDate)
+            assertNotNull(it.documents.single().createdAtTime)
+            assertEquals(employeeUser.evakaUserId, it.documents.single().createdBy?.id)
             it.process.history.also { history ->
                 assertEquals(1, history.size)
                 assertEquals(CaseProcessState.INITIAL, history.first().state)
@@ -634,14 +667,14 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
 
         // Initially no versions for unpublished document
         val metadata1 = getChildDocumentMetadata(documentId).data!!
-        assertTrue(metadata1.primaryDocument.publishedVersions.isNullOrEmpty())
+        assertTrue(metadata1.documents.single().publishedVersions.isNullOrEmpty())
 
         // First publish
         publishDocument(documentId)
         asyncJobRunner.runPendingJobsSync(clock)
 
         val metadata2 = getChildDocumentMetadata(documentId).data!!
-        val versions2 = metadata2.primaryDocument.publishedVersions
+        val versions2 = metadata2.documents.single().publishedVersions
         assertNotNull(versions2)
         assertEquals(1, versions2.size)
         val version1 = versions2[0]
@@ -659,7 +692,7 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
         asyncJobRunner.runPendingJobsSync(clock)
 
         val metadata3 = getChildDocumentMetadata(documentId).data!!
-        val versions3 = metadata3.primaryDocument.publishedVersions
+        val versions3 = metadata3.documents.single().publishedVersions
         assertNotNull(versions3)
         assertEquals(2, versions3.size)
 
@@ -1265,7 +1298,7 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
                 Tuple(CaseProcessState.COMPLETED, AuthenticatedUser.SystemInternalUser.evakaUserId),
             )
 
-        assertThat(metadata.primaryDocument.sfiDeliveries)
+        assertThat(metadata.documents.single().sfiDeliveries)
             .extracting({ it.recipientName }, { it.method }, { it.readAt })
             .containsExactly(Tuple("${adult.lastName} ${adult.firstName}", SfiMethod.PENDING, null))
         // mock sfi event
@@ -1279,7 +1312,7 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
                 ),
             )
         }
-        assertThat(getChildDocumentMetadata(documentId).data!!.primaryDocument.sfiDeliveries)
+        assertThat(getChildDocumentMetadata(documentId).data!!.documents.single().sfiDeliveries)
             .extracting({ it.recipientName }, { it.method }, { it.time }, { it.readAt })
             .containsExactly(
                 Tuple("${adult.lastName} ${adult.firstName}", SfiMethod.ELECTRONIC, sentAt, null),
@@ -1295,7 +1328,7 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
                 ),
             )
         }
-        assertThat(getChildDocumentMetadata(documentId).data!!.primaryDocument.sfiDeliveries)
+        assertThat(getChildDocumentMetadata(documentId).data!!.documents.single().sfiDeliveries)
             .extracting({ it.recipientName }, { it.method }, { it.time }, { it.readAt })
             .containsExactly(
                 Tuple("${adult.lastName} ${adult.firstName}", SfiMethod.ELECTRONIC, sentAt, readAt),
@@ -1807,6 +1840,214 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
     private fun getChildDocumentMetadata(id: ChildDocumentId) =
         metadataController.getChildDocumentMetadata(dbInstance(), employeeUser.user, clock, id)
 
+    private fun getJoinableCases(
+        templateId: DocumentTemplateId = templateIdAssistanceDecision,
+        childId: PersonId = child.id,
+        user: AuthenticatedUser.Employee = employeeUser.user,
+    ) = controller.getJoinableCases(dbInstance(), user, clock, childId, templateId)
+
+    private fun closeCaseProcess(
+        id: ChildDocumentId,
+        user: AuthenticatedUser.Employee = employeeUser.user,
+    ) = controller.closeCaseProcess(dbInstance(), user, clock, id)
+
+    /** Creates a hearing invitation and sends it, which is what completing it does. */
+    private fun sendHearingInvitation(): ChildDocumentId {
+        val documentId = createDocument(templateId = templateIdHearingInvitation)
+        nextState(documentId, DocumentStatus.COMPLETED)
+        asyncJobRunner.runPendingJobsSync(clock)
+        asyncJobRunner.runPendingJobsSync(clock)
+        return documentId
+    }
+
+    @Test
+    fun `hearing invitation is sent via sfi and leaves the case open`() {
+        createPlacement()
+        val documentId = createDocument(templateId = templateIdHearingInvitation)
+
+        assertEquals(DocumentStatus.DRAFT, getDocument(documentId).status)
+        assertThat(getChildDocumentMetadata(documentId).data!!.process.history)
+            .extracting({ it.state }, { it.enteredBy.id })
+            .containsExactly(Tuple(CaseProcessState.INITIAL, employeeUser.id))
+
+        nextState(documentId, DocumentStatus.COMPLETED)
+        assertEquals(DocumentStatus.COMPLETED, getDocument(documentId).status)
+
+        // First run: CreateChildDocumentPdf job, second: SendChildDocumentDecisionSfiMessage
+        asyncJobRunner.runPendingJobsSync(clock)
+        asyncJobRunner.runPendingJobsSync(clock)
+        assertThat(MockSfiMessagesClient.getMessages())
+            .extracting({ it.ssn }, { it.messageHeader })
+            .containsExactly(Tuple(adult.ssn, "Espoon varhaiskasvatukseen liittyvä kuulemiskirje"))
+
+        // sending the invitation must not complete the case: the decision does that
+        assertThat(getChildDocumentMetadata(documentId).data!!.process.history)
+            .extracting({ it.state })
+            .containsExactly(Tuple(CaseProcessState.INITIAL))
+    }
+
+    @Test
+    fun `a sent hearing invitation cannot be reverted or deleted`() {
+        createPlacement()
+        val documentId = sendHearingInvitation()
+
+        // employeeUser is an ADMIN, whose PREV_STATUS and DELETE rules are otherwise unrestricted
+        assertThrows<BadRequest> { prevState(documentId, DocumentStatus.DRAFT) }
+        assertThrows<NotFound> { deleteDraftDocument(documentId) }
+    }
+
+    @Test
+    fun `a decision added to the hearing invitation case shares its case identifier`() {
+        createPlacement()
+        val invitationId = sendHearingInvitation()
+
+        val caseProcess = getJoinableCases().single()
+        assertThat(caseProcess.documents)
+            .extracting({ it.name })
+            .containsExactly(Tuple("Kuulemiskirje"))
+
+        val decisionId = createDecisionDocument(caseProcessId = caseProcess.id)
+
+        val invitationMetadata = getChildDocumentMetadata(invitationId).data!!
+        val decisionMetadata = getChildDocumentMetadata(decisionId).data!!
+        assertEquals(invitationMetadata.process.id, decisionMetadata.process.id)
+        assertEquals(
+            invitationMetadata.process.caseIdentifier,
+            decisionMetadata.process.caseIdentifier,
+        )
+        // both documents are listed, in creation order, from either document's metadata
+        assertThat(decisionMetadata.documents)
+            .extracting({ it.name })
+            .containsExactly(Tuple("Kuulemiskirje"), Tuple("Tuenpäätös"))
+
+        // the case is no longer joinable once it holds a decision
+        assertEquals(emptyList(), getJoinableCases())
+    }
+
+    @Test
+    fun `the whole case reaches completed only when the decision is sent`() {
+        createPlacement()
+        val invitationId = sendHearingInvitation()
+        val caseProcess = getJoinableCases().single()
+        val decisionId = createDecisionDocument(caseProcessId = caseProcess.id)
+
+        proposeChildDocumentDecision(decisionId, unitSupervisorUser.id)
+        acceptChildDocumentDecision(
+            decisionId,
+            DateRange(clock.today().plusDays(2), clock.today().plusDays(5)),
+            user = unitSupervisorUser,
+        )
+        asyncJobRunner.runPendingJobsSync(clock)
+        asyncJobRunner.runPendingJobsSync(clock)
+
+        assertThat(getChildDocumentMetadata(invitationId).data!!.process.history)
+            .extracting({ it.state })
+            .containsExactly(
+                Tuple(CaseProcessState.INITIAL),
+                Tuple(CaseProcessState.PREPARATION),
+                Tuple(CaseProcessState.DECIDING),
+                Tuple(CaseProcessState.COMPLETED),
+            )
+    }
+
+    @Test
+    fun `a decision can only join a case that is open, matching and this child's`() {
+        createPlacement()
+
+        // no invitation yet
+        assertEquals(emptyList(), getJoinableCases())
+
+        // an unsent invitation does not open the case for a decision
+        val invitationId = createDocument(templateId = templateIdHearingInvitation)
+        assertEquals(emptyList(), getJoinableCases())
+
+        nextState(invitationId, DocumentStatus.COMPLETED)
+        asyncJobRunner.runPendingJobsSync(clock)
+        asyncJobRunner.runPendingJobsSync(clock)
+        val caseProcess = getJoinableCases().single()
+
+        // a decision filed under a different process definition number cannot join
+        assertEquals(emptyList(), getJoinableCases(templateId = templateIdUnrelatedDecision))
+        assertThrows<BadRequest> {
+            createDecisionDocument(
+                templateId = templateIdUnrelatedDecision,
+                caseProcessId = caseProcess.id,
+            )
+        }
+
+        // only decision templates may be offered an existing case at all
+        assertThrows<BadRequest> { getJoinableCases(templateId = templateIdHojks) }
+
+        // another child cannot join this child's case
+        val otherChild = DevPerson()
+        db.transaction { tx -> tx.insert(otherChild, DevPersonType.CHILD) }
+        assertEquals(emptyList(), getJoinableCases(childId = otherChild.id))
+        assertThrows<BadRequest> {
+            createDecisionDocument(childId = otherChild.id, caseProcessId = caseProcess.id)
+        }
+
+        // closing the case removes it from the joinable ones
+        closeCaseProcess(invitationId)
+        assertEquals(emptyList(), getJoinableCases())
+        assertThrows<BadRequest> { createDecisionDocument(caseProcessId = caseProcess.id) }
+    }
+
+    @Test
+    fun `a decision without a hearing invitation opens its own case`() {
+        createPlacement()
+        val decisionId = createDecisionDocument()
+
+        val metadata = getChildDocumentMetadata(decisionId).data!!
+        assertThat(metadata.documents).extracting({ it.name }).containsExactly(Tuple("Tuenpäätös"))
+        assertThat(metadata.process.history)
+            .extracting({ it.state })
+            .containsExactly(Tuple(CaseProcessState.INITIAL))
+    }
+
+    @Test
+    fun `closing a case is refused while it is unsent or already holds a decision`() {
+        createPlacement()
+
+        val invitationId = createDocument(templateId = templateIdHearingInvitation)
+        assertThrows<BadRequest> { closeCaseProcess(invitationId) }
+
+        nextState(invitationId, DocumentStatus.COMPLETED)
+        asyncJobRunner.runPendingJobsSync(clock)
+        asyncJobRunner.runPendingJobsSync(clock)
+
+        val caseProcess = getJoinableCases().single()
+        createDecisionDocument(caseProcessId = caseProcess.id)
+        assertThrows<Conflict> { closeCaseProcess(invitationId) }
+    }
+
+    @Test
+    fun `deleting a document keeps the case as long as a sibling still belongs to it`() {
+        createPlacement()
+        val invitationId = sendHearingInvitation()
+        val caseProcess = getJoinableCases().single()
+        val decisionId = createDecisionDocument(caseProcessId = caseProcess.id)
+        assertEquals(1, countCaseProcesses())
+
+        // the decision is still a draft, so it can be deleted; the case survives for the invitation
+        deleteDraftDocument(decisionId)
+        assertEquals(caseProcess.id, getChildDocumentMetadata(invitationId).data!!.process.id)
+        assertEquals(1, countCaseProcesses())
+    }
+
+    @Test
+    fun `deleting the only document of a case deletes the case`() {
+        createPlacement()
+        val decisionId = createDecisionDocument()
+        assertEquals(1, countCaseProcesses())
+
+        deleteDraftDocument(decisionId)
+        assertEquals(0, countCaseProcesses())
+    }
+
+    private fun countCaseProcesses(): Int = db.read { tx ->
+        tx.createQuery { sql("SELECT count(*) FROM case_process") }.exactlyOne<Int>()
+    }
+
     @Test
     fun `STAFF can access citizen documents when placement starts within 60 days`() {
         // placement starts inside the citizen-document creation window
@@ -2064,7 +2305,11 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
                 dbInstance(),
                 employeeUser.user,
                 clock,
-                ChildDocumentCreateRequest(child.id, templateIdAssistanceDecision),
+                ChildDocumentDecisionCreateRequest(
+                    child.id,
+                    templateIdAssistanceDecision,
+                    caseProcessId = null,
+                ),
             )
 
         val document = controller.getDocument(dbInstance(), staffUser, clock, decisionDocumentId)
@@ -2338,6 +2583,7 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
     private fun createDecisionDocument(
         childId: PersonId = child.id,
         templateId: DocumentTemplateId = templateIdAssistanceDecision,
+        caseProcessId: CaseProcessId? = null,
         user: AuthenticatedUser.Employee = employeeUser.user,
         clockOverride: MockEvakaClock = clock,
     ): ChildDocumentId {
@@ -2346,7 +2592,7 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
             dbInstance(),
             user,
             clockOverride,
-            ChildDocumentCreateRequest(childId, templateId),
+            ChildDocumentDecisionCreateRequest(childId, templateId, caseProcessId),
         )
     }
 

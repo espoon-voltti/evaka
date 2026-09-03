@@ -418,6 +418,12 @@ enum class ChildDocumentType(
         decision = true,
         autoCompleteAtEndOfValidity = false,
     ),
+    HEARING_INVITATION(
+        statuses = listOf(DocumentStatus.DRAFT, DocumentStatus.COMPLETED),
+        manuallyPublishable = false,
+        decision = false,
+        autoCompleteAtEndOfValidity = false,
+    ),
     OTHER(
         statuses = listOf(DocumentStatus.DRAFT, DocumentStatus.COMPLETED),
         manuallyPublishable = true,

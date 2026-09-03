@@ -2348,6 +2348,11 @@ sealed interface Action {
             IsEmployee.andIsDecisionMakerForChildDocumentDecision(),
         ),
         UPDATE_DECISION_VALIDITY(HasGlobalRole(ADMIN)),
+        CLOSE_CASE_PROCESS(
+            HasGlobalRole(ADMIN),
+            HasUnitRole(UNIT_SUPERVISOR, SPECIAL_EDUCATION_TEACHER)
+                .inPlacementUnitOfChildOfChildDocument(),
+        ),
         ARCHIVE(HasGlobalRole(ADMIN));
 
         override fun toString(): String = "${javaClass.name}.$name"

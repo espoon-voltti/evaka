@@ -248,6 +248,7 @@ CREATE TYPE public.document_template_type AS ENUM (
     'LEOPS',
     'CITIZEN_BASIC',
     'OTHER_DECISION',
+    'HEARING_INVITATION',
     'OTHER',
     'MIGRATED_DAYCARE_ASSISTANCE_NEED_DECISION',
     'MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION'
@@ -2374,6 +2375,7 @@ CASE
     WHEN (type = 'LEOPS'::public.document_template_type) THEN (status = ANY (ARRAY['DRAFT'::public.child_document_status, 'PREPARED'::public.child_document_status, 'COMPLETED'::public.child_document_status]))
     WHEN (type = 'CITIZEN_BASIC'::public.document_template_type) THEN (status = ANY (ARRAY['DRAFT'::public.child_document_status, 'CITIZEN_DRAFT'::public.child_document_status, 'COMPLETED'::public.child_document_status]))
     WHEN (type = 'OTHER_DECISION'::public.document_template_type) THEN (status = ANY (ARRAY['DRAFT'::public.child_document_status, 'DECISION_PROPOSAL'::public.child_document_status, 'COMPLETED'::public.child_document_status]))
+    WHEN (type = 'HEARING_INVITATION'::public.document_template_type) THEN (status = ANY (ARRAY['DRAFT'::public.child_document_status, 'COMPLETED'::public.child_document_status]))
     WHEN (type = 'OTHER'::public.document_template_type) THEN (status = ANY (ARRAY['DRAFT'::public.child_document_status, 'COMPLETED'::public.child_document_status]))
     ELSE NULL::boolean
 END)
@@ -7349,7 +7351,7 @@ ALTER TABLE ONLY public.child_document
 -- Name: child_document child_document_process_id_fkey; Type: FK CONSTRAINT; Schema: public
 
 ALTER TABLE ONLY public.child_document
-    ADD CONSTRAINT child_document_process_id_fkey FOREIGN KEY (process_id) REFERENCES public.case_process(id) ON DELETE SET NULL;
+    ADD CONSTRAINT child_document_process_id_fkey FOREIGN KEY (process_id) REFERENCES public.case_process(id);
 
 -- Name: child_document child_document_published_by_fkey; Type: FK CONSTRAINT; Schema: public
 

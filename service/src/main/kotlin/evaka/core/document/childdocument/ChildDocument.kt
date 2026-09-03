@@ -10,6 +10,7 @@ import evaka.core.document.ChildDocumentType
 import evaka.core.document.DocumentTemplate
 import evaka.core.document.Question
 import evaka.core.document.QuestionType
+import evaka.core.shared.CaseProcessId
 import evaka.core.shared.ChildDocumentDecisionId
 import evaka.core.shared.ChildDocumentId
 import evaka.core.shared.ChildId
@@ -228,12 +229,23 @@ data class ChildDocumentDetails(
     @Nested("decision") val decision: ChildDocumentDecision? = null,
 )
 
+/** Identifies the case a document belongs to, and whether that case is still open. */
+data class ChildDocumentCaseProcess(val caseIdentifier: String, val closed: Boolean)
+
 data class ChildDocumentWithPermittedActions(
     val data: ChildDocumentDetails,
     val permittedActions: Set<Action.ChildDocument>,
+    val caseProcess: ChildDocumentCaseProcess?,
 )
 
 data class ChildDocumentCreateRequest(val childId: PersonId, val templateId: DocumentTemplateId)
+
+data class ChildDocumentDecisionCreateRequest(
+    val childId: PersonId,
+    val templateId: DocumentTemplateId,
+    /** Existing case process to add the decision to, or null to start a new one. */
+    val caseProcessId: CaseProcessId?,
+)
 
 data class ChildDocumentsCreateRequest(
     val childIds: Set<ChildId>,

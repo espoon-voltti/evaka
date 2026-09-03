@@ -8,6 +8,7 @@ import type { AcceptChildDocumentDecisionRequest } from 'lib-common/generated/ap
 import type { AcceptedChildDecisions } from 'lib-common/generated/api-types/document'
 import type { AnnulChildDocumentDecisionRequest } from 'lib-common/generated/api-types/document'
 import type { ChildDocumentCreateRequest } from 'lib-common/generated/api-types/document'
+import type { ChildDocumentDecisionCreateRequest } from 'lib-common/generated/api-types/document'
 import type { ChildDocumentId } from 'lib-common/generated/api-types/shared'
 import type { ChildDocumentSummaryWithPermittedActions } from 'lib-common/generated/api-types/document'
 import type { ChildDocumentType } from 'lib-common/generated/api-types/document'
@@ -24,6 +25,7 @@ import type { DocumentTemplateSummary } from 'lib-common/generated/api-types/doc
 import type { Employee } from 'lib-common/generated/api-types/employee'
 import type { ExportedDocumentTemplate } from 'lib-common/generated/api-types/document'
 import type { GroupId } from 'lib-common/generated/api-types/shared'
+import type { JoinableCaseProcess } from 'lib-common/generated/api-types/caseprocess'
 import type { JsonCompatible } from 'lib-common/json'
 import type { JsonOf } from 'lib-common/json'
 import type { PersonId } from 'lib-common/generated/api-types/shared'
@@ -43,6 +45,7 @@ import { deserializeJsonDocumentLockResponse } from 'lib-common/generated/api-ty
 import { deserializeJsonDocumentTemplate } from 'lib-common/generated/api-types/document'
 import { deserializeJsonDocumentTemplateSummary } from 'lib-common/generated/api-types/document'
 import { deserializeJsonEmployee } from 'lib-common/generated/api-types/employee'
+import { deserializeJsonJoinableCaseProcess } from 'lib-common/generated/api-types/caseprocess'
 import { uri } from 'lib-common/uri'
 
 
@@ -321,17 +324,33 @@ export async function annulChildDocumentDecision(
 
 
 /**
+* Generated from evaka.core.document.childdocument.ChildDocumentController.closeCaseProcess
+*/
+export async function closeCaseProcess(
+  request: {
+    documentId: ChildDocumentId
+  }
+): Promise<void> {
+  const { data: json } = await client.request<JsonOf<void>>({
+    url: uri`/employee/child-documents/${request.documentId}/close-case-process`.toString(),
+    method: 'POST'
+  })
+  return json
+}
+
+
+/**
 * Generated from evaka.core.document.childdocument.ChildDocumentController.createDecisionDocument
 */
 export async function createDecisionDocument(
   request: {
-    body: ChildDocumentCreateRequest
+    body: ChildDocumentDecisionCreateRequest
   }
 ): Promise<ChildDocumentId> {
   const { data: json } = await client.request<JsonOf<ChildDocumentId>>({
     url: uri`/employee/child-documents/decision`.toString(),
     method: 'POST',
-    data: request.body satisfies JsonCompatible<ChildDocumentCreateRequest>
+    data: request.body satisfies JsonCompatible<ChildDocumentDecisionCreateRequest>
   })
   return json
 }
@@ -490,6 +509,28 @@ export async function getDocuments(
     params
   })
   return json.map(e => deserializeJsonChildDocumentSummaryWithPermittedActions(e))
+}
+
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentController.getJoinableCases
+*/
+export async function getJoinableCases(
+  request: {
+    childId: PersonId,
+    templateId: DocumentTemplateId
+  }
+): Promise<JoinableCaseProcess[]> {
+  const params = createUrlSearchParams(
+    ['childId', request.childId],
+    ['templateId', request.templateId]
+  )
+  const { data: json } = await client.request<JsonOf<JoinableCaseProcess[]>>({
+    url: uri`/employee/child-documents/joinable-cases`.toString(),
+    method: 'GET',
+    params
+  })
+  return json.map(e => deserializeJsonJoinableCaseProcess(e))
 }
 
 

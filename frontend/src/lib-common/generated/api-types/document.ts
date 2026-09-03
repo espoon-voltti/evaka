@@ -5,6 +5,7 @@
 // GENERATED FILE: no manual modifications
 
 import type { Action } from '../action'
+import type { CaseProcessId } from './shared'
 import type { ChildDocumentDecisionId } from './shared'
 import type { ChildDocumentId } from './shared'
 import DateRange from '../../date-range'
@@ -145,6 +146,14 @@ export interface ChildBasics {
 }
 
 /**
+* Generated from evaka.core.document.childdocument.ChildDocumentCaseProcess
+*/
+export interface ChildDocumentCaseProcess {
+  caseIdentifier: string
+  closed: boolean
+}
+
+/**
 * Generated from evaka.core.document.childdocument.ChildDocumentCitizenDetails
 */
 export interface ChildDocumentCitizenDetails {
@@ -193,6 +202,15 @@ export interface ChildDocumentDecision {
   id: ChildDocumentDecisionId
   status: ChildDocumentDecisionStatus
   validity: DateRange | null
+}
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentDecisionCreateRequest
+*/
+export interface ChildDocumentDecisionCreateRequest {
+  caseProcessId: CaseProcessId | null
+  childId: PersonId
+  templateId: DocumentTemplateId
 }
 
 /**
@@ -279,6 +297,7 @@ export const childDocumentTypes = [
   'LEOPS',
   'CITIZEN_BASIC',
   'OTHER_DECISION',
+  'HEARING_INVITATION',
   'OTHER'
 ] as const
 
@@ -288,6 +307,7 @@ export type ChildDocumentType = typeof childDocumentTypes[number]
 * Generated from evaka.core.document.childdocument.ChildDocumentWithPermittedActions
 */
 export interface ChildDocumentWithPermittedActions {
+  caseProcess: ChildDocumentCaseProcess | null
   data: ChildDocumentDetails
   permittedActions: Action.ChildDocument[]
 }

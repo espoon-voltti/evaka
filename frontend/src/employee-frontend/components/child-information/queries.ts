@@ -85,7 +85,9 @@ import {
   proposeChildDocumentDecision,
   getAcceptedChildDocumentDecisions,
   updateChildDocumentDecisionValidity,
-  createDecisionDocument
+  createDecisionDocument,
+  getJoinableCases,
+  closeCaseProcess
 } from '../../generated/api-clients/document'
 import {
   getFamilyContactSummary,
@@ -219,6 +221,15 @@ export const createChildDecisionDocumentMutation = q.mutation(
   createDecisionDocument,
   [({ body: { childId } }) => childDocumentsQuery({ childId })]
 )
+
+export const joinableCasesQuery = q.query(getJoinableCases)
+
+export const closeCaseProcessMutation = q.parametricMutation<{
+  childId: ChildId
+}>()(closeCaseProcess, [
+  ({ childId }) => childDocumentsQuery({ childId }),
+  ({ documentId }) => childDocumentQuery({ documentId })
+])
 
 export const updateChildDocumentContentMutation = q.mutation(
   updateDocumentContent

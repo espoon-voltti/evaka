@@ -108,6 +108,7 @@ import {
   childDocumentNextStatusMutation,
   childDocumentPrevStatusMutation,
   childDocumentQuery,
+  closeCaseProcessMutation,
   deleteChildDocumentMutation,
   planArchiveChildDocumentMutation,
   proposeChildDocumentDecisionMutation,
@@ -206,7 +207,7 @@ const ChildDocumentReadViewInner = React.memo(
     decisionMakerOptions: Employee[]
     acceptedDecisions: AcceptedChildDecisions[]
   }) {
-    const { data: document } = documentAndPermissions
+    const { data: document, caseProcess } = documentAndPermissions
     const { i18n } = useTranslation()
     const [, navigate] = useLocation()
     useTitle(document.template.name, { hideDefault: true })
@@ -259,6 +260,13 @@ const ChildDocumentReadViewInner = React.memo(
       () => getDocumentCategory(document.template.type) === 'decision',
       [document.template.type]
     )
+    const canCloseCase =
+      document.template.type === 'HEARING_INVITATION' &&
+      document.status === 'COMPLETED' &&
+      caseProcess !== null &&
+      !caseProcess.closed &&
+      permittedActions.includes('CLOSE_CASE_PROCESS')
+
     const isDecidable = useMemo(
       () => isChildDocumentDecidable(document.template.type, document.status),
       [document.template.type, document.status]
@@ -719,6 +727,27 @@ const ChildDocumentReadViewInner = React.memo(
                           data-qa="annul-decision-button"
                         />
                       )}
+
+                    {canCloseCase && (
+                      <ConfirmedMutation
+                        buttonText={
+                          i18n.childInformation.childDocuments.closeCase
+                        }
+                        mutation={closeCaseProcessMutation}
+                        onClick={() => ({
+                          documentId: document.id,
+                          childId: document.child.id
+                        })}
+                        confirmationTitle={
+                          i18n.childInformation.childDocuments.closeCase
+                        }
+                        confirmationText={
+                          i18n.childInformation.childDocuments
+                            .closeCaseConfirmation
+                        }
+                        data-qa="close-case-button"
+                      />
+                    )}
                   </FixedSpaceRow>
                 )}
 

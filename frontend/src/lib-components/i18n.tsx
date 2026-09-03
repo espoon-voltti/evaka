@@ -173,8 +173,7 @@ export interface Translations {
     organization: string
     organizationName: string
     archiveDurationMonths: string
-    primaryDocument: string
-    secondaryDocuments: string
+    documents: string
     documentId: string
     createdAt: string
     createdBy: string

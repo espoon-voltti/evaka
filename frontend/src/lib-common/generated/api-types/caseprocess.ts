@@ -6,6 +6,7 @@
 
 import type { ApplicationType } from './application'
 import type { CaseProcessId } from './shared'
+import type { ChildDocumentId } from './shared'
 import type { DecisionType } from './decision'
 import type { EvakaUser } from './user'
 import type { FinanceDecisionType } from './invoicing'
@@ -95,15 +96,32 @@ export interface DocumentVersion {
 }
 
 /**
+* Generated from evaka.core.caseprocess.JoinableCaseProcess
+*/
+export interface JoinableCaseProcess {
+  caseIdentifier: string
+  documents: JoinableCaseProcessDocument[]
+  id: CaseProcessId
+}
+
+/**
+* Generated from evaka.core.caseprocess.JoinableCaseProcessDocument
+*/
+export interface JoinableCaseProcessDocument {
+  createdAt: HelsinkiDateTime
+  id: ChildDocumentId
+  name: string
+}
+
+/**
 * Generated from evaka.core.caseprocess.ProcessMetadata
 */
 export interface ProcessMetadata {
   businessId: string
-  primaryDocument: DocumentMetadata
+  documents: DocumentMetadata[]
   process: CaseProcess
   processName: string | null
   processType: ProcessType | null
-  secondaryDocuments: DocumentMetadata[]
 }
 
 /**
@@ -182,12 +200,27 @@ export function deserializeJsonDocumentVersion(json: JsonOf<DocumentVersion>): D
 }
 
 
+export function deserializeJsonJoinableCaseProcess(json: JsonOf<JoinableCaseProcess>): JoinableCaseProcess {
+  return {
+    ...json,
+    documents: json.documents.map(e => deserializeJsonJoinableCaseProcessDocument(e))
+  }
+}
+
+
+export function deserializeJsonJoinableCaseProcessDocument(json: JsonOf<JoinableCaseProcessDocument>): JoinableCaseProcessDocument {
+  return {
+    ...json,
+    createdAt: HelsinkiDateTime.parseIso(json.createdAt)
+  }
+}
+
+
 export function deserializeJsonProcessMetadata(json: JsonOf<ProcessMetadata>): ProcessMetadata {
   return {
     ...json,
-    primaryDocument: deserializeJsonDocumentMetadata(json.primaryDocument),
-    process: deserializeJsonCaseProcess(json.process),
-    secondaryDocuments: json.secondaryDocuments.map(e => deserializeJsonDocumentMetadata(e))
+    documents: json.documents.map(e => deserializeJsonDocumentMetadata(e)),
+    process: deserializeJsonCaseProcess(json.process)
   }
 }
 

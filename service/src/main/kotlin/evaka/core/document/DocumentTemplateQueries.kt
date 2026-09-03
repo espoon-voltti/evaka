@@ -4,6 +4,8 @@
 
 package evaka.core.document
 
+import evaka.core.caseprocess.deleteOrphanedCaseProcesses
+import evaka.core.shared.CaseProcessId
 import evaka.core.shared.DocumentTemplateId
 import evaka.core.shared.db.Database
 import evaka.core.shared.domain.DateRange
@@ -198,6 +200,17 @@ fun Database.Transaction.forceUnpublishTemplate(id: DocumentTemplateId) {
             .updateExactlyOne()
     }
 
+    // a case process may hold documents of several templates, so the survivors must keep theirs
+    val affectedProcessIds = createQuery {
+        sql(
+            """
+            SELECT DISTINCT process_id FROM child_document
+            WHERE template_id = ${bind(id)} AND process_id IS NOT NULL
+            """
+        )
+    }
+        .toList<CaseProcessId>()
+
     execute {
         sql(
             """
@@ -205,9 +218,6 @@ fun Database.Transaction.forceUnpublishTemplate(id: DocumentTemplateId) {
             SELECT id, process_id, decision_id FROM child_document
             WHERE template_id = ${bind(id)}
             FOR UPDATE
-        ), delete_processes AS (
-            DELETE FROM case_process ap
-            WHERE ap.id IN (SELECT d2d.process_id FROM documents_to_delete d2d)
         ), delete_published_versions AS (
             DELETE FROM child_document_published_version cdpv
             WHERE cdpv.child_document_id IN (SELECT d2d.id FROM documents_to_delete d2d)
@@ -228,6 +238,8 @@ fun Database.Transaction.forceUnpublishTemplate(id: DocumentTemplateId) {
     """,
         )
     }
+
+    deleteOrphanedCaseProcesses(affectedProcessIds)
 
     // Finally, restore the archive_externally flag if we changed it
     if (shouldToggleArchiveFlag) {

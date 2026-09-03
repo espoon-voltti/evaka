@@ -239,6 +239,7 @@ export type ChildDocument =
   | 'ACCEPT_DECISION'
   | 'ANNUL_DECISION'
   | 'ARCHIVE'
+  | 'CLOSE_CASE_PROCESS'
   | 'DELETE'
   | 'DOWNLOAD'
   | 'DOWNLOAD_VERSION'

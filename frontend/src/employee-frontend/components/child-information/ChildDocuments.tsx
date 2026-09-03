@@ -4,7 +4,7 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import orderBy from 'lodash/orderBy'
-import React, { useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import styled from 'styled-components'
 import { useLocation } from 'wouter'
 
@@ -14,12 +14,14 @@ import { boolean, openEndedLocalDateRange } from 'lib-common/form/fields'
 import { object, oneOf, required, validated } from 'lib-common/form/form'
 import { useForm, useFormFields } from 'lib-common/form/hooks'
 import type { Action } from 'lib-common/generated/action'
+import type { JoinableCaseProcess } from 'lib-common/generated/api-types/caseprocess'
 import type {
   ChildDocumentSummary,
   ChildDocumentSummaryWithPermittedActions,
   DocumentTemplateSummary
 } from 'lib-common/generated/api-types/document'
 import type {
+  CaseProcessId,
   ChildId,
   DocumentTemplateId
 } from 'lib-common/generated/api-types/shared'
@@ -36,6 +38,7 @@ import { AddButtonRow } from 'lib-components/atoms/buttons/AddButton'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { SelectF } from 'lib-components/atoms/dropdowns/Select'
 import { CheckboxF } from 'lib-components/atoms/form/Checkbox'
+import Radio from 'lib-components/atoms/form/Radio'
 import { ChildDocumentStateChip } from 'lib-components/document-templates/ChildDocumentStateChip'
 import type { ChildDocumentCategory } from 'lib-components/document-templates/documents'
 import { getDocumentCategory } from 'lib-components/document-templates/documents'
@@ -59,6 +62,7 @@ import {
   childDocumentsQuery,
   createChildDecisionDocumentMutation,
   createChildDocumentMutation,
+  joinableCasesQuery,
   updateChildDocumentDecisionValidityMutation
 } from './queries'
 
@@ -273,6 +277,7 @@ const DecisionChildDocuments = React.memo(function DecisionChildDocuments({
               {i18n.childInformation.childDocuments.table.document}
             </WiderTh>
             <Th>{i18n.childInformation.childDocuments.table.modified}</Th>
+            <Th>{i18n.childInformation.childDocuments.table.sent}</Th>
             <Th>{i18n.childInformation.childDocuments.table.unit}</Th>
             <Th>{i18n.childInformation.childDocuments.table.valid}</Th>
             <Th>{i18n.childInformation.childDocuments.table.status}</Th>
@@ -305,6 +310,19 @@ const DecisionChildDocuments = React.memo(function DecisionChildDocuments({
                 >
                   {document.modifiedAt.format()}
                 </Tooltip>
+              </Td>
+              <Td data-qa="document-sent-at">
+                {document.publishedAt !== null ? (
+                  <Tooltip
+                    tooltip={i18n.childInformation.childDocuments.table.publishedBy(
+                      document.publishedBy ?? ''
+                    )}
+                  >
+                    {document.publishedAt.format()}
+                  </Tooltip>
+                ) : (
+                  i18n.childInformation.childDocuments.table.notSent
+                )}
               </Td>
               <Td>{document.decision?.daycareName ?? ''}</Td>
               <Td>
@@ -404,6 +422,27 @@ const ExternalChildDocuments = React.memo(function ExternalChildDocuments({
   )
 })
 
+/**
+ * Hearing invitations behave differently from decisions but belong to the same case, so the two
+ * are listed together even though they are separate categories.
+ */
+type ChildDocumentSection = 'internal' | 'decision' | 'external'
+
+const sectionCategories: Record<ChildDocumentSection, ChildDocumentCategory[]> =
+  {
+    internal: ['internal'],
+    decision: ['decision', 'hearing'],
+    external: ['external']
+  }
+
+const mapSections = <T,>(
+  f: (categories: ChildDocumentCategory[]) => T
+): Record<ChildDocumentSection, T> => ({
+  internal: f(sectionCategories.internal),
+  decision: f(sectionCategories.decision),
+  external: f(sectionCategories.external)
+})
+
 const ChildDocumentTables = ({
   childId,
   hasCreateDocumentPermission,
@@ -418,8 +457,8 @@ const ChildDocumentTables = ({
   templates: DocumentTemplateSummary[]
 }) => {
   const { i18n } = useTranslation()
-  const [creationModalState, setCreationModalState] = useState<
-    ChildDocumentCategory | undefined
+  const [creationModalSection, setCreationModalSection] = useState<
+    ChildDocumentSection | undefined
   >(undefined)
 
   const creatableTemplates = useMemo(
@@ -434,53 +473,43 @@ const ChildDocumentTables = ({
     [documents, templates]
   )
 
-  const validTemplatesByCategory: Record<
-    ChildDocumentCategory,
-    DocumentTemplateSummary[]
-  > = useMemo(
-    () => ({
-      internal: creatableTemplates.filter(
-        (t) =>
-          hasCreateDocumentPermission &&
-          getDocumentCategory(t.type) === 'internal'
-      ),
-      decision: creatableTemplates.filter(
-        (t) =>
-          hasCreateDecisionDocumentPermission &&
-          getDocumentCategory(t.type) === 'decision'
-      ),
-      external: creatableTemplates.filter(
-        (t) =>
-          hasCreateDocumentPermission &&
-          getDocumentCategory(t.type) === 'external'
-      )
-    }),
-    [
-      creatableTemplates,
-      hasCreateDocumentPermission,
-      hasCreateDecisionDocumentPermission
-    ]
+  const hasPermissionForCategory = useCallback(
+    (category: ChildDocumentCategory) =>
+      category === 'decision' || category === 'hearing'
+        ? hasCreateDecisionDocumentPermission
+        : hasCreateDocumentPermission,
+    [hasCreateDocumentPermission, hasCreateDecisionDocumentPermission]
   )
 
-  const documentsByCategory: Record<
-    ChildDocumentCategory,
+  const validTemplatesBySection: Record<
+    ChildDocumentSection,
+    DocumentTemplateSummary[]
+  > = useMemo(
+    () =>
+      mapSections((categories) =>
+        creatableTemplates.filter(
+          (t) =>
+            categories.includes(getDocumentCategory(t.type)) &&
+            hasPermissionForCategory(getDocumentCategory(t.type))
+        )
+      ),
+    [creatableTemplates, hasPermissionForCategory]
+  )
+
+  const documentsBySection: Record<
+    ChildDocumentSection,
     ChildDocumentSummaryWithPermittedActions[]
   > = useMemo(
-    () => ({
-      internal: documents.filter(
-        (d) => getDocumentCategory(d.data.type) === 'internal'
+    () =>
+      mapSections((categories) =>
+        documents.filter((d) =>
+          categories.includes(getDocumentCategory(d.data.type))
+        )
       ),
-      decision: documents.filter(
-        (d) => getDocumentCategory(d.data.type) === 'decision'
-      ),
-      external: documents.filter(
-        (d) => getDocumentCategory(d.data.type) === 'external'
-      )
-    }),
     [documents]
   )
 
-  const enabledCategories: ChildDocumentCategory[] = [
+  const enabledSections: ChildDocumentSection[] = [
     'internal',
     ...(featureFlags.decisionChildDocumentTypes ? ['decision' as const] : []),
     ...(featureFlags.citizenChildDocumentTypes ? ['external' as const] : [])
@@ -488,51 +517,51 @@ const ChildDocumentTables = ({
 
   return (
     <FixedSpaceColumn $spacing="L">
-      {creationModalState && (
+      {creationModalSection && (
         <CreationModal
           childId={childId}
           title={
-            i18n.childInformation.childDocuments.addNew[creationModalState]
+            i18n.childInformation.childDocuments.addNew[creationModalSection]
           }
-          templates={validTemplatesByCategory[creationModalState]}
-          onClose={() => setCreationModalState(undefined)}
-          requireConfirmation={creationModalState === 'internal'}
+          templates={validTemplatesBySection[creationModalSection]}
+          onClose={() => setCreationModalSection(undefined)}
+          requireConfirmation={creationModalSection === 'internal'}
         />
       )}
 
-      {enabledCategories.map((category) => (
-        <FixedSpaceColumn $spacing="zero" key={category}>
+      {enabledSections.map((section) => (
+        <FixedSpaceColumn $spacing="zero" key={section}>
           <FixedSpaceRow $justifyContent="space-between">
-            <H3 data-qa={`child-documents-title-${category}`}>
-              {i18n.childInformation.childDocuments.title[category]}
+            <H3 data-qa={`child-documents-title-${section}`}>
+              {i18n.childInformation.childDocuments.title[section]}
             </H3>
-            {((category === 'decision' &&
-              hasCreateDecisionDocumentPermission) ||
-              (category !== 'decision' && hasCreateDocumentPermission)) && (
+            {(section === 'decision'
+              ? hasCreateDecisionDocumentPermission
+              : hasCreateDocumentPermission) && (
               <AddButtonRow
-                text={i18n.childInformation.childDocuments.addNew[category]}
-                onClick={() => setCreationModalState(category)}
-                disabled={validTemplatesByCategory[category].length === 0}
-                data-qa={`create-${category}-document`}
+                text={i18n.childInformation.childDocuments.addNew[section]}
+                onClick={() => setCreationModalSection(section)}
+                disabled={validTemplatesBySection[section].length === 0}
+                data-qa={`create-${section}-document`}
               />
             )}
           </FixedSpaceRow>
-          {category === 'internal' && (
+          {section === 'internal' && (
             <InternalChildDocuments
               childId={childId}
-              documents={documentsByCategory[category]}
+              documents={documentsBySection[section]}
             />
           )}
-          {category === 'decision' && (
+          {section === 'decision' && (
             <DecisionChildDocuments
               childId={childId}
-              documents={documentsByCategory[category]}
+              documents={documentsBySection[section]}
             />
           )}
-          {category === 'external' && (
+          {section === 'external' && (
             <ExternalChildDocuments
               childId={childId}
-              documents={documentsByCategory[category]}
+              documents={documentsBySection[section]}
             />
           )}
         </FixedSpaceColumn>
@@ -587,18 +616,26 @@ const CreationModal = React.memo(function CreationModal({
 
   const { templateId, confirmation } = useFormFields(form)
 
+  const selectedTemplate = templates.find((t) => t.id === templateId.value())
+  const isDecision =
+    selectedTemplate !== undefined &&
+    getDocumentCategory(selectedTemplate.type) === 'decision'
+
+  const [caseProcessId, setCaseProcessId] = useState<CaseProcessId | null>(null)
+  const joinableCasesResult = useQueryResult(
+    isDecision && selectedTemplate
+      ? joinableCasesQuery({ childId, templateId: selectedTemplate.id })
+      : constantQuery([])
+  )
+
   const submit = async () => {
-    const category = getDocumentCategory(templates[0].type) // all templates have the same category
-    const mutation =
-      category === 'decision'
-        ? createChildDecisionDocument
-        : createChildDocument
-    const res = await mutation({
-      body: {
-        childId,
-        templateId: templateId.value()
-      }
-    })
+    const res = isDecision
+      ? await createChildDecisionDocument({
+          body: { childId, templateId: templateId.value(), caseProcessId }
+        })
+      : await createChildDocument({
+          body: { childId, templateId: templateId.value() }
+        })
     if (res.isSuccess) {
       navigate(`/child-documents/${res.value}`)
     }
@@ -618,6 +655,16 @@ const CreationModal = React.memo(function CreationModal({
       <FixedSpaceColumn>
         <Label>{i18n.childInformation.childDocuments.select}</Label>
         <SelectF bind={templateId} data-qa="template-select" />
+        {isDecision &&
+          renderResult(joinableCasesResult, (joinableCases) =>
+            joinableCases.length === 0 ? null : (
+              <CaseProcessSelect
+                joinableCases={joinableCases}
+                value={caseProcessId}
+                onChange={setCaseProcessId}
+              />
+            )
+          )}
         {requireConfirmation && (
           <CheckboxF
             bind={confirmation}
@@ -627,6 +674,40 @@ const CreationModal = React.memo(function CreationModal({
         )}
       </FixedSpaceColumn>
     </AsyncFormModal>
+  )
+})
+
+const CaseProcessSelect = React.memo(function CaseProcessSelect({
+  joinableCases,
+  value,
+  onChange
+}: {
+  joinableCases: JoinableCaseProcess[]
+  value: CaseProcessId | null
+  onChange: (value: CaseProcessId | null) => void
+}) {
+  const { i18n } = useTranslation()
+  return (
+    <FixedSpaceColumn $spacing="xs" data-qa="case-process-select">
+      <Label>{i18n.childInformation.childDocuments.selectCase}</Label>
+      <Radio
+        label={i18n.childInformation.childDocuments.newCase}
+        checked={value === null}
+        onChange={() => onChange(null)}
+        data-qa="new-case"
+      />
+      {joinableCases.map((caseProcess) => (
+        <Radio
+          key={caseProcess.id}
+          label={`${caseProcess.caseIdentifier} (${caseProcess.documents
+            .map((d) => `${d.name} ${d.createdAt.toLocalDate().format()}`)
+            .join(', ')})`}
+          checked={value === caseProcess.id}
+          onChange={() => onChange(caseProcess.id)}
+          data-qa="existing-case"
+        />
+      ))}
+    </FixedSpaceColumn>
   )
 })
 

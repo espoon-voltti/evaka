@@ -427,6 +427,8 @@ export class ChildDocumentsSection extends Section {
   decisionHeader: Element
   externalHeader: Element
   createModalTemplateSelect: Select
+  createModalCaseSelect: Element
+  createModalNewCase: Element
   modalOk: Element
   modalConfirm: Checkbox
 
@@ -447,8 +449,16 @@ export class ChildDocumentsSection extends Section {
     this.createModalTemplateSelect = new Select(
       page.findByDataQa('template-select')
     )
+    this.createModalCaseSelect = page.findByDataQa('case-process-select')
+    this.createModalNewCase = page.findByDataQa('new-case')
     this.modalOk = page.findByDataQa('modal-okBtn')
     this.modalConfirm = new Checkbox(page.findByDataQa('confirmation'))
+  }
+
+  async selectExistingCase(nth: number) {
+    await new Radio(
+      this.createModalCaseSelect.findAllByDataQa('existing-case').nth(nth)
+    ).check()
   }
 
   async assertInternalChildDocuments(expectedRows: { id: UUID }[]) {
@@ -524,6 +534,7 @@ export class ChildDocumentsSection extends Section {
       openLink: row.findByDataQa('open-document'),
       status: row.findByDataQa('document-status'),
       validity: row.findByDataQa('decision-validity'),
+      sentAt: row.findByDataQa('document-sent-at'),
       setDecisionValidity: async (start: LocalDate, end: LocalDate | null) => {
         await row.findByDataQa('edit-decision-validity').click()
         const picker = new DateRangePicker(

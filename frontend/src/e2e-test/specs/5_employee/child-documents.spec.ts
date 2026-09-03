@@ -485,6 +485,72 @@ test.describe('Employee - Child documents', () => {
     await expect(childDocument.templateValidityEndedInfo).toBeHidden()
   })
 
+  test('A decision is filed under the case opened by the hearing invitation', async ({
+    newEvakaPage
+  }) => {
+    // both templates must be filed under the same process definition number
+    const processDefinitionNumber = '12.06.01.SL1.RT34'
+    await Fixture.documentTemplate({
+      type: 'HEARING_INVITATION',
+      name: 'Kuulemiskirje',
+      published: true,
+      processDefinitionNumber,
+      archiveDurationMonths: 120
+    }).save()
+    await Fixture.documentTemplate({
+      type: 'OTHER_DECISION',
+      name: 'Tuen päätös',
+      published: true,
+      endDecisionWhenUnitChanges: true,
+      processDefinitionNumber,
+      archiveDurationMonths: 120
+    }).save()
+
+    const page = await newEvakaPage()
+    await employeeLogin(page, unitSupervisor)
+    await page.goto(`${config.employeeUrl}/child-information/${testChild2.id}`)
+    const childInformationPage = new ChildInformationPage(page)
+    const childDocumentsSection =
+      await childInformationPage.openCollapsible('childDocuments')
+
+    // hearing invitations are offered alongside decisions
+    await childDocumentsSection.createDecisionDocumentButton.click()
+    await childDocumentsSection.createModalTemplateSelect.selectOption({
+      label: 'Kuulemiskirje'
+    })
+    // no case exists yet, so there is nothing to join
+    await expect(childDocumentsSection.createModalCaseSelect).toBeHidden()
+    await childDocumentsSection.modalOk.click()
+
+    // completing the invitation sends it to the guardians
+    const invitation = new ChildDocumentPage(page)
+    await expect(invitation.status).toHaveText('Luonnos')
+    await invitation.goToCompletedStatus()
+    await expect(invitation.status).toHaveText('Valmis')
+    await runJobs({ mockedTime: now })
+    await invitation.returnButton.click()
+
+    // the decision can now be added to the invitation's case
+    const documentsSection =
+      await childInformationPage.openCollapsible('childDocuments')
+    await documentsSection.createDecisionDocumentButton.click()
+    await documentsSection.createModalTemplateSelect.selectOption({
+      label: 'Tuen päätös'
+    })
+    await expect(documentsSection.createModalCaseSelect).toBeVisible()
+    await documentsSection.selectExistingCase(0)
+    await documentsSection.modalOk.click()
+
+    const decision = new ChildDocumentPage(page)
+    await expect(decision.status).toHaveText('Luonnos')
+    await decision.returnButton.click()
+
+    // both documents are listed together
+    const finalSection =
+      await childInformationPage.openCollapsible('childDocuments')
+    await expect(finalSection.decisionChildDocumentRows).toHaveCount(2)
+  })
+
   test('Accepting, editing validity, and annulling decision', async ({
     newEvakaPage
   }) => {

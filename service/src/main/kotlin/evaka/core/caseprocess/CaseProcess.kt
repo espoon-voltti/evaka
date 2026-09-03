@@ -4,12 +4,14 @@
 
 package evaka.core.caseprocess
 
+import evaka.core.document.ChildDocumentType
 import evaka.core.document.childdocument.ChildDocumentDetails
 import evaka.core.document.childdocument.DocumentStatus
 import evaka.core.shared.ApplicationId
 import evaka.core.shared.ArchiveProcessType
 import evaka.core.shared.CaseProcessId
 import evaka.core.shared.ChildDocumentId
+import evaka.core.shared.ChildId
 import evaka.core.shared.EvakaUserId
 import evaka.core.shared.FeatureConfig
 import evaka.core.shared.FeeDecisionId
@@ -159,6 +161,95 @@ fun Database.Read.getCaseProcessByChildDocumentId(documentId: ChildDocumentId): 
         ?.let { processId -> getCaseProcess(processId) }
 }
 
+/** Child documents belonging to a case process, in the order they were created. */
+fun Database.Read.getCaseProcessDocuments(processId: CaseProcessId): List<ChildDocumentId> =
+    createQuery {
+        sql(
+            "SELECT id FROM child_document WHERE process_id = ${bind(processId)} ORDER BY created_at"
+        )
+    }
+    .toList()
+
+fun Database.Read.caseProcessHasDecisionDocument(processId: CaseProcessId): Boolean = createQuery {
+    sql(
+        """
+    SELECT EXISTS (
+        SELECT 1 FROM child_document
+        WHERE process_id = ${bind(processId)}
+            AND type = ANY(${bind(ChildDocumentType.entries.filter { it.decision })})
+    )
+"""
+    )
+}
+    .exactlyOne()
+
+data class JoinableCaseProcessDocument(
+    val id: ChildDocumentId,
+    val name: String,
+    val createdAt: HelsinkiDateTime,
+)
+
+data class JoinableCaseProcess(
+    val id: CaseProcessId,
+    val caseIdentifier: String,
+    @Json val documents: List<JoinableCaseProcessDocument>,
+)
+
+/**
+ * Case processes that a new decision document may be added to: opened by a hearing invitation that
+ * has already been sent to this child's guardians, filed under the same process definition number,
+ * and not yet advanced past the initial state or given a decision.
+ */
+fun Database.Read.getJoinableCaseProcesses(
+    childId: ChildId,
+    processDefinitionNumber: String,
+): List<JoinableCaseProcess> = createQuery {
+    sql(
+        """
+    SELECT
+        cp.id,
+        cp.case_identifier,
+        (
+            SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'id', cd.id,
+                'name', dt.name,
+                'createdAt', cd.created_at
+            ) ORDER BY cd.created_at), '[]'::jsonb)
+            FROM child_document cd
+            JOIN document_template dt ON dt.id = cd.template_id
+            WHERE cd.process_id = cp.id
+        ) AS documents
+    FROM case_process cp
+    WHERE cp.process_definition_number = ${bind(processDefinitionNumber)}
+        AND (
+            SELECT h.state
+            FROM case_process_history h
+            WHERE h.process_id = cp.id
+            ORDER BY h.row_index DESC
+            LIMIT 1
+        ) = 'INITIAL'
+        AND EXISTS (
+            SELECT 1 FROM child_document cd
+            WHERE cd.process_id = cp.id
+                AND cd.child_id = ${bind(childId)}
+                AND cd.type = 'HEARING_INVITATION'
+                AND cd.status = 'COMPLETED'
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM child_document cd
+            WHERE cd.process_id = cp.id AND cd.child_id <> ${bind(childId)}
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM child_document cd
+            WHERE cd.process_id = cp.id
+                AND cd.type = ANY(${bind(ChildDocumentType.entries.filter { it.decision })})
+        )
+    ORDER BY cp.created_at DESC
+"""
+    )
+}
+    .toList()
+
 fun Database.Read.getCaseProcessByApplicationId(applicationId: ApplicationId): CaseProcess? {
     return createQuery {
         sql("SELECT process_id FROM application WHERE id = ${bind(applicationId)}")
@@ -187,19 +278,33 @@ fun Database.Read.getCaseProcessByVoucherValueDecisionId(
         ?.let { processId -> getCaseProcess(processId) }
 }
 
-fun Database.Transaction.deleteProcessById(processId: CaseProcessId) {
-    execute { sql("DELETE FROM case_process WHERE id = ${bind(processId)}") }
-}
-
+/** Applications own their case process exclusively, so it always goes with them. */
 fun Database.Transaction.deleteCaseProcesses(processIds: List<CaseProcessId>) {
     if (processIds.isEmpty()) return
     execute { sql("DELETE FROM case_process WHERE id = ANY(${bind(processIds)})") }
 }
 
-fun deleteProcessByDocumentId(tx: Database.Transaction, documentId: ChildDocumentId) {
-    tx.createQuery { sql("SELECT process_id FROM child_document WHERE id = ${bind(documentId)}") }
-        .exactlyOneOrNull<CaseProcessId?>()
-        ?.also { processId -> tx.deleteProcessById(processId) }
+fun Database.Read.getChildDocumentCaseProcessId(documentId: ChildDocumentId): CaseProcessId? =
+    createQuery {
+        sql("SELECT process_id FROM child_document WHERE id = ${bind(documentId)}")
+    }
+    .exactlyOneOrNull()
+
+/**
+ * Deletes the given case processes, but only those that no longer have any document attached. A
+ * case process may hold several documents, and the survivors would lose their case identifier.
+ */
+fun Database.Transaction.deleteOrphanedCaseProcesses(processIds: List<CaseProcessId>) {
+    if (processIds.isEmpty()) return
+    execute {
+        sql(
+            """
+    DELETE FROM case_process cp
+    WHERE cp.id = ANY(${bind(processIds)})
+        AND NOT EXISTS (SELECT 1 FROM child_document cd WHERE cd.process_id = cp.id)
+"""
+        )
+    }
 }
 
 fun Database.Transaction.insertCaseProcessHistoryRow(
@@ -234,6 +339,10 @@ fun updateDocumentCaseProcessHistory(
     now: HelsinkiDateTime,
     userId: EvakaUserId,
 ) {
+    // A hearing invitation opens the case but never advances it: the decision that follows is what
+    // drives the case forward, and completing the invitation must not close the case.
+    if (document.template.type == ChildDocumentType.HEARING_INVITATION) return
+
     val process = tx.getCaseProcessByChildDocumentId(document.id) ?: return
 
     val currentProcessState = process.history.lastOrNull()?.state ?: return

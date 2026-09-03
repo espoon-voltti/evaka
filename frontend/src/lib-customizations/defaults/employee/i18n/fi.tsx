@@ -948,7 +948,7 @@ export const fi = {
     childDocuments: {
       title: {
         internal: 'Pedagogiset asiakirjat',
-        decision: 'Muut päätökset',
+        decision: 'Muut päätökset ja kuulemiskirjeet',
         external: 'Huoltajien täytettävät asiakirjat'
       },
       table: {
@@ -968,10 +968,18 @@ export const fi = {
       },
       addNew: {
         internal: 'Luo uusi pedagoginen asiakirja',
-        decision: 'Luo uusi päätös',
+        decision: 'Luo uusi päätös tai kuulemiskirje',
         external: 'Luo huoltajille täytettävä asiakirja'
       },
       select: 'Valitse asiakirja',
+      selectCase: 'Valitse asia',
+      newCase: 'Aloita uusi asia',
+      closeCase: 'Päätä asia',
+      closeCaseConfirmation:
+        'Haluatko varmasti päättää asian? Tämän jälkeen asiaan ei voi enää liittää päätöstä.',
+      caseIdentifier: 'Asian tunnus',
+      caseOpen: 'Avoin',
+      caseClosed: 'Päättynyt',
       removeConfirmation: 'Haluatko varmasti poistaa asiakirjan?',
       confirmation:
         'Oletko varma, että haluat avata tämän asiakirjan lapselle? Kaikki asiakirjat julkaistaan huoltajille ja arkistoidaan automaattisesti toimintakauden päättyessä',
@@ -5063,6 +5071,7 @@ export const fi = {
       LEOPS: 'Esiopetuksen suunnitelma',
       CITIZEN_BASIC: 'Huoltajan kanssa täytettävä asiakirja',
       OTHER_DECISION: 'Päätösasiakirja',
+      HEARING_INVITATION: 'Kuulemiskirje',
       OTHER: 'Muu lapsen asiakirja'
     },
     documentTypeInfos: {
@@ -5070,6 +5079,8 @@ export const fi = {
         'Tämä on asiakirja, jonka sekä kuntalainen, että henkilökunta voivat täyttää. Halutessaan henkilökunta voi vastata kysymyksiin ensin, minkä jälkeen asiakirjan voi lähettää kuntalaiselle täytettäväksi eVakaan.',
       OTHER_DECISION:
         'Tällä tehdään kaikki päätöspohjat hakemuksiin liittyviä päätöksiä lukuunottamatta',
+      HEARING_INVITATION:
+        'Kutsu huoltajien kuulemiseen. Lähetetään huoltajille myös Suomi.fi-viestinä, ja avaa asian, johon myöhemmin tehtävä päätös liitetään.',
       OTHER: 'Työntekijän täyttämä lapsen pedagoginen asiakirja tai suunnitelma'
     },
     languages: {
@@ -5191,7 +5202,7 @@ export const fi = {
       PUSH_NOTIFICATIONS: 'Mobiilinotifikaatiot',
       SERVICE_APPLICATIONS: 'Palveluntarpeen muutoshakemukset',
       STAFF_ATTENDANCE_INTEGRATION: 'Työvuoro­suunnittelu­integraatio',
-      OTHER_DECISION: 'Muut päätökset',
+      OTHER_DECISION: 'Muut päätökset ja kuulemiskirjeet',
       CITIZEN_BASIC_DOCUMENT: 'Huoltajien täytettävät dokumentit'
     }
   },
