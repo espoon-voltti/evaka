@@ -651,7 +651,6 @@ ORDER BY sa.arrived
 fun Database.Read.hasOverlappingStaffAttendance(
     employeeId: EmployeeId,
     attendances: List<DateTimeRange>,
-    excludeIds: Set<StaffAttendanceRealtimeId>,
 ): Boolean = createQuery {
     sql(
         """
@@ -659,7 +658,6 @@ SELECT EXISTS (
     SELECT FROM staff_attendance_realtime
     WHERE employee_id = ${bind(employeeId)}
       AND tstzrange(arrived, departed) && ANY(${bind(attendances)})
-      AND NOT id = ANY(${bind(excludeIds)})
 )
 """,
     )
@@ -909,27 +907,6 @@ RETURNING id, created_at, employee_id, group_id, arrived, departed, occupancy_co
         .executeAndReturnGeneratedKeys()
         .toList<StaffAttendanceRealtimeRow>()
 }
-
-fun Database.Transaction.deleteStaffAttendancesOnDateExcept(
-    unitId: DaycareId,
-    employeeId: EmployeeId,
-    arrivalDate: LocalDate,
-    exceptIds: List<StaffAttendanceRealtimeId>,
-) = createUpdate {
-    sql(
-        """
-DELETE FROM staff_attendance_realtime
-WHERE
-    (group_id IS NULL OR group_id = ANY (SELECT id FROM daycare_group WHERE daycare_id = ${bind(unitId)})) AND
-    employee_id = ${bind(employeeId)} AND
-    ${bind(arrivalDate.asFiniteDateTimeRange())} @> arrived AND
-    NOT id = ANY(${bind(exceptIds)})
-RETURNING id, employee_id, group_id, arrived, departed, occupancy_coefficient, type
-""",
-    )
-}
-    .executeAndReturnGeneratedKeys()
-    .toList<StaffAttendanceRealtimeAudit>()
 
 fun Database.Transaction.deleteExternalAttendancesOnDateExcept(
     name: String,

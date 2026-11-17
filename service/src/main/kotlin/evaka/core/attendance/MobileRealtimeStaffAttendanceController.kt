@@ -360,7 +360,6 @@ class MobileRealtimeStaffAttendanceController(private val ac: AccessControl) {
                             tx,
                             body.employeeId,
                             body.rows,
-                            emptySet(),
                         )
 
                         val updated =

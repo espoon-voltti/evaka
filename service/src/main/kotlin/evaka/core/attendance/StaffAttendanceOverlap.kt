@@ -5,7 +5,6 @@
 package evaka.core.attendance
 
 import evaka.core.shared.EmployeeId
-import evaka.core.shared.StaffAttendanceRealtimeId
 import evaka.core.shared.db.Database
 import evaka.core.shared.db.mapPSQLException
 import evaka.core.shared.db.psqlCause
@@ -26,9 +25,8 @@ fun requireNoOverlapsWithExistingStaffAttendances(
     tx: Database.Read,
     employeeId: EmployeeId,
     entries: List<RealtimeStaffAttendanceController.StaffAttendanceUpsert>,
-    excludeIds: Set<StaffAttendanceRealtimeId>,
 ) {
-    if (tx.hasOverlappingStaffAttendance(employeeId, entries.map { it.period }, excludeIds)) {
+    if (tx.hasOverlappingStaffAttendance(employeeId, entries.map { it.period })) {
         throw BadRequest(
             "Attendance overlaps with an existing attendance",
             OVERLAPPING_STAFF_ATTENDANCE,
