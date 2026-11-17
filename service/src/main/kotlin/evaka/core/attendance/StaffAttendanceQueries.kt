@@ -275,20 +275,126 @@ RETURNING old.id AS old_id, old.employee_id AS old_employee_id, old.group_id AS 
             .exactlyOneOrNull<StaffAttendanceRealtimeChange>()
     }
 
-fun Database.Transaction.deleteStaffAttendance(
-    attendanceId: StaffAttendanceRealtimeId,
-): StaffAttendanceRealtimeAudit {
-    return createUpdate {
+data class StaffAttendanceRealtimeRow(
+    val id: StaffAttendanceRealtimeId,
+    val createdAt: HelsinkiDateTime,
+    val employeeId: EmployeeId,
+    val groupId: GroupId?,
+    val arrived: HelsinkiDateTime,
+    val departed: HelsinkiDateTime?,
+    val occupancyCoefficient: BigDecimal,
+    val type: StaffAttendanceType,
+    val departedAutomatically: Boolean,
+    val arrivedAddedAt: HelsinkiDateTime?,
+    val arrivedAddedBy: EvakaUserId?,
+    val arrivedModifiedAt: HelsinkiDateTime?,
+    val arrivedModifiedBy: EvakaUserId?,
+    val departedAddedAt: HelsinkiDateTime?,
+    val departedAddedBy: EvakaUserId?,
+    val departedModifiedAt: HelsinkiDateTime?,
+    val departedModifiedBy: EvakaUserId?,
+) {
+    // The same rules as the UPDATE in upsertStaffAttendance
+    fun withChanges(
+        groupId: GroupId?,
+        period: DateTimeRange,
+        occupancyCoefficient: BigDecimal,
+        type: StaffAttendanceType,
+        modifiedAt: HelsinkiDateTime,
+        modifiedBy: EvakaUserId,
+    ): StaffAttendanceRealtimeRow {
+        val arrivedChanged = arrived != period.start
+        val departedChanged = departed != period.end
+        return copy(
+            groupId = groupId,
+            arrived = period.start,
+            departed = period.end,
+            occupancyCoefficient =
+                // BigDecimal equality also compares scale: 7.0 from the code, 7.00 from the
+                // database
+                if (this.occupancyCoefficient.compareTo(occupancyCoefficient) == 0)
+                    this.occupancyCoefficient
+                else occupancyCoefficient,
+            type = type,
+            departedAutomatically = false,
+            arrivedModifiedAt = if (arrivedChanged) modifiedAt else arrivedModifiedAt,
+            arrivedModifiedBy = if (arrivedChanged) modifiedBy else arrivedModifiedBy,
+            departedAddedAt =
+                if (arrivedAddedAt != null && departedChanged) departedAddedAt ?: modifiedAt
+                else departedAddedAt,
+            departedAddedBy =
+                if (arrivedAddedBy != null && departedChanged) departedAddedBy ?: modifiedBy
+                else departedAddedBy,
+            departedModifiedAt = if (departedChanged) modifiedAt else departedModifiedAt,
+            departedModifiedBy = if (departedChanged) modifiedBy else departedModifiedBy,
+        )
+    }
+
+    fun toAudit() =
+        StaffAttendanceRealtimeAudit(
+            id = id,
+            employeeId = employeeId,
+            groupId = groupId,
+            arrived = arrived,
+            departed = departed,
+            occupancyCoefficient = occupancyCoefficient,
+            type = type,
+        )
+}
+
+/**
+ * Inserts a row removed by [deleteStaffAttendancesOnDate] again with the given values, keeping its
+ * id, creation time and the metadata of unchanged times. Returns null if no value changed.
+ */
+fun Database.Transaction.reinsertStaffAttendance(
+    old: StaffAttendanceRealtimeRow,
+    groupId: GroupId?,
+    period: DateTimeRange,
+    occupancyCoefficient: BigDecimal,
+    type: StaffAttendanceType,
+    modifiedAt: HelsinkiDateTime,
+    modifiedBy: EvakaUserId,
+): StaffAttendanceRealtimeChange? {
+    val new =
+        old.withChanges(
+            groupId,
+            period,
+            occupancyCoefficient,
+            type,
+            modifiedAt,
+            modifiedBy,
+        )
+    val changed = new != old
+    val inserted = createUpdate {
         sql(
             """
-DELETE FROM staff_attendance_realtime
-WHERE id = ${bind(attendanceId)}
+INSERT INTO staff_attendance_realtime (id, created_at, employee_id, group_id, arrived, departed, occupancy_coefficient, type, departed_automatically, arrived_added_at, arrived_added_by, arrived_modified_at, arrived_modified_by, departed_added_at, departed_added_by, departed_modified_at, departed_modified_by)
+VALUES (
+    ${bind(new.id)},
+    ${bind(new.createdAt)},
+    ${bind(new.employeeId)},
+    ${bind(new.groupId)},
+    ${bind(new.arrived)},
+    ${bind(new.departed)},
+    ${bind(new.occupancyCoefficient)},
+    ${bind(new.type)},
+    ${bind(new.departedAutomatically)},
+    ${bind(new.arrivedAddedAt)},
+    ${bind(new.arrivedAddedBy)},
+    ${bind(new.arrivedModifiedAt)},
+    ${bind(new.arrivedModifiedBy)},
+    ${bind(new.departedAddedAt)},
+    ${bind(new.departedAddedBy)},
+    ${bind(new.departedModifiedAt)},
+    ${bind(new.departedModifiedBy)}
+)
 RETURNING id, employee_id, group_id, arrived, departed, occupancy_coefficient, type
 """,
         )
     }
         .executeAndReturnGeneratedKeys()
         .exactlyOne<StaffAttendanceRealtimeAudit>()
+    return if (changed) StaffAttendanceRealtimeChange(old = old.toAudit(), new = inserted) else null
 }
 
 fun Database.Transaction.markStaffDeparture(
@@ -455,58 +561,6 @@ LEFT JOIN evaka_user arrived_modified_by ON arrived_modified_by.id = sa.arrived_
 LEFT JOIN evaka_user departed_added_by ON departed_added_by.id = sa.departed_added_by
 LEFT JOIN evaka_user departed_modified_by ON departed_modified_by.id = sa.departed_modified_by
 WHERE dg.daycare_id = ${bind(unitId)} AND tstzrange(sa.arrived, sa.departed) && ${bind(range.asFiniteDateTimeRange())}
-""",
-        )
-    }
-        .toList()
-}
-
-fun Database.Read.getEmployeeAttendancesByArrivalDateDate(
-    unitId: DaycareId,
-    employeeId: EmployeeId,
-    arrivalDate: LocalDate,
-): List<RawAttendance> {
-    return createQuery {
-        sql(
-            """
-SELECT
-    sa.id,
-    sa.employee_id,
-    tstzrange(sa.arrived, sa.departed) AS period,
-    sa.group_id,
-    sa.occupancy_coefficient,
-    sa.type,
-    emp.first_name,
-    emp.last_name,
-    soc.coefficient AS currentOccupancyCoefficient,
-    sa.departed_automatically,
-    sa.arrived_added_at,
-    arrived_added_by.id AS arrived_added_by_id,
-    arrived_added_by.name AS arrived_added_by_name,
-    arrived_added_by.type AS arrived_added_by_type,
-    sa.arrived_modified_at,
-    arrived_modified_by.id AS arrived_modified_by_id,
-    arrived_modified_by.name AS arrived_modified_by_name,
-    arrived_modified_by.type AS arrived_modified_by_type,
-    sa.departed_added_at,
-    departed_added_by.id AS departed_added_by_id,
-    departed_added_by.name AS departed_added_by_name,
-    departed_added_by.type AS departed_added_by_type,
-    sa.departed_modified_at,
-    departed_modified_by.id AS departed_modified_by_id,
-    departed_modified_by.name AS departed_modified_by_name,
-    departed_modified_by.type AS departed_modified_by_type
-FROM staff_attendance_realtime sa
-LEFT JOIN daycare_group dg on sa.group_id = dg.id
-JOIN employee emp ON sa.employee_id = emp.id
-LEFT JOIN staff_occupancy_coefficient soc ON soc.daycare_id = dg.daycare_id AND soc.employee_id = emp.id
-LEFT JOIN evaka_user arrived_added_by ON arrived_added_by.id = sa.arrived_added_by
-LEFT JOIN evaka_user arrived_modified_by ON arrived_modified_by.id = sa.arrived_modified_by
-LEFT JOIN evaka_user departed_added_by ON departed_added_by.id = sa.departed_added_by
-LEFT JOIN evaka_user departed_modified_by ON departed_modified_by.id = sa.departed_modified_by
-WHERE (dg.daycare_id IS NULL OR dg.daycare_id = ${bind(unitId)}) 
-    AND emp.id = ${bind(employeeId)} 
-    AND ${bind(arrivalDate.asFiniteDateTimeRange())} @> sa.arrived
 """,
         )
     }
@@ -828,6 +882,33 @@ ORDER BY departed DESC LIMIT 1
     )
 }
     .exactlyOneOrNull<StaffAttendance>()
+
+fun Database.Transaction.deleteStaffAttendancesOnDate(
+    unitId: DaycareId,
+    employeeId: EmployeeId,
+    arrivalDate: LocalDate,
+): List<StaffAttendanceRealtimeRow> {
+    // A concurrent save waiting on the delete would not see the rows the first save reinserts
+    execute {
+        sql(
+            "SELECT pg_advisory_xact_lock(hashtext('staff_attendance_realtime'), hashtext(${bind(employeeId)}::text))",
+        )
+    }
+    return createUpdate {
+        sql(
+            """
+DELETE FROM staff_attendance_realtime
+WHERE
+    (group_id IS NULL OR group_id = ANY (SELECT id FROM daycare_group WHERE daycare_id = ${bind(unitId)})) AND
+    employee_id = ${bind(employeeId)} AND
+    ${bind(arrivalDate.asFiniteDateTimeRange())} @> arrived
+RETURNING id, created_at, employee_id, group_id, arrived, departed, occupancy_coefficient, type, departed_automatically, arrived_added_at, arrived_added_by, arrived_modified_at, arrived_modified_by, departed_added_at, departed_added_by, departed_modified_at, departed_modified_by
+""",
+        )
+    }
+        .executeAndReturnGeneratedKeys()
+        .toList<StaffAttendanceRealtimeRow>()
+}
 
 fun Database.Transaction.deleteStaffAttendancesOnDateExcept(
     unitId: DaycareId,

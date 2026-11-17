@@ -7,9 +7,13 @@ package evaka.core.attendance
 import evaka.core.PureJdbiTest
 import evaka.core.occupancy.getStaffOccupancyAttendances
 import evaka.core.shared.DaycareId
+import evaka.core.shared.EmployeeId
+import evaka.core.shared.EvakaUserId
 import evaka.core.shared.GroupId
+import evaka.core.shared.StaffAttendanceRealtimeId
 import evaka.core.shared.auth.AuthenticatedUser
 import evaka.core.shared.auth.UserRole
+import evaka.core.shared.db.Database
 import evaka.core.shared.dev.DevCareArea
 import evaka.core.shared.dev.DevDaycare
 import evaka.core.shared.dev.DevDaycareGroup
@@ -33,6 +37,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.groups.Tuple
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 
 class RealtimeStaffAttendanceQueriesTest : PureJdbiTest(resetDbBeforeEach = true) {
     private val area = DevCareArea()
@@ -748,8 +754,9 @@ class RealtimeStaffAttendanceQueriesTest : PureJdbiTest(resetDbBeforeEach = true
             .containsExactly(Tuple(attendance!!.new.id, addedAt, addedAt, addedAt, addedAt))
     }
 
-    @Test
-    fun `upsertStaffAttendance sets arrival modified on update`() {
+    @ParameterizedTest
+    @EnumSource(UpdateVia::class)
+    fun `staff attendance sets arrival modified on update`(via: UpdateVia) {
         val (unitId, groupId, user) = initUpsertStaffAttendanceTestData()
         val clock =
             MockEvakaClock(HelsinkiDateTime.of(LocalDate.of(2024, 12, 20), LocalTime.of(8, 0)))
@@ -768,16 +775,18 @@ class RealtimeStaffAttendanceQueriesTest : PureJdbiTest(resetDbBeforeEach = true
             )
         }
 
+        val updatedAt = db.read { tx -> tx.getStaffAttendanceUpdatedAt(attendanceId) }
         val arrivalModifiedAt = arrivalTime.plusHours(1)
         db.transaction { tx ->
-            tx.upsertStaffAttendance(
+            tx.updateStaffAttendance(
+                via = via,
+                unitId = unitId,
                 attendanceId = attendanceId,
                 employeeId = user.id,
                 groupId = groupId,
                 period = DateTimeRange(arrivalModifiedAt, null),
                 occupancyCoefficient = BigDecimal.ZERO,
                 type = StaffAttendanceType.PRESENT,
-                departedAutomatically = false,
                 modifiedAt = arrivalModifiedAt,
                 modifiedBy = user.evakaUserId,
             )
@@ -799,10 +808,12 @@ class RealtimeStaffAttendanceQueriesTest : PureJdbiTest(resetDbBeforeEach = true
                 { it.departedModifiedAt },
             )
             .containsExactly(Tuple(attendanceId, arrivalAddedAt, arrivalModifiedAt, null, null))
+        assertTrue(db.read { tx -> tx.getStaffAttendanceUpdatedAt(attendanceId) } > updatedAt)
     }
 
-    @Test
-    fun `upsertStaffAttendance sets departure modified on update`() {
+    @ParameterizedTest
+    @EnumSource(UpdateVia::class)
+    fun `staff attendance sets departure modified on update`(via: UpdateVia) {
         val (unitId, groupId, user) = initUpsertStaffAttendanceTestData()
         val clock =
             MockEvakaClock(HelsinkiDateTime.of(LocalDate.of(2024, 12, 20), LocalTime.of(8, 0)))
@@ -824,14 +835,15 @@ class RealtimeStaffAttendanceQueriesTest : PureJdbiTest(resetDbBeforeEach = true
         val departureTime = arrivalTime.plusHours(7)
         val departureAddedAt = departureTime.plusMinutes(2)
         db.transaction { tx ->
-            tx.upsertStaffAttendance(
+            tx.updateStaffAttendance(
+                via = via,
+                unitId = unitId,
                 attendanceId = attendanceId,
                 employeeId = user.id,
                 groupId = groupId,
                 period = DateTimeRange(arrivalTime, departureTime),
                 occupancyCoefficient = BigDecimal.ZERO,
                 type = StaffAttendanceType.PRESENT,
-                departedAutomatically = false,
                 modifiedAt = departureAddedAt,
                 modifiedBy = user.evakaUserId,
             )
@@ -863,8 +875,9 @@ class RealtimeStaffAttendanceQueriesTest : PureJdbiTest(resetDbBeforeEach = true
             )
     }
 
-    @Test
-    fun `upsertStaffAttendance sets departure modified on remove`() {
+    @ParameterizedTest
+    @EnumSource(UpdateVia::class)
+    fun `staff attendance sets departure modified on remove`(via: UpdateVia) {
         val (unitId, groupId, user) = initUpsertStaffAttendanceTestData()
         val clock =
             MockEvakaClock(HelsinkiDateTime.of(LocalDate.of(2024, 12, 20), LocalTime.of(8, 0)))
@@ -886,14 +899,15 @@ class RealtimeStaffAttendanceQueriesTest : PureJdbiTest(resetDbBeforeEach = true
 
         val departureModifiedAt = departure.plusMinutes(2)
         db.transaction { tx ->
-            tx.upsertStaffAttendance(
+            tx.updateStaffAttendance(
+                via = via,
+                unitId = unitId,
                 attendanceId = attendanceId,
                 employeeId = user.id,
                 groupId = groupId,
                 period = DateTimeRange(arrival, null),
                 occupancyCoefficient = BigDecimal.ZERO,
                 type = StaffAttendanceType.PRESENT,
-                departedAutomatically = false,
                 modifiedAt = departureModifiedAt,
                 modifiedBy = user.evakaUserId,
             )
@@ -917,8 +931,9 @@ class RealtimeStaffAttendanceQueriesTest : PureJdbiTest(resetDbBeforeEach = true
             .containsExactly(Tuple(attendanceId, addedAt, addedAt, addedAt, departureModifiedAt))
     }
 
-    @Test
-    fun `upsertStaffAttendance doesn't set added for old data`() {
+    @ParameterizedTest
+    @EnumSource(UpdateVia::class)
+    fun `staff attendance doesn't set added for old data`(via: UpdateVia) {
         val (unitId, groupId, user) = initUpsertStaffAttendanceTestData()
         val clock =
             MockEvakaClock(HelsinkiDateTime.of(LocalDate.of(2024, 12, 20), LocalTime.of(8, 0)))
@@ -939,14 +954,15 @@ class RealtimeStaffAttendanceQueriesTest : PureJdbiTest(resetDbBeforeEach = true
         val departure = arrival.plusHours(7)
         val departureModifiedAt = departure.plusMinutes(2)
         db.transaction { tx ->
-            tx.upsertStaffAttendance(
+            tx.updateStaffAttendance(
+                via = via,
+                unitId = unitId,
                 attendanceId = attendanceId,
                 employeeId = user.id,
                 groupId = groupId,
                 period = DateTimeRange(arrival, departure),
                 occupancyCoefficient = BigDecimal.ZERO,
                 type = StaffAttendanceType.PRESENT,
-                departedAutomatically = false,
                 modifiedAt = departureModifiedAt,
                 modifiedBy = user.evakaUserId,
             )
@@ -970,8 +986,9 @@ class RealtimeStaffAttendanceQueriesTest : PureJdbiTest(resetDbBeforeEach = true
             .containsExactly(Tuple(attendanceId, null, null, null, departureModifiedAt))
     }
 
-    @Test
-    fun `upsertStaffAttendance update works with unmodified data`() {
+    @ParameterizedTest
+    @EnumSource(UpdateVia::class)
+    fun `staff attendance update works with unmodified data`(via: UpdateVia) {
         val (unitId, groupId, user) = initUpsertStaffAttendanceTestData()
         val clock =
             MockEvakaClock(HelsinkiDateTime.of(LocalDate.of(2024, 12, 20), LocalTime.of(8, 0)))
@@ -987,16 +1004,18 @@ class RealtimeStaffAttendanceQueriesTest : PureJdbiTest(resetDbBeforeEach = true
                 modifiedBy = user.evakaUserId,
             )
         val attendanceId = db.transaction { tx -> tx.insert(attendance) }
+        val rowBefore = db.read { tx -> tx.getStaffAttendanceRow(attendanceId) }
 
         db.transaction { tx ->
-            tx.upsertStaffAttendance(
+            tx.updateStaffAttendance(
+                via = via,
+                unitId = unitId,
                 attendanceId = attendanceId,
                 employeeId = attendance.employeeId,
                 groupId = attendance.groupId,
                 period = DateTimeRange(attendance.arrived, attendance.departed),
                 occupancyCoefficient = attendance.occupancyCoefficient,
                 type = attendance.type,
-                departedAutomatically = attendance.departedAutomatically,
                 modifiedAt = arrivalAddedAt,
                 modifiedBy = user.evakaUserId,
             )
@@ -1018,7 +1037,67 @@ class RealtimeStaffAttendanceQueriesTest : PureJdbiTest(resetDbBeforeEach = true
                 { it.departedModifiedAt },
             )
             .containsExactly(Tuple(attendanceId, arrivalAddedAt, arrivalAddedAt, null, null))
+        assertEquals(rowBefore, db.read { tx -> tx.getStaffAttendanceRow(attendanceId) })
     }
+
+    enum class UpdateVia {
+        UPSERT,
+        DAY_SAVE,
+    }
+
+    private fun Database.Transaction.updateStaffAttendance(
+        via: UpdateVia,
+        unitId: DaycareId,
+        attendanceId: StaffAttendanceRealtimeId,
+        employeeId: EmployeeId,
+        groupId: GroupId?,
+        period: DateTimeRange,
+        occupancyCoefficient: BigDecimal,
+        type: StaffAttendanceType,
+        modifiedAt: HelsinkiDateTime,
+        modifiedBy: EvakaUserId,
+    ) {
+        when (via) {
+            UpdateVia.UPSERT ->
+                upsertStaffAttendance(
+                    attendanceId,
+                    employeeId,
+                    groupId,
+                    period,
+                    occupancyCoefficient,
+                    type,
+                    false,
+                    modifiedAt,
+                    modifiedBy,
+                )
+            UpdateVia.DAY_SAVE ->
+                reinsertStaffAttendance(
+                    deleteStaffAttendancesOnDate(unitId, employeeId, period.start.toLocalDate())
+                        .single { it.id == attendanceId },
+                    groupId,
+                    period,
+                    occupancyCoefficient,
+                    type,
+                    modifiedAt,
+                    modifiedBy,
+                )
+        }
+    }
+
+    private fun Database.Read.getStaffAttendanceRow(id: StaffAttendanceRealtimeId): String =
+        createQuery {
+            sql(
+                "SELECT (to_jsonb(sa) - 'updated_at' - 'updated')::text FROM staff_attendance_realtime sa WHERE id = ${bind(id)}",
+            )
+        }
+        .exactlyOne()
+
+    private fun Database.Read.getStaffAttendanceUpdatedAt(
+        id: StaffAttendanceRealtimeId,
+    ): HelsinkiDateTime = createQuery {
+        sql("SELECT updated_at FROM staff_attendance_realtime WHERE id = ${bind(id)}")
+    }
+        .exactlyOne()
 
     private fun initUpsertStaffAttendanceTestData():
         Triple<DaycareId, GroupId, AuthenticatedUser.Employee> {
