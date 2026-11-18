@@ -909,6 +909,7 @@ RETURNING id, created_at, employee_id, group_id, arrived, departed, occupancy_co
 }
 
 fun Database.Transaction.deleteExternalAttendancesOnDateExcept(
+    unitId: DaycareId,
     name: String,
     arrivalDate: LocalDate,
     exceptIds: List<StaffAttendanceExternalId>,
@@ -917,6 +918,7 @@ fun Database.Transaction.deleteExternalAttendancesOnDateExcept(
         """
 DELETE FROM staff_attendance_external
 WHERE 
+    group_id = ANY (SELECT id FROM daycare_group WHERE daycare_id = ${bind(unitId)}) AND
     name = ${bind(name)} AND 
     ${bind(arrivalDate.asFiniteDateTimeRange())} @> arrived AND 
     NOT id = ANY(${bind(exceptIds)})
