@@ -484,17 +484,113 @@ fun Database.Transaction.deleteAbsencesByDate(childId: ChildId, date: LocalDate)
     .executeAndReturnGeneratedKeys()
     .toList()
 
-@IgnorableReturnValue
-fun Database.Transaction.deleteAttendancesByDate(
+data class ChildAttendanceTableRow(
+    val id: ChildAttendanceId,
+    val childId: ChildId,
+    val createdAt: HelsinkiDateTime,
+    val unitId: DaycareId,
+    val date: LocalDate,
+    val startTime: LocalTime,
+    val endTime: LocalTime?,
+    val modifiedAt: HelsinkiDateTime,
+    val modifiedBy: EvakaUserId,
+    val arrivedAddedAt: HelsinkiDateTime?,
+    val arrivedAddedBy: EvakaUserId?,
+    val arrivedModifiedAt: HelsinkiDateTime?,
+    val arrivedModifiedBy: EvakaUserId?,
+    val departedAddedAt: HelsinkiDateTime?,
+    val departedAddedBy: EvakaUserId?,
+    val departedModifiedAt: HelsinkiDateTime?,
+    val departedModifiedBy: EvakaUserId?,
+) {
+    fun withTimes(
+        range: TimeInterval,
+        now: HelsinkiDateTime,
+        modifiedById: EvakaUserId,
+    ): ChildAttendanceTableRow {
+        val arrivedChanged = startTime != range.start.inner
+        val departedChanged = endTime != range.end?.inner
+        if (!arrivedChanged && !departedChanged) return this
+        val departedAdded = endTime == null && departedChanged
+        return copy(
+            startTime = range.start.inner,
+            endTime = range.end?.inner,
+            modifiedAt = now,
+            modifiedBy = modifiedById,
+            arrivedModifiedAt = if (arrivedChanged) now else arrivedModifiedAt,
+            arrivedModifiedBy = if (arrivedChanged) modifiedById else arrivedModifiedBy,
+            departedAddedAt = if (departedAdded) now else departedAddedAt,
+            departedAddedBy = if (departedAdded) modifiedById else departedAddedBy,
+            departedModifiedAt = if (departedChanged) now else departedModifiedAt,
+            departedModifiedBy = if (departedChanged) modifiedById else departedModifiedBy,
+        )
+    }
+}
+
+fun Database.Transaction.deleteAttendancesOnDate(
     childId: ChildId,
     date: LocalDate,
-): List<ChildAttendanceId> = createUpdate {
-    sql(
-        "DELETE FROM child_attendance WHERE child_id = ${bind(childId)} AND date = ${bind(date)} RETURNING id",
-    )
+): List<ChildAttendanceTableRow> {
+    // A concurrent save waiting on the delete would not see the rows the first save reinserts
+    execute {
+        sql(
+            "SELECT pg_advisory_xact_lock(hashtext('child_attendance'), hashtext(${bind(childId)}::text))",
+        )
+    }
+    return createUpdate {
+        sql(
+            """
+DELETE FROM child_attendance
+WHERE child_id = ${bind(childId)} AND date = ${bind(date)}
+RETURNING id, child_id, created_at, unit_id, date, start_time, end_time, modified_at, modified_by, arrived_added_at, arrived_added_by, arrived_modified_at, arrived_modified_by, departed_added_at, departed_added_by, departed_modified_at, departed_modified_by
+""",
+        )
+    }
+        .executeAndReturnGeneratedKeys()
+        .toList()
 }
-    .executeAndReturnGeneratedKeys()
-    .toList()
+
+/**
+ * Inserts a row removed by [deleteAttendancesOnDate] again with the given times, keeping its id,
+ * creation time and the metadata of unchanged times. Returns null if the times did not change.
+ */
+fun Database.Transaction.reinsertAttendance(
+    old: ChildAttendanceTableRow,
+    range: TimeInterval,
+    now: HelsinkiDateTime,
+    modifiedById: EvakaUserId,
+): ChildAttendanceId? {
+    val new = old.withTimes(range, now, modifiedById)
+    val changed = new != old
+    createUpdate {
+        sql(
+            """
+INSERT INTO child_attendance (id, child_id, created_at, unit_id, date, start_time, end_time, modified_at, modified_by, arrived_added_at, arrived_added_by, arrived_modified_at, arrived_modified_by, departed_added_at, departed_added_by, departed_modified_at, departed_modified_by)
+VALUES (
+    ${bind(new.id)},
+    ${bind(new.childId)},
+    ${bind(new.createdAt)},
+    ${bind(new.unitId)},
+    ${bind(new.date)},
+    ${bind(new.startTime)},
+    ${bind(new.endTime)},
+    ${bind(new.modifiedAt)},
+    ${bind(new.modifiedBy)},
+    ${bind(new.arrivedAddedAt)},
+    ${bind(new.arrivedAddedBy)},
+    ${bind(new.arrivedModifiedAt)},
+    ${bind(new.arrivedModifiedBy)},
+    ${bind(new.departedAddedAt)},
+    ${bind(new.departedAddedBy)},
+    ${bind(new.departedModifiedAt)},
+    ${bind(new.departedModifiedBy)}
+)
+""",
+        )
+    }
+        .execute()
+    return new.id.takeIf { changed }
+}
 
 @IgnorableReturnValue
 fun Database.Transaction.deleteAbsencesByFiniteDateRange(
