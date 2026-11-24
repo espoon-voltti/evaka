@@ -42,6 +42,7 @@ import {
   CalendarModalSection
 } from './CalendarModal'
 import ChildSelector from './ChildSelector'
+import NotYetReservableHolidayPeriodsInfo from './NotYetReservableHolidayPeriodsInfo'
 import { useRemovePlacementPendingChildSelections } from './hooks'
 import { postReservationsMutation } from './queries'
 import RepetitionTimeInputGrid from './reservation-modal/RepetitionTimeInputGrid'
@@ -51,6 +52,7 @@ import {
   reservationForm,
   resetTimes
 } from './reservation-modal/form'
+import { getNotYetReservableHolidayPeriods } from './utils'
 
 interface Props {
   onClose: () => void
@@ -177,6 +179,25 @@ export default React.memo(function ReservationModal({
     [calendarDays]
   )
 
+  const selectableChildren = useMemo(
+    () =>
+      availableChildren.filter((child) => child.upcomingPlacementType !== null),
+    [availableChildren]
+  )
+
+  const notYetReservableHolidayPeriods = useMemo(
+    () =>
+      selectedRange && selectedChildren.isValid()
+        ? getNotYetReservableHolidayPeriods(
+            calendarDays,
+            selectedRange,
+            selectedChildren.value(),
+            selectableChildren
+          )
+        : [],
+    [calendarDays, selectedRange, selectedChildren, selectableChildren]
+  )
+
   const incompletelyAnsweredHolidayPeriods = useMemo(() => {
     if (!dateRange.isValid()) {
       return []
@@ -257,9 +278,7 @@ export default React.memo(function ReservationModal({
               <Gap $size="xs" />
               <ChildSelector
                 bind={selectedChildren}
-                childItems={reservationsResponse.children.filter(
-                  (child) => child.upcomingPlacementType !== null
-                )}
+                childItems={selectableChildren}
                 rangeEnd={selectedRange?.end}
               />
             </CalendarModalSection>
@@ -311,6 +330,10 @@ export default React.memo(function ReservationModal({
                 }}
                 required
                 ariaId="reservation-daterange-label"
+              />
+
+              <NotYetReservableHolidayPeriodsInfo
+                periods={notYetReservableHolidayPeriods}
               />
 
               <Gap $size="m" />

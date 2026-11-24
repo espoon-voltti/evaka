@@ -55,9 +55,11 @@ import {
   CalendarModalSection
 } from './CalendarModal'
 import ChildSelector from './ChildSelector'
+import NotYetReservableHolidayPeriodsInfo from './NotYetReservableHolidayPeriodsInfo'
 import { useRemovePlacementPendingChildSelections } from './hooks'
 import { postAbsencesMutation, preschoolOperationalDatesQuery } from './queries'
 import { nonEmptyArray } from './reservation-modal/form'
+import { getNotYetReservableHolidayPeriods } from './utils'
 
 const tooManyAbsencesErrorThresholdInDays = 5
 
@@ -147,6 +149,19 @@ export default React.memo(function AbsenceModal({
       )
       .reduce((sum, r) => sum + r.durationInDays(), 0) > 1
 
+  const selectableChildren = reservationsResponse.children.filter(
+    (child) => child.upcomingPlacementType !== null
+  )
+  const notYetReservableHolidayPeriods =
+    selectedRange && selectedChildren.isValid()
+      ? getNotYetReservableHolidayPeriods(
+          reservationsResponse.days,
+          selectedRange,
+          selectedChildren.value(),
+          selectableChildren
+        )
+      : []
+
   const [attendanceAlreadyExistsError, setAttendanceAlreadyExistsError] =
     useState(false)
 
@@ -209,9 +224,7 @@ export default React.memo(function AbsenceModal({
               <Gap $size="xs" />
               <ChildSelector
                 bind={selectedChildren}
-                childItems={reservationsResponse.children.filter(
-                  (child) => child.upcomingPlacementType !== null
-                )}
+                childItems={selectableChildren}
                 rangeEnd={range.isValid() ? range.value().end : undefined}
               />
             </CalendarModalSection>
@@ -243,6 +256,9 @@ export default React.memo(function AbsenceModal({
                   message={i18n.calendar.absenceModal.lockedAbsencesWarningText}
                 />
               )}
+              <NotYetReservableHolidayPeriodsInfo
+                periods={notYetReservableHolidayPeriods}
+              />
               {attendanceAlreadyExistsError && (
                 <AlertBox
                   title={
