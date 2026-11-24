@@ -753,6 +753,10 @@ class ReservationModal extends Element {
   getInfoBox(childId: string) {
     return this.findByDataQa(`child-not-started-infobox-${childId}`)
   }
+
+  notYetReservableHolidayPeriodsInfo = this.findByDataQa(
+    'not-yet-reservable-holiday-periods-info'
+  )
 }
 
 class AbsencesModal {
@@ -760,6 +764,7 @@ class AbsencesModal {
   endDateInput: TextInput
   modalSendButton: Element
   absenceTypeRequiredError: Element
+  notYetReservableHolidayPeriodsInfo: Element
 
   constructor(private readonly page: Page) {
     this.startDateInput = new TextInput(page.findByDataQa('start-date'))
@@ -767,6 +772,9 @@ class AbsencesModal {
     this.modalSendButton = page.findByDataQa('modal-okBtn')
     this.absenceTypeRequiredError = page.findByDataQa(
       'modal-absence-type-required-error'
+    )
+    this.notYetReservableHolidayPeriodsInfo = page.findByDataQa(
+      'not-yet-reservable-holiday-periods-info'
     )
   }
 
