@@ -2749,6 +2749,76 @@ class ReservationControllerCitizenIntegrationTest : FullApplicationTest(resetDbB
     }
 
     @Test
+    fun `can add absences to not-yet-reservable holiday period days of a placement that the holiday period does not affect`() {
+        val area = DevCareArea()
+        val daycare =
+            DevDaycare(areaId = area.id, enabledPilotFeatures = setOf(PilotFeature.RESERVATIONS))
+
+        val adult = DevPerson()
+        val child = DevPerson()
+
+        val reservationDeadline = monday
+        val holidayPeriod =
+            FiniteDateRange(
+                reservationDeadline.plusWeeks(4),
+                reservationDeadline.plusWeeks(4).plusDays(4),
+            )
+        // The new placement starts after the citizen calendar would have opened for it by the
+        // deadline, and the earlier placement ends before reservations open, so the child takes
+        // no part in the holiday period reservations
+        val newPlacementStart =
+            reservationDeadline.plusDays(
+                citizenCalendarEnv.calendarOpenBeforePlacementDays.toLong() + 1,
+            )
+
+        db.transaction { tx ->
+            tx.insert(area)
+            tx.insert(daycare)
+            tx.insert(adult, DevPersonType.ADULT)
+            tx.insert(child, DevPersonType.CHILD)
+            tx.insertGuardian(adult.id, child.id)
+            tx.insert(
+                DevPlacement(
+                    childId = child.id,
+                    unitId = daycare.id,
+                    startDate = mockToday.minusYears(1),
+                    endDate = mockToday,
+                ),
+            )
+            tx.insert(
+                DevPlacement(
+                    childId = child.id,
+                    unitId = daycare.id,
+                    startDate = newPlacementStart,
+                    endDate = mockToday.plusYears(1),
+                ),
+            )
+            tx.insert(
+                DevHolidayPeriod(
+                    period = holidayPeriod,
+                    reservationsOpenOn = mockToday.plusDays(1),
+                    reservationDeadline = reservationDeadline,
+                ),
+            )
+        }
+
+        postAbsences(
+            adult.user(CitizenAuthLevel.WEAK),
+            AbsenceRequest(
+                childIds = setOf(child.id),
+                dateRange = holidayPeriod,
+                absenceType = AbsenceType.OTHER_ABSENCE,
+            ),
+        )
+
+        // Only the days that are within the new placement get absences
+        assertAbsenceCounts(
+            child.id,
+            holidayPeriod.dates().filter { it >= newPlacementStart }.map { it to 1 }.toList(),
+        )
+    }
+
+    @Test
     fun `cannot add absences to day which already contains attendance`() {
         val area = DevCareArea()
         val daycare =

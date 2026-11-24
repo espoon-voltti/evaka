@@ -4,6 +4,8 @@
 
 package evaka.core.holidayperiod
 
+import evaka.core.reservations.getReservationEnabledPlacementRangesByChild
+import evaka.core.shared.ChildId
 import evaka.core.shared.HolidayPeriodId
 import evaka.core.shared.db.Database
 import evaka.core.shared.db.Predicate
@@ -35,6 +37,24 @@ fun Database.Read.getHolidayPeriodsWithReservationDeadline(
 
 fun Database.Read.getHolidayPeriods(): List<HolidayPeriod> =
     getHolidayPeriods(Predicate.alwaysTrue()).toList().sortedBy { it.period.start }
+
+/** Holiday periods whose reservations have not opened yet, for the children they affect */
+fun Database.Read.getNotYetReservableHolidayPeriods(
+    today: LocalDate,
+    childIds: Set<ChildId>,
+    calendarOpenBeforePlacementDays: Int,
+): Map<ChildId, List<HolidayPeriod>> {
+    val holidayPeriods = getHolidayPeriods().filter { today < it.reservationsOpenOn }
+    if (holidayPeriods.isEmpty()) return emptyMap()
+    return getReservationEnabledPlacementRangesByChild(childIds)
+        .mapValues { (_, placementRanges) ->
+            holidayPeriods.filter {
+                val effect = it.effect(today, placementRanges, calendarOpenBeforePlacementDays)
+                effect is HolidayPeriodEffect.NotYetReservable
+            }
+        }
+        .filterValues { it.isNotEmpty() }
+}
 
 fun Database.Read.getHolidayPeriod(id: HolidayPeriodId): HolidayPeriod? =
     getHolidayPeriods(Predicate { where("$it.id = ${bind(id)}") }).exactlyOneOrNull()
