@@ -6,6 +6,7 @@ package evaka.core.absence
 
 import com.fasterxml.jackson.annotation.JsonIgnore
 import evaka.core.AuditContext
+import evaka.core.CitizenCalendarEnv
 import evaka.core.EvakaEnv
 import evaka.core.absence.AbsenceType.OTHER_ABSENCE
 import evaka.core.absence.AbsenceType.PLANNED_ABSENCE
@@ -22,6 +23,7 @@ import evaka.core.daycare.getPreschoolTerms
 import evaka.core.holidayperiod.HolidayQuestionnaire
 import evaka.core.holidayperiod.getHolidayPeriodsInRange
 import evaka.core.holidayperiod.getHolidayQuestionnaires
+import evaka.core.holidayperiod.getNotYetReservableHolidayPeriods
 import evaka.core.holidayperiod.getQuestionnaireAnswers
 import evaka.core.placement.PlacementType
 import evaka.core.placement.ScheduleType
@@ -66,6 +68,7 @@ import org.springframework.stereotype.Service
 class AbsenceService(
     private val featureConfig: FeatureConfig,
     private val env: EvakaEnv,
+    private val citizenCalendarEnv: CitizenCalendarEnv,
     private val asyncJobRunner: AsyncJobRunner<AsyncJob>,
     private val absencePushNotifications: AbsencePushNotifications,
 ) {
@@ -105,6 +108,12 @@ class AbsenceService(
                 )
             } ?: emptyMap()
 
+        val notYetReservableHolidayPeriods =
+            tx.getNotYetReservableHolidayPeriods(
+                today,
+                body.childIds,
+                citizenCalendarEnv.calendarOpenBeforePlacementDays,
+            )
         val deletedAbsences =
             tx.clearOldCitizenEditableAbsences(
                 body.childIds.flatMap { childId ->
@@ -128,17 +137,17 @@ class AbsenceService(
                 )
             }
 
-        val holidayPeriods = tx.getHolidayPeriodsInRange(range)
         val absenceInserts =
             range
                 .dates()
-                .filter { date ->
-                    val holidayPeriod = holidayPeriods.find { it.period.includes(date) }
-                    holidayPeriod == null || holidayPeriod.reservationsOpenOn <= today
-                }
                 .flatMap { date ->
                     body.childIds
                         .filter { operationalDates[it]?.contains(date) ?: false }
+                        .filter { childId ->
+                            notYetReservableHolidayPeriods[childId]?.none {
+                                it.period.includes(date)
+                            } ?: true
+                        }
                         .map { childId ->
                             FullDayAbsenseUpsert(
                                 childId,
