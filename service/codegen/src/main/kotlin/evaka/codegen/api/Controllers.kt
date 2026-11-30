@@ -108,6 +108,7 @@ data class EndpointMetadata(
                     RequestMethod.PUT,
                     RequestMethod.PATCH -> {}
 
+                    RequestMethod.QUERY,
                     RequestMethod.TRACE,
                     RequestMethod.OPTIONS -> {
                         fail("Method not supported")
