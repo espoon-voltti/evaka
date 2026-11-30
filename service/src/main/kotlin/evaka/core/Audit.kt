@@ -497,6 +497,7 @@ enum class Audit(
     ChildFeeAlterationsDelete,
     ChildFeeAlterationsRead,
     ChildFeeAlterationsUpdate,
+    ChildNotYetReservableHolidayPeriodsRead,
     ChildServiceApplicationAccept,
     ChildServiceApplicationReject,
     ChildServiceApplicationsRead,

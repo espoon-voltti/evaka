@@ -6,6 +6,9 @@ package evaka.core.absence
 
 import evaka.core.Audit
 import evaka.core.AuditContext
+import evaka.core.CitizenCalendarEnv
+import evaka.core.holidayperiod.HolidayPeriod
+import evaka.core.holidayperiod.getNotYetReservableHolidayPeriods
 import evaka.core.shared.ChildId
 import evaka.core.shared.auth.AuthenticatedUser
 import evaka.core.shared.db.Database
@@ -17,7 +20,10 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-class AbsenceControllerEmployeeMobile(private val accessControl: AccessControl) {
+class AbsenceControllerEmployeeMobile(
+    private val accessControl: AccessControl,
+    private val citizenCalendarEnv: CitizenCalendarEnv,
+) {
     @GetMapping("/employee-mobile/absences/by-child/{childId}/future")
     fun futureAbsencesOfChild(
         db: Database,
@@ -39,5 +45,32 @@ class AbsenceControllerEmployeeMobile(private val accessControl: AccessControl) 
                 }
             }
             .also { audit.log(Audit.AbsenceRead, clock) }
+    }
+
+    @GetMapping("/employee-mobile/absences/by-child/{childId}/not-yet-reservable-holiday-periods")
+    fun notYetReservableHolidayPeriodsOfChild(
+        db: Database,
+        user: AuthenticatedUser.MobileDevice,
+        clock: EvakaClock,
+        @PathVariable childId: ChildId,
+    ): List<HolidayPeriod> {
+        val audit = AuditContext().add(childId)
+        return db.connect { dbc ->
+                dbc.read {
+                    accessControl.requirePermissionFor(
+                        it,
+                        user,
+                        clock,
+                        Action.Child.READ_FUTURE_ABSENCES,
+                        childId,
+                    )
+                    it.getNotYetReservableHolidayPeriods(
+                            clock.today(),
+                            setOf(childId),
+                            citizenCalendarEnv.calendarOpenBeforePlacementDays,
+                        )[childId] ?: emptyList()
+                }
+            }
+            .also { audit.log(Audit.ChildNotYetReservableHolidayPeriodsRead, clock) }
     }
 }
