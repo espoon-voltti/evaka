@@ -7,7 +7,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import classNames from 'classnames'
 import { readableColor, shade } from 'polished'
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import { colors } from 'lib-common/themes/evaka-theme'
 import { tabletMin } from 'lib-components/breakpoints'
@@ -138,8 +138,6 @@ const RoundIcon = React.memo(function RoundIcon({
   bubblecolor,
   number
 }: RoundIconProps) {
-  const { colors } = useTheme()
-
   function onKeyDown(e: React.KeyboardEvent) {
     if (onClick && (e.key === ' ' || e.key === 'Enter')) onClick(e)
   }

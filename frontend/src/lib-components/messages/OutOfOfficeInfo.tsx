@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React, { Fragment } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import type FiniteDateRange from 'lib-common/finite-date-range'
 import type { MessageAccountWithPresence } from 'lib-common/generated/api-types/messaging'
@@ -30,7 +30,6 @@ export default React.memo(function OutOfOfficeInfo({
   accounts
 }: OutOfOfficeInfoProps) {
   const i18n = useTranslations()
-  const { colors } = useTheme()
 
   const today = LocalDate.todayInSystemTz()
   const outOfOfficeAccounts = accounts.filter(

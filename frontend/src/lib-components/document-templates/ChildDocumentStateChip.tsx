@@ -2,12 +2,11 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-import { useTheme } from 'styled-components'
-
 import type {
   ChildDocumentDecisionStatus,
   DocumentStatus
 } from 'lib-common/generated/api-types/document'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 
 import { useTranslations } from '../i18n'
@@ -18,7 +17,6 @@ interface StateChipProps {
 
 export function ChildDocumentStateChip({ status }: StateChipProps) {
   const i18n = useTranslations()
-  const colors = useTheme().colors
 
   const statusColors: Record<
     DocumentStatus | ChildDocumentDecisionStatus,

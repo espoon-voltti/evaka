@@ -13,10 +13,11 @@ import React, {
   useRef,
   useState
 } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import { appVersion } from 'lib-common/globals'
 import HelsinkiDateTime from 'lib-common/helsinki-date-time'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faExclamation, faInfo, faRedo } from 'lib-icons'
 
 import { Button } from './atoms/buttons/Button'
@@ -246,7 +247,6 @@ function useOfflineNotification(
   addNotification: (n: Notification, id: string) => void,
   removeNotification: (id: string) => void
 ) {
-  const theme = useTheme()
   const [onlineStatus, setOnlineStatus] = useState(() => ({
     isOnline: onlineManager.isOnline(),
     since: HelsinkiDateTime.now()
@@ -265,7 +265,7 @@ function useOfflineNotification(
         addNotification(
           {
             icon: faExclamation,
-            iconColor: theme.colors.status.warning,
+            iconColor: colors.status.warning,
             children: title
           },
           'offline'
@@ -284,7 +284,7 @@ function useOfflineNotification(
     addNotification,
     onlineStatus,
     removeNotification,
-    theme.colors.status.warning,
+    colors.status.warning,
     title
   ])
 }
@@ -295,7 +295,6 @@ function useReloadNotification(
   buttonText: string,
   addNotification: (n: Notification) => void
 ) {
-  const theme = useTheme()
   const timer = useRef<number>(undefined)
   const [show, setShow] = useState(false)
 
@@ -320,14 +319,14 @@ function useReloadNotification(
     if (show) {
       addNotification({
         icon: faInfo,
-        iconColor: theme.colors.main.m1,
+        iconColor: colors.main.m1,
         children: <ReloadNotification title={title} buttonText={buttonText} />,
         onClose
       })
       // oxlint-disable-next-line react/set-state-in-effect
       setShow(false)
     }
-  }, [addNotification, buttonText, onClose, show, theme.colors.main.m1, title])
+  }, [addNotification, buttonText, onClose, show, colors.main.m1, title])
 }
 
 const ReloadNotification = React.memo(function ReloadNotification({

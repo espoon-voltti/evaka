@@ -8,7 +8,7 @@ import classNames from 'classnames'
 import type { Property } from 'csstype'
 import { readableColor } from 'polished'
 import React, { useCallback } from 'react'
-import styled, { css, useTheme } from 'styled-components'
+import styled, { css } from 'styled-components'
 
 import { colors } from 'lib-common/themes/evaka-theme'
 import { faCheck } from 'lib-icons'
@@ -308,8 +308,6 @@ export const Chip = React.memo(function Chip({
   iconCircle,
   'data-qa': dataQa
 }: ChipProps) {
-  const { colors } = useTheme()
-
   const palettes: Record<ChipColorPaletteKey, ChipColorPalette> = {
     green: {
       backgroundColor: '#E9F6EA',

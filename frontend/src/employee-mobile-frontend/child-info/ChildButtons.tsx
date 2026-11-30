@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 import { Link } from 'wouter'
 
 import type { AttendanceChild } from 'lib-common/generated/api-types/attendance'
 import type { DaycareId } from 'lib-common/generated/api-types/shared'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import { faChild, faComments, faPen } from 'lib-icons'
@@ -30,7 +31,6 @@ export default React.memo(function ChildButtons({
   child
 }: Props) {
   const { i18n } = useTranslation()
-  const { colors } = useTheme()
 
   const unitInfoResponse = useQueryResult(unitInfoQuery({ unitId: unitId }))
   const noteFound =

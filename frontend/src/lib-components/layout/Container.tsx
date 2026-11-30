@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import classNames from 'classnames'
 import type { ReactNode } from 'react'
 import React from 'react'
-import styled, { css, useTheme } from 'styled-components'
+import styled, { css } from 'styled-components'
 
 import { colors } from 'lib-common/themes/evaka-theme'
 import { faChevronDown, faChevronUp } from 'lib-icons'
@@ -153,8 +153,6 @@ export const CollapsibleContentArea = React.memo(
     $slim,
     ...props
   }: CollapsibleContentAreaProps) {
-    const { colors } = useTheme()
-
     const showCountIndicator =
       typeof countIndicator === 'number'
         ? countIndicator > 0

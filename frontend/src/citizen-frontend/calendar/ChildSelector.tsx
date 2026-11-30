@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React, { useCallback, useMemo } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import type { BoundFormState } from 'lib-common/form/hooks'
 import { useBoolean } from 'lib-common/form/hooks'
@@ -131,7 +131,6 @@ export const ErrorMessageBox = React.memo(function ErrorMessageBox({
 }: {
   text: string
 }) {
-  const { colors } = useTheme()
   return (
     <ErrorBox role="alert">
       {text}

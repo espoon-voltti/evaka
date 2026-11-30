@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import classNames from 'classnames'
 import React, { useId, useState } from 'react'
 import { FocusOn } from 'react-focus-on'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import { colors } from 'lib-common/themes/evaka-theme'
 import { useScrollIntoView } from 'lib-common/utils/scrolling'
@@ -56,7 +56,6 @@ export default React.memo(function ResponsiveWholePageCollapsible({
   contentPadding?: SpacingSize
   scrollIntoView?: boolean
 }) {
-  const { colors } = useTheme()
   const ref = useScrollIntoView<HTMLElement>(scrollIntoView)
 
   const showCountIndicator =

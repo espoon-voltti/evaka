@@ -2,9 +2,8 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-import { useTheme } from 'styled-components'
-
 import type { VoucherValueDecisionDifference } from 'lib-common/generated/api-types/invoicing'
+import { colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import Tooltip from 'lib-components/atoms/Tooltip'
 
@@ -50,21 +49,16 @@ interface IconProps {
   toggle?: (difference: VoucherValueDecisionDifference) => void
 }
 
-export const VoucherValueDecisionDifferenceIcon = (props: IconProps) => {
-  const theme = useTheme()
-  return (
-    <Tooltip key={props.item.value} tooltip={props.item.label} position="top">
-      <RoundIcon
-        content={props.item.labelShort}
-        color={theme.colors.main.m1}
-        size="L"
-        onClick={() =>
-          props.toggle !== undefined
-            ? props.toggle(props.item.value)
-            : undefined
-        }
-        active={props.selected}
-      />
-    </Tooltip>
-  )
-}
+export const VoucherValueDecisionDifferenceIcon = (props: IconProps) => (
+  <Tooltip key={props.item.value} tooltip={props.item.label} position="top">
+    <RoundIcon
+      content={props.item.labelShort}
+      color={colors.main.m1}
+      size="L"
+      onClick={() =>
+        props.toggle !== undefined ? props.toggle(props.item.value) : undefined
+      }
+      active={props.selected}
+    />
+  </Tooltip>
+)

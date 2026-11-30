@@ -4,8 +4,9 @@
 
 import type { ReactNode } from 'react'
 import React, { useCallback, useRef, useState } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { scrollToRef } from 'lib-common/utils/scrolling'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { CollapsibleContentArea } from 'lib-components/layout/Container'
@@ -25,7 +26,6 @@ type Props = {
 
 export default React.memo(function EditorSection(props: Props) {
   const { translations: i18n, lang } = props.deps
-  const { colors } = useTheme()
   const [open, setOpen] = useState(props.openInitially === true)
   const ref = useRef<HTMLDivElement>(null)
   const toggleOpen = useCallback(() => {

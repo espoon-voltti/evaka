@@ -5,7 +5,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Dispatch, SetStateAction } from 'react'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 import { useLocation } from 'wouter'
 
 import type { Result } from 'lib-common/api'
@@ -149,7 +149,6 @@ export type DaycarePlacementPlanForm =
 export default React.memo(function PlacementPlanDraft() {
   const applicationId = useIdRouteParam<ApplicationId>('id')
   const { i18n } = useTranslation()
-  const { colors } = useTheme()
   const [, navigate] = useLocation()
   const rawDraft = useQueryResult(placementPlanDraftQuery({ applicationId }))
   const { mutateAsync: createPlacementPlan } = useMutationResult(

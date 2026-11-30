@@ -4,7 +4,7 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React, { useCallback, useEffect, useMemo, useRef } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import type { CitizenCalendarEvent } from 'lib-common/generated/api-types/calendarevent'
 import type { ReservationResponseDay } from 'lib-common/generated/api-types/reservations'
@@ -107,7 +107,6 @@ export default React.memo(function DayElem({
   )
 
   const i18n = useTranslation()
-  const theme = useTheme()
 
   return (
     <Day
@@ -142,7 +141,7 @@ export default React.memo(function DayElem({
         <CalendarEventCountContainer
           aria-label={`${eventCount} ${i18n.calendar.eventsCount}`}
         >
-          <FontAwesomeIcon color={theme.colors.main.m2} icon={faCalendar} />
+          <FontAwesomeIcon color={colors.main.m2} icon={faCalendar} />
           <CalendarEventCount data-qa="event-count">
             {eventCount}
           </CalendarEventCount>

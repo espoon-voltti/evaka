@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useSpring } from '@react-spring/web'
 import sortBy from 'lodash/sortBy'
 import React, { Fragment, useCallback, useMemo, useState } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 import { useLocation } from 'wouter'
 
 import type { Result } from 'lib-common/api'
@@ -318,7 +318,6 @@ const StaffAttendancesPlanned = React.memo(function StaffAttendancesPlanned({
   unitOrGroup: UnitOrGroup
 }) {
   const { i18n, lang } = useTranslation()
-  const theme = useTheme()
   const today = LocalDate.todayInHelsinkiTz()
 
   const [expandedDate, setExpandedDate] = useState<LocalDate | null>(null)
@@ -391,7 +390,7 @@ const StaffAttendancesPlanned = React.memo(function StaffAttendancesPlanned({
             <div>
               <FontAwesomeIcon
                 icon={expandedDate?.isEqual(date) ? faChevronUp : faChevronDown}
-                color={theme.colors.main.m2}
+                color={colors.main.m2}
                 style={{ fontSize: '24px' }}
               />
             </div>
@@ -417,7 +416,7 @@ const StaffAttendancesPlanned = React.memo(function StaffAttendancesPlanned({
                         <RoundIcon
                           content="K"
                           active={true}
-                          color={theme.colors.accents.a3emerald}
+                          color={colors.accents.a3emerald}
                           size="s"
                         />
                       )}
@@ -432,7 +431,7 @@ const StaffAttendancesPlanned = React.memo(function StaffAttendancesPlanned({
                       <IconWrapper>
                         <FontAwesomeIcon
                           icon={fasExclamationTriangle}
-                          color={theme.colors.status.warning}
+                          color={colors.status.warning}
                         />
                       </IconWrapper>
                       <span data-qa="confidence-warning">
@@ -472,7 +471,7 @@ const StaffAttendancesPlanned = React.memo(function StaffAttendancesPlanned({
                           <RoundIcon
                             content="K"
                             active={true}
-                            color={theme.colors.accents.a3emerald}
+                            color={colors.accents.a3emerald}
                             size="s"
                           />
                         )}
@@ -570,7 +569,6 @@ const StaffSection = React.memo(function StaffSection({
   toggleOpen: () => void
   children: React.ReactNode
 }) {
-  const theme = useTheme()
   return (
     <div data-qa={`${dataQa}-section`}>
       <SectionHeading
@@ -580,7 +578,7 @@ const StaffSection = React.memo(function StaffSection({
       >
         <FontAwesomeIcon
           icon={open ? faChevronDown : faChevronRight}
-          color={theme.colors.main.m2}
+          color={colors.main.m2}
         />
         <SectionTitle data-qa={`${dataQa}-heading`}>
           {title} <SectionCount>{count}</SectionCount>

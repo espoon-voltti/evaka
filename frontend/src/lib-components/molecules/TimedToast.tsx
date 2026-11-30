@@ -4,7 +4,7 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React, { useEffect, useRef } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 import { useLocation } from 'wouter'
 
 import { colors } from 'lib-common/themes/evaka-theme'
@@ -36,7 +36,6 @@ export default React.memo(function TimedToast({
   'data-qa': dataQa,
   closeLabel
 }: Props) {
-  const { colors } = useTheme()
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [path] = useLocation()
   const initialUrlPath = useRef(path)

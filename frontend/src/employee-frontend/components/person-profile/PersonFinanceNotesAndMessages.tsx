@@ -5,7 +5,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import React, { useCallback, useContext, useMemo, useState } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import { combine } from 'lib-common/api'
 import type { Action } from 'lib-common/generated/action'
@@ -383,7 +383,6 @@ const SingleThread = React.memo(function SingleThread({
   toggleUiMode: (mode: string) => void
 }) {
   const { i18n } = useTranslation()
-  const theme = useTheme()
 
   const [replyContent, setReplyContent] = useState('')
   const [threadsOpen, setThreadsOpen] = useState<Record<string, boolean>>({})
@@ -528,7 +527,7 @@ const SingleThread = React.memo(function SingleThread({
               <Gap $horizontal $size="xs" />
               <FontAwesomeIcon
                 icon={threadsOpen[thread.id] ? faChevronUp : faChevronDown}
-                color={theme.colors.main.m2}
+                color={colors.main.m2}
               />
             </AccordionToggle>
           </div>

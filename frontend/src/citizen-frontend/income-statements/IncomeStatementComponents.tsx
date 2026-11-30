@@ -4,7 +4,7 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import { colors } from 'lib-common/themes/evaka-theme'
 import { tabletMin } from 'lib-components/breakpoints'
@@ -72,7 +72,6 @@ export const LabelError = styled(
     text: string
     className?: string
   }) {
-    const { colors } = useTheme()
     return (
       <span className={className}>
         <FontAwesomeIcon

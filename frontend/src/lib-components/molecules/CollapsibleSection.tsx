@@ -6,7 +6,7 @@ import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import classNames from 'classnames'
 import React, { useCallback, useState } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import { colors } from 'lib-common/themes/evaka-theme'
 import { faAngleDown, faAngleUp } from 'lib-icons'
@@ -89,7 +89,6 @@ export default React.memo(function CollapsibleSection({
   className,
   'data-qa': dataQa
 }: CollapsibleSectionProps) {
-  const { colors } = useTheme()
   const [collapsed, setCollapsed] = useState<boolean>(startCollapsed)
   const toggleCollapse = useCallback(() => {
     setCollapsed((prev) => !prev)

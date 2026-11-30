@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import orderBy from 'lodash/orderBy'
 import type { RefObject } from 'react'
 import React, { useContext, useMemo } from 'react'
-import styled, { css, keyframes, useTheme } from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 
 import { combine } from 'lib-common/api'
 import { useBoolean } from 'lib-common/form/hooks'
@@ -59,7 +59,6 @@ export default React.memo(function DaycareCard({
   ref: RefObject<HTMLDivElement | null> | undefined
 }) {
   const { i18n } = useTranslation()
-  const { colors } = useTheme()
   const { occupancyPeriodStart } = useContext(ApplicationUIContext)
   const unitDetails = useQueryResult(
     getPlacementDesktopDaycareQuery({

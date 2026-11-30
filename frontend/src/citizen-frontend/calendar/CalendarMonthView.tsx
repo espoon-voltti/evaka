@@ -5,7 +5,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { MutableRefObject } from 'react'
 import React, { useCallback, useEffect, useMemo, useRef } from 'react'
-import styled, { css, useTheme } from 'styled-components'
+import styled, { css } from 'styled-components'
 
 import type FiniteDateRange from 'lib-common/finite-date-range'
 import type { CitizenCalendarEvent } from 'lib-common/generated/api-types/calendarevent'
@@ -538,8 +538,6 @@ const Day = React.memo(function Day({
     [day.date, events]
   )
 
-  const theme = useTheme()
-
   const i18n = useTranslation()
 
   return (
@@ -564,7 +562,7 @@ const Day = React.memo(function Day({
           <CalendarEventCountContainer
             aria-label={`${eventCount} ${i18n.calendar.eventsCount}`}
           >
-            <FontAwesomeIcon color={theme.colors.main.m2} icon={faCalendar} />
+            <FontAwesomeIcon color={colors.main.m2} icon={faCalendar} />
             <CalendarEventCount data-qa="event-count">
               {eventCount}
             </CalendarEventCount>

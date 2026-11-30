@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import type {
   Language,
@@ -44,7 +44,6 @@ export default React.memo(function PreferredUnitBox({
   moveDown
 }: PreferredUnitBoxProps) {
   const { translations: t } = deps
-  const { colors } = useTheme()
 
   const providerTypeText =
     unit.providerType === 'PRIVATE_SERVICE_VOUCHER'

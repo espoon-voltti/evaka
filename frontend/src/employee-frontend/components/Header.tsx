@@ -7,7 +7,7 @@ import classNames from 'classnames'
 import partition from 'lodash/partition'
 import sum from 'lodash/sum'
 import React, { useCallback, useContext, useMemo, useState } from 'react'
-import styled, { css, useTheme } from 'styled-components'
+import styled, { css } from 'styled-components'
 import { Link } from 'wouter'
 
 import { combine } from 'lib-common/api'
@@ -326,8 +326,6 @@ function HeaderContainer({
   children,
   className
 }: HeaderContainerProps) {
-  const theme = useTheme()
-
   return (
     <HeaderWrapper
       data-qa={dataQa}
@@ -336,7 +334,7 @@ function HeaderContainer({
     >
       <NavbarContainer>
         <LogoLink to="/">
-          <EvakaLogo color={theme.colors.main.m1} />
+          <EvakaLogo color={colors.main.m1} />
         </LogoLink>
         {children}
       </NavbarContainer>

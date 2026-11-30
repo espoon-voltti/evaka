@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import classNames from 'classnames'
 import sortBy from 'lodash/sortBy'
 import React, { useCallback, useMemo, useState } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 import { useLocation } from 'wouter'
 
 import { combine } from 'lib-common/api'
@@ -43,6 +43,7 @@ import type { ChildId, DaycareId } from 'lib-common/generated/api-types/shared'
 import type LocalDate from 'lib-common/local-date'
 import LocalTime from 'lib-common/local-time'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import TimeRange from 'lib-common/time-range'
 import { groupAbsencesByDateRange } from 'lib-common/utils/absences'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
@@ -309,7 +310,6 @@ const ReservationsView = ({
   onMarkAbsence: () => void
 }) => {
   const { i18n, lang } = useTranslation()
-  const { colors } = useTheme()
 
   const minDatesByWeek = useMemo(
     () => getMinDatesByWeek(reservations),

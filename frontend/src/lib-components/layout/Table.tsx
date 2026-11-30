@@ -5,7 +5,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Property } from 'csstype'
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import { colors } from 'lib-common/themes/evaka-theme'
 import {
@@ -191,9 +191,6 @@ export const SortableTh = React.memo(function SortableTh({
   'data-qa': dataQa,
   className
 }: SortableProps) {
-  const {
-    colors: { grayscale }
-  } = useTheme()
   return (
     <Th $sticky={sticky} $top={top} className={className}>
       <CustomButton onClick={onClick} data-qa={dataQa}>
@@ -202,12 +199,16 @@ export const SortableTh = React.memo(function SortableTh({
         <SortableIconContainer>
           <FontAwesomeIcon
             icon={sorted === 'ASC' ? fasChevronUp : faChevronUp}
-            color={sorted === 'ASC' ? grayscale.g70 : grayscale.g35}
+            color={
+              sorted === 'ASC' ? colors.grayscale.g70 : colors.grayscale.g35
+            }
             size="xs"
           />
           <FontAwesomeIcon
             icon={sorted === 'DESC' ? fasChevronDown : faChevronDown}
-            color={sorted === 'DESC' ? grayscale.g70 : grayscale.g35}
+            color={
+              sorted === 'DESC' ? colors.grayscale.g70 : colors.grayscale.g35
+            }
             size="xs"
           />
         </SortableIconContainer>

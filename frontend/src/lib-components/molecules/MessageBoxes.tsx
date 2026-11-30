@@ -5,7 +5,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import { colors } from 'lib-common/themes/evaka-theme'
 import { faInfo, faExclamation } from 'lib-icons'
@@ -147,7 +147,6 @@ export const InfoBox = React.memo(function InfoBox({
   darkBackground,
   ...props
 }: InfoBoxProps) {
-  const theme = useTheme()
   // without this hacking compiler gives an error because IconProp type is already super complex
   // oxlint-disable-next-line typescript/no-unsafe-assignment,typescript/no-explicit-any
   const notNullIcon: IconProp = (icon as any) ?? faInfo
@@ -156,7 +155,7 @@ export const InfoBox = React.memo(function InfoBox({
       title={title}
       message={message}
       icon={notNullIcon}
-      color={theme.colors.status.info}
+      color={colors.status.info}
       darkBackground={darkBackground}
       width={wide ? '100%' : 'fit-content'}
       thin={thin}
@@ -183,7 +182,6 @@ export const AlertBox = React.memo(function AlertBox({
   noMargin,
   ...props
 }: AlertBoxProps) {
-  const { colors } = useTheme()
   return (
     <MessageBox
       title={title}
@@ -207,7 +205,6 @@ export const ErrorBox = React.memo(function ErrorBox({
   noMargin,
   ...props
 }: AlertBoxProps) {
-  const { colors } = useTheme()
   return (
     <MessageBox
       title={title}

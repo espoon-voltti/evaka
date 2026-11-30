@@ -4,7 +4,7 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import type {
   InvoiceDaycare,
@@ -54,8 +54,6 @@ export default React.memo(function InvoiceRowSectionRow({
   products,
   unitDetails
 }: Props) {
-  const theme = useTheme()
-
   const unit = unitId ? unitDetails[unitId] : null
 
   return (
@@ -97,7 +95,7 @@ export default React.memo(function InvoiceRowSectionRow({
               <IconButtonWrapper $margin={false}>
                 <FontAwesomeIcon
                   icon={note ? fasCommentAltLines : faCommentAlt}
-                  color={theme.colors.main.m2}
+                  color={colors.main.m2}
                   data-qa="note-icon"
                 />
               </IconButtonWrapper>

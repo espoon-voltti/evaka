@@ -5,7 +5,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { animated, useSpring } from '@react-spring/web'
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import { colors } from 'lib-common/themes/evaka-theme'
 import { faCheck, faTimes } from 'lib-icons'
@@ -60,7 +60,6 @@ const AsyncButton_ = function AsyncButton<T>({
     onFailure,
     successTimeout
   })
-  const { colors } = useTheme()
 
   const showIcon = state !== 'idle'
 

@@ -5,7 +5,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import range from 'lodash/range'
 import React, { useMemo } from 'react'
-import styled, { css, useTheme } from 'styled-components'
+import styled, { css } from 'styled-components'
 import { Link } from 'wouter'
 
 import type {
@@ -64,7 +64,6 @@ const MonthCalendarRow = React.memo(function MonthCalendarRow({
   reservationEnabled
 }: MonthCalendarRow) {
   const { lang } = useTranslation()
-  const theme = useTheme()
   const contractDayServiceNeeds = child.actualServiceNeeds.filter(
     (c) => c.hasContractDays
   )
@@ -195,7 +194,7 @@ const MonthCalendarRow = React.memo(function MonthCalendarRow({
                 <FontAwesomeIcon
                   icon={fasExclamationTriangle}
                   size="1x"
-                  color={theme.colors.status.warning}
+                  color={colors.status.warning}
                   data-qa="reserved-hours-warning"
                 />
               ) : (
@@ -211,7 +210,7 @@ const MonthCalendarRow = React.memo(function MonthCalendarRow({
                 <FontAwesomeIcon
                   icon={fasExclamationTriangle}
                   size="1x"
-                  color={theme.colors.status.warning}
+                  color={colors.status.warning}
                   data-qa="used-hours-warning"
                 />
               ) : (
@@ -260,7 +259,7 @@ const NumbersColumn = styled.div<{ $warning?: boolean }>`
   ${({ theme, $warning }) =>
     $warning &&
     css`
-      color: ${theme.colors.accents.a2orangeDark};
+      color: ${colors.accents.a2orangeDark};
       font-weight: ${fontWeights.semibold};
     `};
 `

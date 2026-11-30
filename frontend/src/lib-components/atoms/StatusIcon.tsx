@@ -4,8 +4,9 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { BaseProps } from 'lib-components/utils'
 import { defaultMargins } from 'lib-components/white-space'
 import { fasCheckCircle, fasExclamationTriangle } from 'lib-icons'
@@ -24,7 +25,6 @@ interface UnderRowStatusIconProps extends BaseProps {
 export default React.memo(function UnderRowStatusIcon({
   status
 }: UnderRowStatusIconProps) {
-  const { colors } = useTheme()
   return status === 'warning' ? (
     <StatusIcon icon={fasExclamationTriangle} color={colors.status.warning} />
   ) : status === 'success' ? (

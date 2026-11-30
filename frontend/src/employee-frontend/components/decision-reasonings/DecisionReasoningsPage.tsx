@@ -4,10 +4,10 @@
 
 import React, { useContext, useState } from 'react'
 import styled from 'styled-components'
-import { useTheme } from 'styled-components'
 
 import type { DecisionReasoningCollectionType } from 'lib-common/generated/api-types/decision'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import { Container, ContentArea } from 'lib-components/layout/Container'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
@@ -32,7 +32,6 @@ const ChipRow = styled.div`
 export default React.memo(function DecisionReasoningsPage() {
   const { i18n } = useTranslation()
   const t = i18n.decisionReasonings
-  const theme = useTheme()
   const { featureConfig } = useContext(UserContext)
   const svEnabled =
     featureConfig?.placementDecisionSwedishLanguageEnabled ?? false
@@ -81,11 +80,7 @@ export default React.memo(function DecisionReasoningsPage() {
           <Gap $size="xxs" />
           <ChipRow>
             {t.placementTypes[collectionType].map((label) => (
-              <StaticChip
-                key={label}
-                $color={theme.colors.grayscale.g4}
-                $fitContent
-              >
+              <StaticChip key={label} $color={colors.grayscale.g4} $fitContent>
                 {label}
               </StaticChip>
             ))}

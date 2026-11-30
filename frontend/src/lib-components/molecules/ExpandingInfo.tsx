@@ -11,7 +11,7 @@ import React, {
   useMemo,
   useState
 } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import { colors } from 'lib-common/themes/evaka-theme'
 import Container, { ContentArea } from 'lib-components/layout/Container'
@@ -281,8 +281,6 @@ export const InfoButton = React.memo(function InfoButton({
   'data-qa'?: string
   open?: boolean
 }) {
-  const { colors } = useTheme()
-
   return (
     <RoundIconButton
       className={className}
@@ -318,7 +316,6 @@ export const ExpandingInfoBox = React.memo(function ExpandingInfoBox({
   'data-qa'?: string
 }) {
   const i18n = useTranslations()
-  const { colors } = useTheme()
 
   return (
     <InfoBoxContainer className={className} $width={width}>

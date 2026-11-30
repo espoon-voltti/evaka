@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React, { useMemo, useState } from 'react'
-import styled, { css, useTheme } from 'styled-components'
+import styled, { css } from 'styled-components'
 import { useLocation } from 'wouter'
 
 import type {
@@ -79,7 +79,6 @@ export default React.memo(function ApplicationCard({
   onAddOrHighlightDaycare: (unit: PreferredUnit) => void
 }) {
   const { i18n, lang } = useTranslation()
-  const { colors } = useTheme()
   const [, navigate] = useLocation()
   const {
     toggleApplicationExpanded,
