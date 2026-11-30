@@ -78,6 +78,7 @@ class AbsenceService(
         clock: EvakaClock,
         audit: AuditContext,
         body: AbsenceRequest,
+        dropNotYetReservable: Boolean,
     ) {
         val now = clock.now()
         val today = now.toLocalDate()
@@ -109,11 +110,13 @@ class AbsenceService(
             } ?: emptyMap()
 
         val notYetReservableHolidayPeriods =
-            tx.getNotYetReservableHolidayPeriods(
-                today,
-                body.childIds,
-                citizenCalendarEnv.calendarOpenBeforePlacementDays,
-            )
+            if (dropNotYetReservable)
+                tx.getNotYetReservableHolidayPeriods(
+                    today,
+                    body.childIds,
+                    citizenCalendarEnv.calendarOpenBeforePlacementDays,
+                )
+            else emptyMap()
         val childDates =
             range
                 .dates()
