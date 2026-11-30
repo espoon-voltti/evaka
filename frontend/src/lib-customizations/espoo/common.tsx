@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-import theme from 'lib-common/themes/espoo-theme'
+import theme from 'lib-common/themes/evaka-theme'
 import type { CommonCustomizations } from 'lib-customizations/types'
 
 const customizations: CommonCustomizations = {
