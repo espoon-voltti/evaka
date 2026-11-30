@@ -63,7 +63,7 @@
     "@playwright/test": "1.65.1",
     "@sentry/vite-plugin": "11.17.0",
     "@testing-library/dom": "10.4.2",
-    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.13",
     "@types/autosize": "4.0.3",
@@ -92,7 +92,7 @@
     "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vite": "8.3.8",
-    "vitest": "4.1.12"
+    "vitest": "5.1.2"
   },
   "peerDependencies": {
     "@fortawesome/pro-light-svg-icons": "7.2.0",
