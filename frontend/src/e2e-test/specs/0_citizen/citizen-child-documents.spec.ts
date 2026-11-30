@@ -550,6 +550,11 @@ test.describe('Citizen child documents editor page', () => {
     await expect(
       childDocumentPage.getTextQuestion('Testi', 'Kysymys 1')
     ).toBeHidden()
+
+    // Opened directly, as a notification would open it, so the back
+    // destination must be the child page rather than the previous entry.
+    await childDocumentPage.returnButton.click()
+    await evaka.waitForUrl(`/children/${child.id}`)
   })
   test('sending fails with an explanation when the template ends while the page is open', async ({
     evaka
