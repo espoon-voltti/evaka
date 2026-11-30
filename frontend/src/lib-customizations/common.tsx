@@ -46,7 +46,7 @@ const customizations: CommonCustomizations = overrides
 
 const { placementTypes }: CommonCustomizations = customizations
 
-export { theme, placementTypes }
+export { placementTypes }
 
 // mimic lib-components/colors api:
 

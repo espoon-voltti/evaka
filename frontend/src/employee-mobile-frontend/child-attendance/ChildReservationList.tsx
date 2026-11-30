@@ -16,7 +16,7 @@ import type LocalDate from 'lib-common/local-date'
 import type LocalTime from 'lib-common/local-time'
 import { useQueryResult } from 'lib-common/query'
 import { reservationHasTimes } from 'lib-common/reservations'
-import { theme } from 'lib-customizations/common'
+import theme from 'lib-common/themes/evaka-theme'
 
 import { renderResult } from '../async-rendering'
 import { getServiceTimeRangeOrNullForDate } from '../common/dailyServiceTimes'

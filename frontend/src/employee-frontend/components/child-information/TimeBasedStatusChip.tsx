@@ -4,8 +4,8 @@
 
 import React from 'react'
 
+import theme from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
-import { theme } from 'lib-customizations/common'
 
 import { useTranslation } from '../../state/i18n'
 

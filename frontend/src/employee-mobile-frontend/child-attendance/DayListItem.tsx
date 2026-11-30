@@ -8,9 +8,10 @@ import styled from 'styled-components'
 
 import type { DayReservationStatisticsResult } from 'lib-common/generated/api-types/reservations'
 import LocalDate from 'lib-common/local-date'
+import theme from 'lib-common/themes/evaka-theme'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
 import { defaultMargins } from 'lib-components/white-space'
-import colors, { theme } from 'lib-customizations/common'
+import colors from 'lib-customizations/common'
 import { faChevronDown, faChevronUp } from 'lib-icons'
 
 import { useTranslation } from '../common/i18n'

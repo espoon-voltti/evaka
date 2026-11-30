@@ -10,8 +10,8 @@ import type {
   ChildId,
   ChildImageId
 } from 'lib-common/generated/api-types/shared'
+import theme from 'lib-common/themes/evaka-theme'
 import { fontWeights } from 'lib-components/typography'
-import { theme } from 'lib-customizations/common'
 
 import { getImageCitizen } from '../generated/api-clients/childimages'
 
