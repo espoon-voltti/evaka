@@ -7,7 +7,7 @@ import React from 'react'
 import { ThemeProvider } from 'styled-components'
 import { describe, expect, it } from 'vitest'
 
-import { theme } from 'lib-customizations/common'
+import theme from 'lib-common/themes/evaka-theme'
 
 import BaseModal, { PlainModal } from './BaseModal'
 

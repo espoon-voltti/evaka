@@ -5,10 +5,8 @@
 import type { CommonCustomizations } from 'lib-customizations/types'
 
 import featureFlags from './featureFlags'
-import theme from './vesilahti-theme'
 
 const customizations: CommonCustomizations = {
-  theme,
   placementTypes: [
     'DAYCARE',
     'TEMPORARY_DAYCARE',

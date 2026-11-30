@@ -4,10 +4,7 @@
 
 import type { CommonCustomizations } from 'lib-customizations/types'
 
-import theme from './hameenkyro-theme'
-
 const customizations: CommonCustomizations = {
-  theme,
   placementTypes: [
     'DAYCARE',
     'TEMPORARY_DAYCARE',

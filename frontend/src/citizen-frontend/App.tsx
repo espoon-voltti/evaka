@@ -8,6 +8,7 @@ import React, { useCallback, useContext } from 'react'
 import styled, { createGlobalStyle, ThemeProvider } from 'styled-components'
 import { Redirect } from 'wouter'
 
+import theme from 'lib-common/themes/evaka-theme'
 import { useRegisterScrollContainer } from 'lib-common/utils/scrolling'
 import {
   Notifications,
@@ -19,7 +20,6 @@ import { desktopMin, zoomedMobileMax } from 'lib-components/breakpoints'
 import ErrorPage from 'lib-components/molecules/ErrorPage'
 import { LoginErrorModal } from 'lib-components/molecules/modals/LoginErrorModal'
 import { featureFlags } from 'lib-customizations/citizen'
-import { theme } from 'lib-customizations/common'
 
 import { useChildrenStartingNotification } from './ChildStartingNotificationHook'
 import { UnwrapResult } from './async-rendering'

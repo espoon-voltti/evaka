@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-import type { AbsenceType } from './generated/api-types/absence'
-
 export interface Theme {
   colors: {
     main: {
@@ -55,28 +53,5 @@ export interface Theme {
       a9pink: string
       a10powder: string
     }
-    absences?: Partial<Record<AbsenceType, string>>
-  }
-  typography: {
-    h1: FontSettings & HasBoldOption
-    h2: FontSettings & HasBoldOption
-    h3: FontSettings & HasBoldOption
-    h4: FontSettings & HasBoldOption
   }
 }
-
-type FontSettings = {
-  weight: FontWeight
-  mobile?: Omit<FontSettings, 'mobile'>
-}
-type HasBoldOption = { bold: FontWeight }
-
-type FontWeight =
-  | 'normal'
-  | 'bold'
-  | 'lighter'
-  | 'bolder'
-  | number
-  | 'inherit'
-  | 'initial'
-  | 'unset'

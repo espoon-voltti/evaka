@@ -7,10 +7,10 @@ import styled from 'styled-components'
 
 import type { CalendarEvent } from 'lib-common/generated/api-types/calendarevent'
 import LocalDate from 'lib-common/local-date'
+import theme from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import { H3 } from 'lib-components/typography'
-import { theme } from 'lib-customizations/common'
 
 import { useTranslation } from '../../../../state/i18n'
 

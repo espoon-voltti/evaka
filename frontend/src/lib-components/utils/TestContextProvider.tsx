@@ -5,7 +5,7 @@
 import React from 'react'
 import { ThemeProvider } from 'styled-components'
 
-import espooTheme from 'lib-common/themes/espoo-theme'
+import evakaTheme from 'lib-common/themes/evaka-theme'
 
 import type { Translations } from '../i18n'
 import { ComponentLocalizationContextProvider } from '../i18n'
@@ -262,7 +262,7 @@ export function TestContextProvider({
   children: React.ReactNode
 }) {
   return (
-    <ThemeProvider theme={espooTheme}>
+    <ThemeProvider theme={evakaTheme}>
       <ComponentLocalizationContextProvider
         useTranslations={() => translations}
       >

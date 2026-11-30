@@ -20,7 +20,7 @@ const theme: Theme = {
       m2Focus: blueColors.m3
     },
     grayscale: {
-      g100: '#091c3b',
+      g100: '#0f0f0f',
       g70: '#536076',
       g35: '#a9b0bb',
       g15: '#dadde2',
@@ -45,36 +45,6 @@ const theme: Theme = {
       a8lightBlue: '#c9d4dd',
       a9pink: '#fca5c7',
       a10powder: '#fde6db'
-    }
-  },
-  typography: {
-    h1: {
-      weight: 500,
-      bold: 600,
-      mobile: {
-        weight: 600
-      }
-    },
-    h2: {
-      weight: 500,
-      bold: 600,
-      mobile: {
-        weight: 600
-      }
-    },
-    h3: {
-      weight: 500,
-      bold: 600,
-      mobile: {
-        weight: 500
-      }
-    },
-    h4: {
-      weight: 400,
-      bold: 600,
-      mobile: {
-        weight: 500
-      }
     }
   }
 }
