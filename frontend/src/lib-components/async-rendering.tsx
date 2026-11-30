@@ -25,6 +25,7 @@ export interface UnwrapResultProps<T> {
   result: Result<T>
   loading?: () => React.ReactElement | null
   failure?: () => React.ReactElement | null
+  failureAction?: React.ReactNode
   children?: RenderResultFn<T>
 }
 
@@ -53,10 +54,12 @@ function LoadingSegment({ network }: { network: FailureMessage }) {
 
 function FailureSegment({
   result,
-  messages
+  messages,
+  action
 }: {
   result: Failure<unknown>
   messages: FailureMessages
+  action?: React.ReactNode
 }) {
   const online = useIsOnline()
 
@@ -78,7 +81,7 @@ function FailureSegment({
     )
   }
 
-  return <ErrorSegment {...messages.generic} />
+  return <ErrorSegment {...messages.generic}>{action}</ErrorSegment>
 }
 
 export function makeHelpers(useFailureMessage: () => FailureMessages) {
@@ -86,6 +89,7 @@ export function makeHelpers(useFailureMessage: () => FailureMessages) {
     result,
     loading,
     failure,
+    failureAction,
     children
   }: UnwrapResultProps<T>) {
     const failureMessages = useFailureMessage()
@@ -107,7 +111,11 @@ export function makeHelpers(useFailureMessage: () => FailureMessages) {
         return failure ? (
           failure()
         ) : (
-          <FailureSegment result={result} messages={failureMessages} />
+          <FailureSegment
+            result={result}
+            messages={failureMessages}
+            action={failureAction}
+          />
         )
       }
 
@@ -116,7 +124,7 @@ export function makeHelpers(useFailureMessage: () => FailureMessages) {
       }
 
       return children(result.value, result.isReloading)
-    }, [failureMessages, result, loading, failure, children])
+    }, [failureMessages, result, loading, failure, failureAction, children])
   }
 
   interface RenderResultProps<T> {
