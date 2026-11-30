@@ -10,6 +10,7 @@ import mergeWith from 'lodash/mergeWith'
 import React from 'react'
 
 import type { JsonOf } from 'lib-common/json'
+import theme from 'lib-common/themes/evaka-theme'
 import {
   faBabyCarriage,
   faEuroSign,
@@ -43,7 +44,7 @@ const customizations: CommonCustomizations = overrides
   ? mergeWith({}, defaults, overrides, mergeCustomizer)
   : defaults
 
-const { theme, placementTypes }: CommonCustomizations = customizations
+const { placementTypes }: CommonCustomizations = customizations
 
 export { theme, placementTypes }
 

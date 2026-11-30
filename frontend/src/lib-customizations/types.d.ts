@@ -21,7 +21,6 @@ import type {
   PlacementType
 } from 'lib-common/generated/api-types/placement'
 import type LocalDate from 'lib-common/local-date'
-import type { Theme } from 'lib-common/theme'
 
 import type {
   Lang as LangCitizen,
@@ -65,7 +64,6 @@ export interface BaseAppConfig {
 }
 
 export interface CommonCustomizations {
-  theme: Theme
   placementTypes: PlacementType[]
 }
 
