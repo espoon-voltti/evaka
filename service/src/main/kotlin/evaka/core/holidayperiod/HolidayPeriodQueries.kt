@@ -56,6 +56,11 @@ fun Database.Read.getNotYetReservableHolidayPeriods(
         .filterValues { it.isNotEmpty() }
 }
 
+fun Map<ChildId, List<HolidayPeriod>>.isNotYetReservable(
+    childId: ChildId,
+    date: LocalDate,
+): Boolean = this[childId]?.any { it.period.includes(date) } ?: false
+
 fun Database.Read.getHolidayPeriod(id: HolidayPeriodId): HolidayPeriod? =
     getHolidayPeriods(Predicate { where("$it.id = ${bind(id)}") }).exactlyOneOrNull()
 

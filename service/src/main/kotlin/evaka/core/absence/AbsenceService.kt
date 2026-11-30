@@ -25,6 +25,7 @@ import evaka.core.holidayperiod.getHolidayPeriodsInRange
 import evaka.core.holidayperiod.getHolidayQuestionnaires
 import evaka.core.holidayperiod.getNotYetReservableHolidayPeriods
 import evaka.core.holidayperiod.getQuestionnaireAnswers
+import evaka.core.holidayperiod.isNotYetReservable
 import evaka.core.placement.PlacementType
 import evaka.core.placement.ScheduleType
 import evaka.core.placement.getPlacementsForChildDuring
@@ -123,11 +124,7 @@ class AbsenceService(
                 .flatMap { date ->
                     body.childIds
                         .filter { operationalDates[it]?.contains(date) ?: false }
-                        .filter { childId ->
-                            notYetReservableHolidayPeriods[childId]?.none {
-                                it.period.includes(date)
-                            } ?: true
-                        }
+                        .filter { !notYetReservableHolidayPeriods.isNotYetReservable(it, date) }
                         .map { childId -> childId to date }
                 }
                 .toList()

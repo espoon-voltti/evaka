@@ -356,7 +356,14 @@ class AttendanceReservationController(
                         body.childId,
                     )
 
-                    upsertChildDatePresence(tx, user.evakaUserId, clock.now(), body, audit)
+                    upsertChildDatePresence(
+                        tx,
+                        user.evakaUserId,
+                        clock.now(),
+                        body,
+                        audit,
+                        citizenCalendarEnv.calendarOpenBeforePlacementDays,
+                    )
                 }
             }
             .also { audit.log(Audit.ChildDatePresenceUpsert, clock) }
