@@ -305,6 +305,34 @@ for (const env of ['desktop', 'mobile'] as const) {
       ).toContainText(`${periodForSomeChildren.format()} (Jari-Petteri) –`)
     })
 
+    test('Absence marked by staff is shown on not-yet-open holiday period', async ({
+      newEvakaPage
+    }) => {
+      const absenceDate = today.addDays(7)
+      const opens = today.addDays(1)
+      await Fixture.holidayPeriod({
+        period: new FiniteDateRange(absenceDate, absenceDate),
+        reservationsOpenOn: opens,
+        reservationDeadline: opens
+      }).save()
+      const employee = await Fixture.employee().staff(testDaycare.id).save()
+      await Fixture.absence({
+        childId: testChild.id,
+        date: absenceDate,
+        modifiedBy: evakaUserId(employee.id)
+      }).save()
+
+      const calendarPage = await openCalendarPage(newEvakaPage, env)
+      // Only the child with the absence differs from the not-yet-open day
+      await calendarPage.assertDay(absenceDate, [
+        {
+          childIds: [testChild2.id, testChildRestricted.id],
+          text: `Ilmoittautuminen avataan ${opens.format()}`
+        },
+        { childIds: [testChild.id], text: 'Poissa' }
+      ])
+    })
+
     test('Citizen creates a repeating reservation and then marks an absence for one child', async ({
       newEvakaPage
     }) => {
