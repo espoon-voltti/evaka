@@ -188,16 +188,6 @@ const groupChildren = ({
   Object.entries(
     groupBy(
       children.map((child): DailyChildGroupElement => {
-        if (child.holidayPeriodEffect?.type === 'NotYetReservable') {
-          return {
-            childId: child.childId,
-            type: 'notYetReservable',
-            text: i18n.calendar.reservationsOpenOn(
-              child.holidayPeriodEffect.reservationsOpenOn
-            )
-          }
-        }
-
         const [withTimes, withoutTimes] = partition(
           child.reservations,
           reservationHasTimes
@@ -231,6 +221,16 @@ const groupChildren = ({
             childId: child.childId,
             type: elementType,
             text: i18n.calendar[elementType]
+          }
+        }
+
+        if (child.holidayPeriodEffect?.type === 'NotYetReservable') {
+          return {
+            childId: child.childId,
+            type: 'notYetReservable',
+            text: i18n.calendar.reservationsOpenOn(
+              child.holidayPeriodEffect.reservationsOpenOn
+            )
           }
         }
 
