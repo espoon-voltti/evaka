@@ -71,7 +71,7 @@ class NekkuServiceTest {
     }
 
     @Test
-    fun `an order freeze covers delivery dates before its cutoff once it has started`() {
+    fun `an order freeze holds later delivery dates until it starts and earlier ones after it`() {
         val freeze =
             NekkuOrderFreeze(
                 startsAt = HelsinkiDateTime.of(LocalDate.of(2026, 12, 17), LocalTime.of(10, 0)),
@@ -79,7 +79,8 @@ class NekkuServiceTest {
             )
         val justBeforeStart = freeze.startsAt.minusMinutes(1)
 
-        assertFalse(freeze.isFrozen(justBeforeStart, LocalDate.of(2026, 12, 18)))
+        assertFalse(freeze.isFrozen(justBeforeStart, LocalDate.of(2026, 12, 31)))
+        assertTrue(freeze.isFrozen(justBeforeStart, LocalDate.of(2027, 1, 1)))
         assertTrue(freeze.isFrozen(freeze.startsAt, LocalDate.of(2026, 12, 18)))
         assertTrue(freeze.isFrozen(freeze.startsAt, LocalDate.of(2026, 12, 31)))
         assertFalse(freeze.isFrozen(freeze.startsAt, LocalDate.of(2027, 1, 1)))

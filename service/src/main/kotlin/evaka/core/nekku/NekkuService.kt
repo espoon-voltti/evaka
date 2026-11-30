@@ -346,7 +346,7 @@ fun planNekkuManualOrderJob(
         throw BadRequest("Can only make a manual order beginning tomorrow")
     if (orderFreeze?.isFrozen(now, date) == true)
         throw BadRequest(
-            "Nekku orders for delivery dates before ${orderFreeze.deliveryDatesBefore} are frozen",
+            "Nekku orders for delivery dates before ${orderFreeze.deliveryDatesBefore} can be made until ${orderFreeze.startsAt}, and for later delivery dates from ${orderFreeze.startsAt}",
         )
     // this week we have made the orders for up to the week after next
     if (date.isAfter(today.nextWeeksSunday().plusDays(14)))
@@ -432,7 +432,7 @@ fun createAndSendNekkuOrder(
 ) {
     if (orderFreeze?.isFrozen(now, date) == true) {
         logger.info {
-            "Skipped Nekku order for date $date groupId=$groupId because orders for delivery dates before ${orderFreeze.deliveryDatesBefore} are frozen"
+            "Skipped Nekku order for date $date groupId=$groupId because orders for delivery dates before ${orderFreeze.deliveryDatesBefore} are sent until ${orderFreeze.startsAt}, and for later delivery dates from ${orderFreeze.startsAt}"
         }
         return
     }
@@ -814,9 +814,14 @@ fun perChildCalendarEventReductions(
         calendarEventReductions.childSpecific[childId] ?: setOf(),
     )
 
+/**
+ * Until [startsAt], Nekku orders are sent only for delivery dates before [deliveryDatesBefore].
+ * From [startsAt], they are sent only for delivery dates on or after [deliveryDatesBefore].
+ */
 data class NekkuOrderFreeze(val startsAt: HelsinkiDateTime, val deliveryDatesBefore: LocalDate) {
     fun isFrozen(now: HelsinkiDateTime, deliveryDate: LocalDate): Boolean =
-        now >= startsAt && deliveryDate < deliveryDatesBefore
+        if (now < startsAt) deliveryDate >= deliveryDatesBefore
+        else deliveryDate < deliveryDatesBefore
 }
 
 data class NekkuCustomer(
