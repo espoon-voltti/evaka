@@ -201,21 +201,19 @@ const StyledButton = styled.button<{
           letter-spacing: 0.2px;
 
           &.primary {
-            ${(p) =>
-              filledStyle(
-                colors.main.m2,
-                colors.main.m2Hover,
-                colors.main.m2Active
-              )}
+            ${filledStyle(
+              colors.main.m2,
+              colors.main.m2Hover,
+              colors.main.m2Active
+            )}
           }
 
           &.danger {
-            ${(p) =>
-              filledStyle(
-                colors.status.danger,
-                shade(0.1, colors.status.danger),
-                shade(0.2, colors.status.danger)
-              )}
+            ${filledStyle(
+              colors.status.danger,
+              shade(0.1, colors.status.danger),
+              shade(0.2, colors.status.danger)
+            )}
           }
 
           @media screen and (max-width: ${zoomedMobileMax}) {

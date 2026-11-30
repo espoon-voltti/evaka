@@ -79,8 +79,8 @@ const Tab = styled.div<{ $active?: boolean }>`
 
   border-bottom-width: 2px;
   border-bottom-style: solid;
-  border-bottom-color: ${({ $active, theme }) =>
-    $active ? theme.colors.main.m2 : 'transparent'};
+  border-bottom-color: ${({ $active }) =>
+    $active ? colors.main.m2 : 'transparent'};
 
   font-size: 15px;
   font-weight: ${fontWeights.bold};

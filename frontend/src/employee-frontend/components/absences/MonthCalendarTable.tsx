@@ -256,7 +256,7 @@ const NumbersColumn = styled.div<{ $warning?: boolean }>`
   flex-direction: row;
   justify-content: flex-end;
   flex-wrap: nowrap;
-  ${({ theme, $warning }) =>
+  ${({ $warning }) =>
     $warning &&
     css`
       color: ${colors.accents.a2orangeDark};

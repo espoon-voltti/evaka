@@ -17,7 +17,7 @@ export const Spinner = styled.div<{ $size?: string }>`
   width: ${(p) => p.$size ?? defaultMargins.XXL};
   height: ${(p) => p.$size ?? defaultMargins.XXL};
 
-  border: 5px solid ${(p) => transparentize(0.8, colors.main.m2)};
+  border: 5px solid ${transparentize(0.8, colors.main.m2)};
   border-left-color: ${colors.main.m2};
   animation: spin 1.1s infinite linear;
 

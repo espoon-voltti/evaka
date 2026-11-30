@@ -9,7 +9,6 @@ import type {
   Language,
   PublicUnit
 } from 'lib-common/generated/api-types/daycare'
-import type { Theme } from 'lib-common/theme'
 import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import ExternalLink from 'lib-components/atoms/ExternalLink'
@@ -93,7 +92,7 @@ export default React.memo(function PreferredUnitBox({
             )}
           </FixedSpaceColumn>
           <FixedSpaceFlexWrap $horizontalSpacing="xs" $verticalSpacing="xs">
-            <StaticChip $color={unitLanguageColors(colors)[unit.language]}>
+            <StaticChip $color={unitLanguageColors[unit.language]}>
               {
                 t.applications.editor.unitPreference.units.preferences[
                   unit.language
@@ -153,13 +152,11 @@ export default React.memo(function PreferredUnitBox({
   )
 })
 
-const unitLanguageColors = (
-  colors: Theme['colors']
-): Record<Language, string> => ({
+const unitLanguageColors: Record<Language, string> = {
   fi: colors.main.m3,
   sv: colors.accents.a5orangeLight,
   en: colors.accents.a10powder
-})
+}
 
 const noOp = () => undefined
 

@@ -90,7 +90,7 @@ export const EventDay = styled.div<{
   $isOtherMonth: boolean
 }>`
   height: 100%;
-  border: ${(p) => `1px solid ${colors.grayscale.g15}`};
+  border: 1px solid ${colors.grayscale.g15};
   padding: ${defaultMargins.s} 0;
 
   ${(p) =>

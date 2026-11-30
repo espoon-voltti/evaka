@@ -6,7 +6,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import styled from 'styled-components'
 
 import type { MessageType } from 'lib-common/generated/api-types/messaging'
-import type { Theme } from 'lib-common/theme'
 import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
@@ -21,7 +20,7 @@ export const MessageTypeChip = styled(StaticChip)`
   line-height: 16px;
 `
 
-function chipColor(theme: Theme, type: 'MESSAGE' | 'BULLETIN'): string {
+function chipColor(type: 'MESSAGE' | 'BULLETIN'): string {
   switch (type) {
     case 'MESSAGE':
       return colors.accents.a4violet
@@ -55,7 +54,7 @@ export function MessageCharacteristics({
           content="!"
         />
       )}
-      <MessageTypeChip $color={chipColor(theme, type)}>
+      <MessageTypeChip $color={chipColor(type)}>
         {i18n.messages.types[type]}
       </MessageTypeChip>
     </FixedSpaceRow>

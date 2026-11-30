@@ -222,7 +222,7 @@ const ModalWrapper = styled.div<{ $zIndex?: number }>`
 `
 
 const ModalIcon = styled.div<{ $type?: ModalType }>`
-  background: ${({ $type = 'info', ...p }) => colors.status[$type]};
+  background: ${({ $type = 'info' }) => colors.status[$type]};
   font-size: 36px;
   border-radius: 50%;
   line-height: 60px;

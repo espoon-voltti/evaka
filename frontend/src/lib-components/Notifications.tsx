@@ -280,13 +280,7 @@ function useOfflineNotification(
       unsubscribe()
       clearInterval(interval)
     }
-  }, [
-    addNotification,
-    onlineStatus,
-    removeNotification,
-    colors.status.warning,
-    title
-  ])
+  }, [addNotification, onlineStatus, removeNotification, title])
 }
 
 function useReloadNotification(
@@ -326,7 +320,7 @@ function useReloadNotification(
       // oxlint-disable-next-line react/set-state-in-effect
       setShow(false)
     }
-  }, [addNotification, buttonText, onClose, show, colors.main.m1, title])
+  }, [addNotification, buttonText, onClose, show, title])
 }
 
 const ReloadNotification = React.memo(function ReloadNotification({
