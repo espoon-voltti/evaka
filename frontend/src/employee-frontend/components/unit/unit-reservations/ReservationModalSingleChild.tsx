@@ -29,6 +29,7 @@ import {
 import type { Form, StateOf } from 'lib-common/form/types'
 import { combine, ValidationSuccess } from 'lib-common/form/types'
 import type { ChildServiceNeedInfo } from 'lib-common/generated/api-types/absence'
+import type { HolidayPeriod } from 'lib-common/generated/api-types/holidayperiod'
 import type {
   Child,
   DailyReservationRequest
@@ -56,11 +57,13 @@ import { faPlus, faTrash } from 'lib-icons'
 
 import { useTranslation } from '../../../state/i18n'
 import { renderResult } from '../../async-rendering'
+import NotYetReservableHolidayPeriodsInfo from '../../common/NotYetReservableHolidayPeriodsInfo'
 import { childServiceNeedsQuery, postReservationsMutation } from '../queries'
 
 interface Props {
   onClose: () => void
   child: Child
+  notYetReservableHolidayPeriods: HolidayPeriod[]
   unitId: string
   normalOperationDays: number[]
   shiftCareOperationDays: number[] | undefined
@@ -305,6 +308,7 @@ interface ReservationFormProps extends Props {
 const ReservationForm = React.memo(function ReservationForm({
   onClose,
   child,
+  notYetReservableHolidayPeriods,
   normalOperationDays,
   shiftCareOperationDays,
   childServiceNeeds
@@ -488,6 +492,13 @@ const ReservationForm = React.memo(function ReservationForm({
         hideErrorsBeforeTouched={!showAllErrors}
         data-qa="reservation-date-range"
       />
+      {dateRangeValue !== undefined && (
+        <NotYetReservableHolidayPeriodsInfo
+          periods={notYetReservableHolidayPeriods.filter(({ period }) =>
+            period.overlaps(dateRangeValue)
+          )}
+        />
+      )}
       <Gap $size="m" />
 
       <TimeInputGrid>
