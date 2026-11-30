@@ -20,6 +20,7 @@ import type {
   EmailVerification,
   EmailVerificationStatusResponse
 } from 'lib-common/generated/api-types/person'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { NotificationsContext } from 'lib-components/Notifications'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
 import IconChip from 'lib-components/atoms/IconChip'
@@ -31,7 +32,6 @@ import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
 import { AlertBox } from 'lib-components/molecules/MessageBoxes'
 import { InformationText, Label } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import { colors } from 'lib-customizations/common'
 import { faCheckCircle, faCircleExclamation, faLockAlt } from 'lib-icons'
 
 import type { User } from '../auth/state'

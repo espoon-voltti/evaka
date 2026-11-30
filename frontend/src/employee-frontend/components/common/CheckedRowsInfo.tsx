@@ -4,8 +4,8 @@
 
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { fontWeights } from 'lib-components/typography'
-import colors from 'lib-customizations/common'
 
 export const CheckedRowsInfo = styled.div`
   color: ${colors.grayscale.g70};

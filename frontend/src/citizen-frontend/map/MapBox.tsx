@@ -18,12 +18,12 @@ import {
 import styled from 'styled-components'
 
 import type { PublicUnit } from 'lib-common/generated/api-types/daycare'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { isAutomatedTest } from 'lib-common/utils/helpers'
 import ExternalLink from 'lib-components/atoms/ExternalLink'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
 import { mapConfig } from 'lib-customizations/citizen'
-import colors from 'lib-customizations/common'
 
 import { FooterContent } from '../Footer'
 import { useLang, useTranslation } from '../localization'

@@ -5,9 +5,9 @@
 import styled from 'styled-components'
 
 import type { DecisionStatus } from 'lib-common/generated/api-types/decision'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { IconChipVisualProps } from 'lib-components/atoms/IconChip'
 import { fontWeights } from 'lib-components/typography'
-import { colors } from 'lib-customizations/common'
 import { faGavel, faCheck, faTimes } from 'lib-icons'
 
 export const Status = styled.span`

@@ -12,10 +12,10 @@ import type {
 import type { DecisionUnit } from 'lib-common/generated/api-types/decision'
 import type { DaycareId } from 'lib-common/generated/api-types/shared'
 import { formatPersonName } from 'lib-common/names'
+import { colors } from 'lib-common/themes/evaka-theme'
 import Combobox from 'lib-components/atoms/dropdowns/Combobox'
 import { fontWeights, H2 } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../../state/i18n'
 

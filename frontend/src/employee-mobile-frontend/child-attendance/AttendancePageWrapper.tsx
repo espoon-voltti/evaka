@@ -12,10 +12,10 @@ import type {
   GroupInfo
 } from 'lib-common/generated/api-types/attendance'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { ContentArea } from 'lib-components/layout/Container'
 import type { TabLink } from 'lib-components/molecules/Tabs'
 import { TabLinks } from 'lib-components/molecules/Tabs'
-import colors from 'lib-customizations/common'
 
 import { routes } from '../App'
 import { renderResult } from '../async-rendering'

@@ -5,8 +5,8 @@
 import React from 'react'
 
 import type DateRange from 'lib-common/date-range'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
-import { colors } from 'lib-customizations/common'
 
 import { useTranslation } from '../../state/i18n'
 import { getStatusLabelByDateRange } from '../../utils/date'

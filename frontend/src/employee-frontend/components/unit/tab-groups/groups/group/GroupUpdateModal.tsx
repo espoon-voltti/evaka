@@ -8,7 +8,7 @@ import type { DaycareGroup } from 'lib-common/generated/api-types/daycare'
 import type { NekkuUnitNumber } from 'lib-common/generated/api-types/nekku'
 import type LocalDate from 'lib-common/local-date'
 import { cancelMutation } from 'lib-common/query'
-import theme from 'lib-common/themes/evaka-theme'
+import { colors } from 'lib-common/themes/evaka-theme'
 import Combobox from 'lib-components/atoms/dropdowns/Combobox'
 import InputField from 'lib-components/atoms/form/InputField'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
@@ -177,7 +177,7 @@ export default React.memo(function GroupUpdateModal({
                 <>
                   <Gap $size="s" />
                   <MessageBox
-                    color={theme.colors.status.warning}
+                    color={colors.status.warning}
                     icon={fasExclamation}
                     message={i18n.unit.groups.createModal.errors.aromiWarning}
                     thin

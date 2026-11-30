@@ -16,6 +16,7 @@ import {
   useMutation,
   useQueryResult
 } from 'lib-common/query'
+import { attendanceColors, colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -25,7 +26,6 @@ import { PersonName } from 'lib-components/molecules/PersonNames'
 import InfoModal from 'lib-components/molecules/modals/InfoModal'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors, { attendanceColors } from 'lib-customizations/common'
 import { faArrowLeft, faCalendarTimes, faQuestion, farUser } from 'lib-icons'
 
 import { routes } from '../App'

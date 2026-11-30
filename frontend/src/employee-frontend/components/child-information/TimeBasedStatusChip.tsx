@@ -4,7 +4,7 @@
 
 import React from 'react'
 
-import theme from 'lib-common/themes/evaka-theme'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 
 import { useTranslation } from '../../state/i18n'
@@ -18,9 +18,9 @@ export const TimeBasedStatusChip = React.memo(function TimeBasedStatusChip({
 }) {
   const { i18n } = useTranslation()
   const statusColor = {
-    ACTIVE: theme.colors.accents.a3emerald,
-    ENDED: theme.colors.grayscale.g15,
-    UPCOMING: theme.colors.accents.a7mint
+    ACTIVE: colors.accents.a3emerald,
+    ENDED: colors.grayscale.g15,
+    UPCOMING: colors.accents.a7mint
   }
 
   return (

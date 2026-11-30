@@ -5,9 +5,9 @@
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 type Props = { age: number }
 

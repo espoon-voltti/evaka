@@ -11,6 +11,7 @@ import type {
   MessageAccountId,
   MessageThreadId
 } from 'lib-common/generated/api-types/shared'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { NotificationsContext } from 'lib-components/Notifications'
 import { OnEnterView } from 'lib-components/OnEnterView'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -20,7 +21,6 @@ import { tabletMin } from 'lib-components/breakpoints'
 import { TabletAndDesktop } from 'lib-components/layout/responsive-layout'
 import { H1 } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faPlus } from 'lib-icons'
 
 import { renderResult } from '../async-rendering'

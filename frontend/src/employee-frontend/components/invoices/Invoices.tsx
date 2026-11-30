@@ -17,6 +17,7 @@ import type {
 } from 'lib-common/generated/api-types/invoicing'
 import type { InvoiceId } from 'lib-common/generated/api-types/shared'
 import { formatCents } from 'lib-common/money'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import YearMonth from 'lib-common/year-month'
 import Pagination from 'lib-components/Pagination'
@@ -34,7 +35,6 @@ import {
   Tr
 } from 'lib-components/layout/Table'
 import { Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faExclamation, faSync } from 'lib-icons'
 
 import { useTranslation } from '../../state/i18n'

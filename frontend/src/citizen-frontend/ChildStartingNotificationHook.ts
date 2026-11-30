@@ -10,8 +10,8 @@ import type { ChildAndPermittedActions } from 'lib-common/generated/api-types/ch
 import type LocalDate from 'lib-common/local-date'
 import { formatPersonName } from 'lib-common/names'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { NotificationsContext } from 'lib-components/Notifications'
-import { colors } from 'lib-customizations/common'
 
 import { useUser } from './auth/state'
 import { childrenQuery } from './children/queries'

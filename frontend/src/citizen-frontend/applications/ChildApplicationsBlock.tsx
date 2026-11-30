@@ -13,6 +13,7 @@ import type {
 } from 'lib-common/generated/api-types/application'
 import type { ApplicationId } from 'lib-common/generated/api-types/shared'
 import { useMutation } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import AddButton from 'lib-components/atoms/buttons/AddButton'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -23,7 +24,6 @@ import { FixedSpaceFlexWrap } from 'lib-components/layout/flex-helpers'
 import { H2, H3, Label } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
 import { featureFlags } from 'lib-customizations/citizen'
-import colors from 'lib-customizations/common'
 import {
   faArrowRight,
   faCheck,

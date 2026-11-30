@@ -19,8 +19,8 @@ import { polyfill as smoothScrollPolyfill } from 'seamless-scroll-polyfill'
 
 import { appVersion } from 'lib-common/globals'
 import { sentryDataCollection, sentryEventFilter } from 'lib-common/sentry'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { getEnvironment } from 'lib-common/utils/helpers'
-import colors from 'lib-customizations/common'
 import { appConfig } from 'lib-customizations/employee'
 
 import { Root } from './router'

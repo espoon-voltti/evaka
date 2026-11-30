@@ -17,6 +17,7 @@ import type {
   ChildId
 } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { cancelMutation } from 'lib-components/atoms/buttons/MutateButton'
@@ -34,7 +35,6 @@ import { PlainModal } from 'lib-components/molecules/modals/BaseModal'
 import { MutateFormModal } from 'lib-components/molecules/modals/FormModal'
 import { Bold, H1, H2, H3, Light, P, Strong } from 'lib-components/typography'
 import { Gap, defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faQuestion } from 'lib-icons'
 import { faTimes } from 'lib-icons'
 

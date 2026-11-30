@@ -17,13 +17,13 @@ import type { RealtimeOccupancy } from 'lib-common/generated/api-types/occupancy
 import HelsinkiDateTime from 'lib-common/helsinki-date-time'
 import LocalDate from 'lib-common/local-date'
 import LocalTime from 'lib-common/local-time'
+import { colors } from 'lib-common/themes/evaka-theme'
 import {
   FixedSpaceColumn,
   FixedSpaceRow
 } from 'lib-components/layout/flex-helpers'
 import { H3, Label } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import type { Translations } from '../../../../state/i18n'
 import { useTranslation } from '../../../../state/i18n'

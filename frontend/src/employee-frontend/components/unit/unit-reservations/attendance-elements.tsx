@@ -6,12 +6,12 @@ import React from 'react'
 import styled, { css } from 'styled-components'
 
 import type { OperationalDay } from 'lib-common/generated/api-types/reservations'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { TrProps } from 'lib-components/layout/Table'
 import { Td, Th, Thead, Tr } from 'lib-components/layout/Table'
 import { LabelLike } from 'lib-components/typography'
 import type { SpacingSize } from 'lib-components/white-space'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../../../state/i18n'
 import { stickyTopBarHeight } from '../TabCalendar'

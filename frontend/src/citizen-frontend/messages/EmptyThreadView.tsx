@@ -9,9 +9,9 @@ import styled from 'styled-components'
 
 import type { Result } from 'lib-common/api'
 import type { CitizenMessageThread } from 'lib-common/generated/api-types/messaging'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { tabletMin } from 'lib-components/breakpoints'
 import { H2 } from 'lib-components/typography'
-import colors from 'lib-customizations/common'
 
 import { renderResult } from '../async-rendering'
 import { useTranslation } from '../localization'

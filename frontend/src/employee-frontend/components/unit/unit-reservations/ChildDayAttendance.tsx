@@ -22,12 +22,12 @@ import type {
 } from 'lib-common/generated/api-types/reservations'
 import type LocalDate from 'lib-common/local-date'
 import { reservationHasTimes } from 'lib-common/reservations'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type TimeRange from 'lib-common/time-range'
 import type TimeRangeEndpoint from 'lib-common/time-range-endpoint'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { fontWeights } from 'lib-components/typography'
-import { colors } from 'lib-customizations/common'
 import { faCircleEllipsis } from 'lib-icons'
 import { faExclamationTriangle } from 'lib-icons'
 

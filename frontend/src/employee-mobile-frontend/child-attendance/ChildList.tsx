@@ -11,12 +11,12 @@ import type {
   AttendanceChild,
   AttendanceStatus
 } from 'lib-common/generated/api-types/attendance'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import Checkbox from 'lib-components/atoms/form/Checkbox'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { featureFlags } from 'lib-customizations/employeeMobile'
 import { faBarsSort, faTimes } from 'lib-icons'
 

@@ -6,16 +6,16 @@ import React, { useMemo } from 'react'
 import styled from 'styled-components'
 
 import type { AbsenceType } from 'lib-common/generated/api-types/absence'
-import RoundIcon from 'lib-components/atoms/RoundIcon'
-import ExpandingInfo from 'lib-components/molecules/ExpandingInfo'
-import { LabelLike } from 'lib-components/typography'
-import { defaultMargins } from 'lib-components/white-space'
 import {
   absenceColors,
   absenceIcons,
   additionalLegendItemColors,
   additionalLegendItemIcons
-} from 'lib-customizations/common'
+} from 'lib-common/themes/evaka-theme'
+import RoundIcon from 'lib-components/atoms/RoundIcon'
+import ExpandingInfo from 'lib-components/molecules/ExpandingInfo'
+import { LabelLike } from 'lib-components/typography'
+import { defaultMargins } from 'lib-components/white-space'
 import { absenceTypes } from 'lib-customizations/employee'
 
 import { useTranslation } from '../../state/i18n'

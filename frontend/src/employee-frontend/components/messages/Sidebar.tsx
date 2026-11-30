@@ -9,11 +9,11 @@ import styled from 'styled-components'
 import { sortSelectableRecipients } from 'lib-common/api-types/messaging'
 import type { SelectableRecipientsResponse } from 'lib-common/generated/api-types/messaging'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import Combobox from 'lib-components/atoms/dropdowns/Combobox'
 import { fontWeights, H1 } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../../state/i18n'
 

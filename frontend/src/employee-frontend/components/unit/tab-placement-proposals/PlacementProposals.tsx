@@ -16,6 +16,7 @@ import type {
   DaycareId
 } from 'lib-common/generated/api-types/shared'
 import { useMutationResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import {
   MutateButton,
   cancelMutation
@@ -30,7 +31,6 @@ import {
 import { MutateFormModal } from 'lib-components/molecules/modals/FormModal'
 import { Bold, Italic, Label, P } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { placementPlanRejectReasons } from 'lib-customizations/employee'
 
 import { useTranslation } from '../../../state/i18n'

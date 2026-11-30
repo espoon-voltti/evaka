@@ -9,6 +9,7 @@ import styled from 'styled-components'
 import { Link } from 'wouter'
 
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { ContentArea } from 'lib-components/layout/Container'
 import {
   FixedSpaceColumn,
@@ -16,7 +17,6 @@ import {
 } from 'lib-components/layout/flex-helpers'
 import { fontWeights, H2 } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faChevronRight } from 'lib-icons'
 
 import { routes } from '../App'

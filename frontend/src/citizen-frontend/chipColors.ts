@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-import colors from 'lib-customizations/common'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 export const green = {
   bg: '#E9F5E6',

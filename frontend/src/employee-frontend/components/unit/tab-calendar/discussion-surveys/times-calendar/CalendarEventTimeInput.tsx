@@ -9,9 +9,9 @@ import styled from 'styled-components'
 
 import type { BoundForm } from 'lib-common/form/hooks'
 import { useFormField, useFormFields } from 'lib-common/form/hooks'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { TimeInputF } from 'lib-components/atoms/form/TimeInput'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
-import colors from 'lib-customizations/common'
 
 import { type calendarEventTimeForm } from '../survey-editor/form'
 

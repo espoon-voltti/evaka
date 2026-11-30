@@ -10,7 +10,7 @@ import type {
   ChildId,
   ChildImageId
 } from 'lib-common/generated/api-types/shared'
-import theme from 'lib-common/themes/evaka-theme'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { fontWeights } from 'lib-components/typography'
 
 import { getImageCitizen } from '../generated/api-clients/childimages'
@@ -58,8 +58,8 @@ export default React.memo(function RoundChildImages({ images }: Props) {
       {images.length > maxImages ? (
         <Overlap $overlap={imageOverlap} $index={imagesToShow.length}>
           <ChildImageFallback
-            $textColor={theme.colors.grayscale.g0}
-            $backgroundColor={theme.colors.main.m2}
+            $textColor={colors.grayscale.g0}
+            $backgroundColor={colors.main.m2}
             $size={imageSize}
             $border={imageBorder}
           >
@@ -104,7 +104,7 @@ export const RoundChildImage = React.memo(function RoundChildImage({
     />
   ) : (
     <ChildImageFallback
-      $textColor={theme.colors.grayscale.g100}
+      $textColor={colors.grayscale.g100}
       $backgroundColor={accentColors[colorIndex % accentColors.length]}
       $size={size}
       $border={border}
@@ -126,10 +126,10 @@ const ChildImage = styled.img<{ $size: number; $border: number }>`
 `
 
 const accentColors = [
-  theme.colors.accents.a6turquoise,
-  theme.colors.accents.a9pink,
-  theme.colors.accents.a7mint,
-  theme.colors.accents.a5orangeLight
+  colors.accents.a6turquoise,
+  colors.accents.a9pink,
+  colors.accents.a7mint,
+  colors.accents.a5orangeLight
 ]
 
 const ChildImageFallback = styled.div<{

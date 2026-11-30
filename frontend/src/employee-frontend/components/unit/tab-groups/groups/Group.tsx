@@ -39,6 +39,7 @@ import {
   useSelectMutation
 } from 'lib-common/query'
 import { capitalizeFirstLetter } from 'lib-common/string'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import { formatPercentage } from 'lib-common/utils/number'
 import PlacementCircle from 'lib-components/atoms/PlacementCircle'
@@ -59,7 +60,6 @@ import {
 import { PersonName } from 'lib-components/molecules/PersonNames'
 import { H3, InformationText, Label, Light } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { featureFlags } from 'lib-customizations/employee'
 import {
   faAngleDown,

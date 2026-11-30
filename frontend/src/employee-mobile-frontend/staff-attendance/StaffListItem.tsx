@@ -6,10 +6,10 @@ import React from 'react'
 import styled, { useTheme } from 'styled-components'
 import { Link } from 'wouter'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { Bold } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { farUser } from 'lib-icons'
 
 import { routes } from '../App'

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import React from 'react'
 import styled from 'styled-components'
 
-import colors from 'lib-customizations/common'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 type Position = {
   x: number

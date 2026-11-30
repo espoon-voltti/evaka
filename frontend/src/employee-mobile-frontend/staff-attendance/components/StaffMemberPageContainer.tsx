@@ -6,7 +6,7 @@ import React from 'react'
 import styled from 'styled-components'
 import { useLocation } from 'wouter'
 
-import colors from 'lib-customizations/common'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faArrowLeft } from 'lib-icons'
 
 import { useTranslation } from '../../common/i18n'

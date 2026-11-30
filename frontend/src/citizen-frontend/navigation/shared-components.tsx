@@ -8,12 +8,12 @@ import React, { useEffect, useRef } from 'react'
 import styled, { css } from 'styled-components'
 
 import { useBoolean } from 'lib-common/form/hooks'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useCloseOnOutsideEvent } from 'lib-common/utils/useCloseOnOutsideEvent'
 import NavLink from 'lib-components/atoms/NavLink'
 import { zoomedMobileMax } from 'lib-components/breakpoints'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { fasChevronDown, fasChevronUp } from 'lib-icons'
 
 import type { Lang } from '../localization'

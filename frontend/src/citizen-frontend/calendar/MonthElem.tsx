@@ -9,6 +9,7 @@ import styled, { css } from 'styled-components'
 import type { CitizenCalendarEvent } from 'lib-common/generated/api-types/calendarevent'
 import type { ReservationResponseDay } from 'lib-common/generated/api-types/reservations'
 import type LocalDate from 'lib-common/local-date'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import {
   ExpandingInfoBox,
@@ -16,7 +17,6 @@ import {
 } from 'lib-components/molecules/ExpandingInfo'
 import { fontWeights, H2, H3 } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faArrowsRotate, fasExclamationTriangle } from 'lib-icons'
 
 import { useTranslation } from '../localization'

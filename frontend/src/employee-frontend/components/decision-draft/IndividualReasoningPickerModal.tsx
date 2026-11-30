@@ -11,6 +11,7 @@ import type {
   OfficialLanguage
 } from 'lib-common/generated/api-types/shared'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import Checkbox from 'lib-components/atoms/form/Checkbox'
 import { AlertBox } from 'lib-components/molecules/MessageBoxes'
@@ -19,7 +20,6 @@ import BaseModal, {
 } from 'lib-components/molecules/modals/BaseModal'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../../state/i18n'
 import { renderResult } from '../async-rendering'

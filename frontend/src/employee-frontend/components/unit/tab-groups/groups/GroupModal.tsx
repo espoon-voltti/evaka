@@ -8,7 +8,7 @@ import type { UpdateStateFn } from 'lib-common/form-state'
 import type { DaycareId } from 'lib-common/generated/api-types/shared'
 import type LocalDate from 'lib-common/local-date'
 import { cancelMutation } from 'lib-common/query'
-import theme from 'lib-common/themes/evaka-theme'
+import { colors } from 'lib-common/themes/evaka-theme'
 import InputField from 'lib-components/atoms/form/InputField'
 import { errorToInputInfo } from 'lib-components/input-info-helper'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
@@ -169,7 +169,7 @@ export default React.memo(function GroupModal({ unitId }: Props) {
               <>
                 <Gap $size="s" />
                 <MessageBox
-                  color={theme.colors.status.warning}
+                  color={colors.status.warning}
                   icon={fasExclamation}
                   message={i18n.unit.groups.createModal.errors.aromiWarning}
                   thin

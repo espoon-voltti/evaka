@@ -16,6 +16,7 @@ import type {
   PersonId
 } from 'lib-common/generated/api-types/shared'
 import { useMutation, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import Pagination from 'lib-components/Pagination'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -36,7 +37,6 @@ import { PersonName } from 'lib-components/molecules/PersonNames'
 import InfoModal from 'lib-components/molecules/modals/InfoModal'
 import { Dimmed, H2, H3 } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faFile } from 'lib-icons'
 import { faPen, faQuestion, faTrash } from 'lib-icons'
 

@@ -10,6 +10,7 @@ import type {
   MessageAccount
 } from 'lib-common/generated/api-types/messaging'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
 import { MessageTypeChip } from 'lib-components/messages/MessageCharacteristics'
 import {
@@ -19,7 +20,6 @@ import {
   Truncated
 } from 'lib-components/messages/ThreadListItem'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import { renderResult } from '../async-rendering'
 import { useTranslation } from '../common/i18n'

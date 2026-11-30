@@ -7,11 +7,11 @@ import { animated, useSpring } from '@react-spring/web'
 import React, { useCallback, useState } from 'react'
 import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useCloseOnOutsideEvent } from 'lib-common/utils/useCloseOnOutsideEvent'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { fontSizesMobile, fontWeights } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faChevronDown, farUsers, faSearch } from 'lib-icons'
 
 import { zIndex } from '../constants'

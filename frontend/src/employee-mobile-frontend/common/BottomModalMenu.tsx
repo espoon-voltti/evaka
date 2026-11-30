@@ -6,9 +6,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import ModalBackground from 'lib-components/molecules/modals/ModalBackground'
 import { fontWeights } from 'lib-components/typography'
-import colors from 'lib-customizations/common'
 import { faTimes } from 'lib-icons'
 
 const MenuBackground = styled.div`

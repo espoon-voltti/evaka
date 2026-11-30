@@ -4,8 +4,8 @@
 
 import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 export const DateCell = styled.div`
   display: flex;

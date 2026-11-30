@@ -14,6 +14,7 @@ import type {
 import type { ChildId } from 'lib-common/generated/api-types/shared'
 import HelsinkiDateTime from 'lib-common/helsinki-date-time'
 import { useMutation, usePagedInfiniteQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import { OnEnterView } from 'lib-components/OnEnterView'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
@@ -27,7 +28,6 @@ import {
   TitleAndDate,
   Truncated
 } from 'lib-components/messages/ThreadListItem'
-import colors from 'lib-customizations/common'
 
 import { renderResult } from '../async-rendering'
 import { useTranslation } from '../common/i18n'

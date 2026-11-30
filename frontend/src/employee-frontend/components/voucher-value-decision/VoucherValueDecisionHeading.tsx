@@ -11,11 +11,11 @@ import type {
   VoucherValueDecisionType
 } from 'lib-common/generated/api-types/invoicing'
 import { formatPersonName } from 'lib-common/names'
+import { colors } from 'lib-common/themes/evaka-theme'
 import LabelValueList from 'lib-components/molecules/LabelValueList'
 import { PersonName } from 'lib-components/molecules/PersonNames'
 import { H1 } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import { getVoucherValueDecisionPdf } from '../../generated/api-clients/invoicing'
 import { useTranslation } from '../../state/i18n'

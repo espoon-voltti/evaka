@@ -24,7 +24,7 @@ import type {
   MessageAccountWithPresence
 } from 'lib-common/generated/api-types/messaging'
 import type { TypedMessageAccount } from 'lib-common/messaging'
-import theme from 'lib-common/themes/evaka-theme'
+import { colors } from 'lib-common/themes/evaka-theme'
 import {
   scrollRefEndIntoView,
   scrollRefIntoView
@@ -57,7 +57,6 @@ import { ScreenReaderButton } from 'lib-components/molecules/ScreenReaderButton'
 import { fontWeights, H2, InformationText } from 'lib-components/typography'
 import { useRecipients } from 'lib-components/utils/useReplyRecipients'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faTrash, faEnvelope } from 'lib-icons'
 
 import { getAttachmentUrl } from '../attachments/attachments'
@@ -370,7 +369,7 @@ export default React.memo(
                   <StaticChip
                     data-qa="thread-child"
                     key={child.childId}
-                    $color={theme.colors.main.m2}
+                    $color={colors.main.m2}
                   >
                     <PersonName person={child} format="FirstFirst" />
                   </StaticChip>

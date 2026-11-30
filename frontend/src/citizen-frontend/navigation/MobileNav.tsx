@@ -10,6 +10,7 @@ import styled, { css } from 'styled-components'
 import { Link } from 'wouter'
 
 import { useQuery } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useMediaQuery } from 'lib-common/utils/useMediaQuery'
 import { SelectionChip } from 'lib-components/atoms/Chip'
 import { useIsRouteActive } from 'lib-components/atoms/NavLink'
@@ -18,7 +19,6 @@ import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import { PersonName } from 'lib-components/molecules/PersonNames'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import {
   faBars,
   faCalendar,

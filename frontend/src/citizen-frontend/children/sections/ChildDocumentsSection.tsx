@@ -14,6 +14,7 @@ import type {
 import { childDocumentTypes } from 'lib-common/generated/api-types/document'
 import type { ChildId } from 'lib-common/generated/api-types/shared'
 import { useQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { tabletMin } from 'lib-components/breakpoints'
 import { ChildDocumentStateChip } from 'lib-components/document-templates/ChildDocumentStateChip'
 import { getDocumentCategory } from 'lib-components/document-templates/documents'
@@ -27,7 +28,6 @@ import {
 } from 'lib-components/layout/responsive-layout'
 import { Dimmed, H3 } from 'lib-components/typography'
 import { Gap, defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faLockAlt } from 'lib-icons'
 
 import RequireAuth from '../../RequireAuth'

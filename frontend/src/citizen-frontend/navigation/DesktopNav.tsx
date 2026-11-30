@@ -9,13 +9,13 @@ import styled from 'styled-components'
 import { Link } from 'wouter'
 
 import { useBoolean } from 'lib-common/form/hooks'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useCloseOnOutsideEvent } from 'lib-common/utils/useCloseOnOutsideEvent'
 import NavLink, { useIsRouteActive } from 'lib-components/atoms/NavLink'
 import { desktopMin, desktopSmall } from 'lib-components/breakpoints'
 import { PersonName } from 'lib-components/molecules/PersonNames'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import {
   faLockAlt,
   farBars,

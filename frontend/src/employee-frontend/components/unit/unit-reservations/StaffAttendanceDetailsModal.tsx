@@ -24,6 +24,7 @@ import type { Id } from 'lib-common/id-type'
 import LocalDate from 'lib-common/local-date'
 import { constantQuery, useQueryResult } from 'lib-common/query'
 import { presentInGroup } from 'lib-common/staff-attendance'
+import { colors } from 'lib-common/themes/evaka-theme'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import { AsyncButton } from 'lib-components/atoms/buttons/AsyncButton'
@@ -46,7 +47,6 @@ import {
 } from 'lib-components/molecules/modals/BaseModal'
 import { fontWeights, H1, H2, H3, LabelLike } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import {
   isStaffAttendanceTypesEnabled,
   staffAttendanceTypes as allowedStaffAttendanceTypes

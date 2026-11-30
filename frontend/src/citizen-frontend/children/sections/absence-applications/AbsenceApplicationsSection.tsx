@@ -12,6 +12,7 @@ import type {
   ChildId
 } from 'lib-common/generated/api-types/shared'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useScrollIntoView } from 'lib-common/utils/scrolling'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
@@ -22,7 +23,6 @@ import {
 } from 'lib-components/layout/flex-helpers'
 import { ConfirmedMutation } from 'lib-components/molecules/ConfirmedMutation'
 import { H3, H4, Label, P } from 'lib-components/typography'
-import colors from 'lib-customizations/common'
 import { faExclamation } from 'lib-icons'
 import { faPlus } from 'lib-icons'
 import { faTrash } from 'lib-icons'

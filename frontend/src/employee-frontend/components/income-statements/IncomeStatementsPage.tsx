@@ -14,6 +14,7 @@ import type {
 } from 'lib-common/generated/api-types/incomestatement'
 import type { SortDirection } from 'lib-common/generated/api-types/invoicing'
 import { constantQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import Pagination from 'lib-components/Pagination'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import { Container, ContentArea } from 'lib-components/layout/Container'
@@ -29,7 +30,6 @@ import {
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import { H1 } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faCommentAlt, fasCommentAltLines, fasFile } from 'lib-icons'
 
 import { useTranslation } from '../../state/i18n'

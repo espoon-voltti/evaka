@@ -7,9 +7,9 @@ import { animated } from '@react-spring/web'
 import { useCallback } from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faArrowLeft, faTimes } from 'lib-icons'
 
 import { zIndex } from '../constants'

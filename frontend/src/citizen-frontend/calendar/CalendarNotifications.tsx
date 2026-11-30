@@ -12,12 +12,12 @@ import type { CitizenCalendarEvent } from 'lib-common/generated/api-types/calend
 import type { ReservationResponseDay } from 'lib-common/generated/api-types/reservations'
 import LocalDate from 'lib-common/local-date'
 import { constantQuery, useQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { NotificationsContext } from 'lib-components/Notifications'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { Gap } from 'lib-components/white-space'
 import type { Translations } from 'lib-customizations/citizen'
 import { featureFlags } from 'lib-customizations/citizen'
-import colors from 'lib-customizations/common'
 import { faInfo, faLockAlt } from 'lib-icons'
 import { faTreePalm } from 'lib-icons'
 

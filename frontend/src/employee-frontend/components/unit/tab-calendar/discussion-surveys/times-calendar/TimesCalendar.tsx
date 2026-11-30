@@ -20,6 +20,7 @@ import type {
 import type { ChildBasics } from 'lib-common/generated/api-types/placement'
 import LocalDate from 'lib-common/local-date'
 import { useMutation } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -30,7 +31,6 @@ import {
 } from 'lib-components/layout/flex-helpers'
 import { fontWeights, H3 } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faPlus, faTrash } from 'lib-icons'
 
 import { useTranslation } from '../../../../../state/i18n'

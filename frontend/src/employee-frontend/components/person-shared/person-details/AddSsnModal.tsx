@@ -7,9 +7,9 @@ import styled from 'styled-components'
 
 import type { PersonId } from 'lib-common/generated/api-types/shared'
 import { useMutationResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import InputField from 'lib-components/atoms/form/InputField'
 import FormModal from 'lib-components/molecules/modals/FormModal'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../../../state/i18n'
 import { UIContext } from '../../../state/ui'

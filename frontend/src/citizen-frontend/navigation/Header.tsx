@@ -7,6 +7,7 @@ import styled, { css } from 'styled-components'
 import { useLocation } from 'wouter'
 
 import { useQuery } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import {
   desktopMin,
@@ -15,7 +16,6 @@ import {
   zoomedMobileMax
 } from 'lib-components/breakpoints'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faArrowLeft } from 'lib-icons'
 
 import { useUser } from '../auth/state'
