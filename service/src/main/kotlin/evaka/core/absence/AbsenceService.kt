@@ -114,30 +114,7 @@ class AbsenceService(
                 body.childIds,
                 citizenCalendarEnv.calendarOpenBeforePlacementDays,
             )
-        val deletedAbsences =
-            tx.clearOldCitizenEditableAbsences(
-                body.childIds.flatMap { childId ->
-                    range
-                        .dates()
-                        .filter { operationalDates[childId]?.contains(it) ?: false }
-                        .map { childId to it }
-                },
-                reservableRange = reservableRange,
-            )
-        // Delete reservations on days in the reservable range. Reservations in the
-        // closed range are kept.
-        val deletedReservations =
-            range.intersection(reservableRange)?.dates()?.let { dates ->
-                tx.clearOldReservations(
-                    body.childIds.flatMap { childId ->
-                        dates
-                            .filter { operationalDates[childId]?.contains(it) ?: false }
-                            .map { date -> childId to date }
-                    },
-                )
-            }
-
-        val absenceInserts =
+        val childDates =
             range
                 .dates()
                 .flatMap { date ->
@@ -148,29 +125,37 @@ class AbsenceService(
                                 it.period.includes(date)
                             } ?: true
                         }
-                        .map { childId ->
-                            FullDayAbsenseUpsert(
-                                childId,
-                                date,
-                                if (
-                                    reservableRange.includes(date) &&
-                                        body.absenceType == OTHER_ABSENCE
-                                ) {
-                                    val plannedAbsenceEnabled =
-                                        childPlannedAbsenceEnabled[childId]?.includes(date) ?: false
-                                    if (plannedAbsenceEnabled) {
-                                        PLANNED_ABSENCE
-                                    } else {
-                                        body.absenceType
-                                    }
-                                } else {
-                                    body.absenceType
-                                },
-                                body.absenceType,
-                            )
-                        }
+                        .map { childId -> childId to date }
                 }
                 .toList()
+
+        val deletedAbsences =
+            tx.clearOldCitizenEditableAbsences(childDates, reservableRange = reservableRange)
+        // Delete reservations on days in the reservable range. Reservations in the
+        // closed range are kept.
+        val deletedReservations =
+            tx.clearOldReservations(
+                childDates.filter { (_, date) -> reservableRange.includes(date) },
+            )
+
+        val absenceInserts = childDates.map { (childId, date) ->
+            FullDayAbsenseUpsert(
+                childId,
+                date,
+                if (reservableRange.includes(date) && body.absenceType == OTHER_ABSENCE) {
+                    val plannedAbsenceEnabled =
+                        childPlannedAbsenceEnabled[childId]?.includes(date) ?: false
+                    if (plannedAbsenceEnabled) {
+                        PLANNED_ABSENCE
+                    } else {
+                        body.absenceType
+                    }
+                } else {
+                    body.absenceType
+                },
+                body.absenceType,
+            )
+        }
 
         val insertedAbsences = tx.upsertFullDayAbsences(user.evakaUserId, now, absenceInserts)
 
@@ -182,8 +167,7 @@ class AbsenceService(
             asyncJobRunner.plan(tx, notifications, runAt = now)
         }
 
-        audit.add(deletedAbsences).add(insertedAbsences)
-        deletedReservations?.let { audit.add(it) }
+        audit.add(deletedAbsences).add(insertedAbsences).add(deletedReservations)
     }
 }
 

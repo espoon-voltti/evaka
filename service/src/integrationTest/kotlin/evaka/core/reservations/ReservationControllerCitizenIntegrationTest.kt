@@ -2733,19 +2733,49 @@ class ReservationControllerCitizenIntegrationTest : FullApplicationTest(resetDbB
                     reservationDeadline = monday,
                 ),
             )
+            tx.insert(
+                DevHolidayPeriod(
+                    period = FiniteDateRange(friday, friday),
+                    reservationsOpenOn = mockToday.plusDays(2),
+                    reservationDeadline = monday,
+                ),
+            )
+            tx.insert(employee)
+            tx.insert(
+                DevReservation(
+                    childId = child.id,
+                    date = tuesday,
+                    startTime = startTime,
+                    endTime = endTime,
+                    createdAt = now,
+                    createdBy = employee.evakaUserId,
+                ),
+            )
+            tx.insert(
+                DevAbsence(
+                    childId = child.id,
+                    date = wednesday,
+                    absenceType = AbsenceType.OTHER_ABSENCE,
+                    modifiedBy = adult.evakaUserId(),
+                    absenceCategory = AbsenceCategory.BILLABLE,
+                ),
+            )
         }
 
         postAbsences(
             adult.user(CitizenAuthLevel.WEAK),
             AbsenceRequest(
                 childIds = setOf(child.id),
-                dateRange = FiniteDateRange(monday, thursday),
+                dateRange = FiniteDateRange(monday, friday),
                 absenceType = AbsenceType.OTHER_ABSENCE,
             ),
         )
 
-        // No absences created on tue or wed
-        assertAbsenceCounts(child.id, listOf(monday to 1, thursday to 1))
+        // No absence is created on tue or fri, which are in different holiday periods, and the
+        // guardian's earlier absence on wed is kept
+        assertAbsenceCounts(child.id, listOf(monday to 1, wednesday to 1, thursday to 1))
+        // The reservation made by staff on tue is kept
+        assertReservationCounts(child.id, listOf(tuesday to 1))
     }
 
     @Test
