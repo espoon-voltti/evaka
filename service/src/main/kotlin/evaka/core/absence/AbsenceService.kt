@@ -20,6 +20,7 @@ import evaka.core.daycare.getClubTerms
 import evaka.core.daycare.getDaycare
 import evaka.core.daycare.getDaycaresById
 import evaka.core.daycare.getPreschoolTerms
+import evaka.core.holidayperiod.HolidayPeriod
 import evaka.core.holidayperiod.HolidayQuestionnaire
 import evaka.core.holidayperiod.getHolidayPeriodsInRange
 import evaka.core.holidayperiod.getHolidayQuestionnaires
@@ -441,6 +442,12 @@ fun getGroupMonthCalendar(
         groupName = groupName,
         children = children,
         days = days,
+        notYetReservableHolidayPeriods =
+            tx.getNotYetReservableHolidayPeriods(
+                today,
+                children.map { it.id }.toSet(),
+                calendarOpenBeforePlacementDays,
+            ),
     )
 }
 
@@ -688,6 +695,7 @@ data class GroupMonthCalendar(
     val groupName: String,
     val children: List<GroupMonthCalendarChild>,
     val days: List<GroupMonthCalendarDay>,
+    val notYetReservableHolidayPeriods: Map<ChildId, List<HolidayPeriod>>,
 )
 
 data class GroupMonthCalendarChild(

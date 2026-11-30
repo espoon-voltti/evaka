@@ -15,6 +15,7 @@ import type { EvakaUser } from './user'
 import FiniteDateRange from '../../finite-date-range'
 import type { GroupId } from './shared'
 import HelsinkiDateTime from '../../helsinki-date-time'
+import type { HolidayPeriod } from './holidayperiod'
 import type { HolidayPeriodEffect } from './holidayperiod'
 import type { JsonOf } from '../../json'
 import LocalDate from '../../local-date'
@@ -27,6 +28,7 @@ import TimeInterval from '../../time-interval'
 import TimeRange from '../../time-range'
 import { deserializeJsonChildServiceNeedInfo } from './absence'
 import { deserializeJsonDailyServiceTimesValue } from './dailyservicetimes'
+import { deserializeJsonHolidayPeriod } from './holidayperiod'
 import { deserializeJsonHolidayPeriodEffect } from './holidayperiod'
 import { deserializeJsonOngoingAttendanceWithUnit } from './attendance'
 
@@ -456,6 +458,7 @@ export interface UnitAttendanceReservations {
   children: Child[]
   days: OperationalDay[]
   groups: ReservationGroup[]
+  notYetReservableHolidayPeriods: Partial<Record<PersonId, HolidayPeriod[]>>
   unit: string
 }
 
@@ -794,7 +797,10 @@ export function deserializeJsonUnitAttendanceReservations(json: JsonOf<UnitAtten
   return {
     ...json,
     children: json.children.map(e => deserializeJsonChild(e)),
-    days: json.days.map(e => deserializeJsonOperationalDay(e))
+    days: json.days.map(e => deserializeJsonOperationalDay(e)),
+    notYetReservableHolidayPeriods: Object.fromEntries(Object.entries(json.notYetReservableHolidayPeriods).map(
+      ([k, v]) => [k, v !== undefined ? v.map(e => deserializeJsonHolidayPeriod(e)) : v]
+    ))
   }
 }
 

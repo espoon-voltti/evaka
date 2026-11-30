@@ -2520,6 +2520,7 @@ export const fi = {
         dateRange: 'Varauksen voimassaolo',
         dateRangeLabel: 'Tee varaus päiville',
         missingDateRange: 'Valitse varattavat päivät',
+        notYetReservable: 'Merkintöjä ei voi vielä tehdä',
         repetition: 'Tyyppi tai toistuvuus',
         times: 'Kellonaika',
         businessDays: 'Ma-Pe',
@@ -5229,6 +5230,13 @@ export const fi = {
     period: 'Aikaväli',
     reservationsOpenOn: 'Kysely avataan',
     reservationDeadline: 'Varausten takaraja',
+    notYetReservable: {
+      intro:
+        'Seuraaville loma-ajoille ei tallenneta uusia merkintöjä, koska niiden ilmoittautuminen ei ole vielä auennut:',
+      reservationsOpenOn: (date: LocalDate) =>
+        `ilmoittautuminen avautuu ${date.format()}`,
+      existingCanBeRemoved: 'Olemassa olevia merkintöjä voi poistaa.'
+    },
     clearingAlert:
       'Kuntalaisten jo tekemät varaukset pyyhitään valitulta aikaväliltä',
     confirmLabel:

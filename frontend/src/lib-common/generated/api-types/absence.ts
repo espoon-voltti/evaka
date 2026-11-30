@@ -11,6 +11,7 @@ import type { EvakaUserType } from './user'
 import FiniteDateRange from '../../finite-date-range'
 import type { GroupId } from './shared'
 import HelsinkiDateTime from '../../helsinki-date-time'
+import type { HolidayPeriod } from './holidayperiod'
 import type { JsonOf } from '../../json'
 import LocalDate from '../../local-date'
 import type { PersonId } from './shared'
@@ -20,6 +21,7 @@ import type { ScheduleType } from './placement'
 import type { ServiceTimesPresenceStatus } from './dailyservicetimes'
 import type { ShiftCareType } from './serviceneed'
 import TimeRange from '../../time-range'
+import { deserializeJsonHolidayPeriod } from './holidayperiod'
 import { deserializeJsonReservation } from './reservations'
 import { deserializeJsonServiceTimesPresenceStatus } from './dailyservicetimes'
 
@@ -170,6 +172,7 @@ export interface GroupMonthCalendar {
   days: GroupMonthCalendarDay[]
   groupId: GroupId
   groupName: string
+  notYetReservableHolidayPeriods: Partial<Record<PersonId, HolidayPeriod[]>>
   shiftCareOperationTimes: (TimeRange | null)[] | null
 }
 
@@ -324,6 +327,9 @@ export function deserializeJsonGroupMonthCalendar(json: JsonOf<GroupMonthCalenda
     children: json.children.map(e => deserializeJsonGroupMonthCalendarChild(e)),
     daycareOperationTimes: json.daycareOperationTimes.map(e => (e != null) ? TimeRange.parseJson(e) : null),
     days: json.days.map(e => deserializeJsonGroupMonthCalendarDay(e)),
+    notYetReservableHolidayPeriods: Object.fromEntries(Object.entries(json.notYetReservableHolidayPeriods).map(
+      ([k, v]) => [k, v !== undefined ? v.map(e => deserializeJsonHolidayPeriod(e)) : v]
+    )),
     shiftCareOperationTimes: (json.shiftCareOperationTimes != null) ? json.shiftCareOperationTimes.map(e => (e != null) ? TimeRange.parseJson(e) : null) : null
   }
 }

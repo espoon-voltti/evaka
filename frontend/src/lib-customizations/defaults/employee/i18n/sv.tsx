@@ -2536,6 +2536,7 @@ export const sv: typeof fi = {
         dateRange: 'Reservationens giltighet',
         dateRangeLabel: 'Gör reservation för dagar',
         missingDateRange: 'Välj dagar att reservera',
+        notYetReservable: 'Anteckningar kan ännu inte göras',
         repetition: 'Typ eller återkommande',
         times: 'Klockslag',
         businessDays: 'Må-Fr',
@@ -5258,6 +5259,13 @@ export const sv: typeof fi = {
     period: 'Period',
     reservationsOpenOn: 'Enkäten öppnas',
     reservationDeadline: 'Bokningarnas tidsfrist',
+    notYetReservable: {
+      intro:
+        'Nya anteckningar sparas inte för följande semesterperioder, eftersom anmälan till dem ännu inte har öppnats:',
+      reservationsOpenOn: (date: LocalDate) =>
+        `anmälan öppnas ${date.format()}`,
+      existingCanBeRemoved: 'Befintliga anteckningar kan tas bort.'
+    },
     clearingAlert:
       'Kommuninvånarnas redan gjorda bokningar rensas från den valda perioden',
     confirmLabel:
