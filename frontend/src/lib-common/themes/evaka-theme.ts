@@ -46,36 +46,6 @@ const theme: Theme = {
       a9pink: '#fca5c7',
       a10powder: '#fde6db'
     }
-  },
-  typography: {
-    h1: {
-      weight: 500,
-      bold: 600,
-      mobile: {
-        weight: 600
-      }
-    },
-    h2: {
-      weight: 500,
-      bold: 600,
-      mobile: {
-        weight: 600
-      }
-    },
-    h3: {
-      weight: 500,
-      bold: 600,
-      mobile: {
-        weight: 500
-      }
-    },
-    h4: {
-      weight: 400,
-      bold: 600,
-      mobile: {
-        weight: 500
-      }
-    }
   }
 }
 

@@ -64,8 +64,7 @@ export const absenceColors = {
   FREE_ABSENCE: accents.a7mint,
   TEMPORARY_RELOCATION: status.warning,
   NO_ABSENCE: accents.a8lightBlue,
-  UNAUTHORIZED_ABSENCE: accents.a4violet,
-  ...colors.absences
+  UNAUTHORIZED_ABSENCE: accents.a4violet
 }
 
 export const additionalLegendItemColors = {

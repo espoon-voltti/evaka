@@ -55,7 +55,7 @@ export const H1 = styled.h1<HeadingProps>`
   font-size: ${(p) => (p.$smaller ? fontSizesMobile.h1 : '32px')};
   line-height: ${(p) => (p.$smaller ? fontSizesMobile.h1 : 'initial')};
   font-family: Montserrat, sans-serif;
-  font-weight: ${(p) => p.theme.typography.h1.weight};
+  font-weight: ${fontWeights.medium};
   ${(p) =>
     !p.$fitted
       ? css`
@@ -77,11 +77,7 @@ export const H1 = styled.h1<HeadingProps>`
 
   @media (max-width: 600px) {
     font-size: ${fontSizesMobile.h1};
-    ${(p) =>
-      p.theme.typography.h1.mobile?.weight &&
-      css`
-        font-weight: ${p.theme.typography.h1.mobile?.weight};
-      `}
+    font-weight: ${fontWeights.semibold};
   }
   ${hyphenateMixin}
 `
@@ -91,7 +87,7 @@ export const H2 = styled.h2<HeadingProps>`
     p.$primary ? p.theme.colors.main.m1 : p.theme.colors.grayscale.g100};
   font-size: ${(p) => (p.$smaller ? fontSizesMobile.h2 : '24px')};
   font-family: Montserrat, sans-serif;
-  font-weight: ${(p) => p.theme.typography.h2.weight};
+  font-weight: ${fontWeights.medium};
   ${(p) =>
     !p.$fitted
       ? css`
@@ -114,11 +110,7 @@ export const H2 = styled.h2<HeadingProps>`
   @media (max-width: 600px) {
     color: ${(p) => p.theme.colors.main.m1};
     font-size: ${fontSizesMobile.h2};
-    ${(p) =>
-      p.theme.typography.h2.mobile?.weight &&
-      css`
-        font-weight: ${p.theme.typography.h2.mobile?.weight};
-      `}
+    font-weight: ${fontWeights.semibold};
   }
   ${hyphenateMixin}
 `
@@ -128,7 +120,7 @@ export const H3 = styled.h3<HeadingProps>`
     p.$primary ? p.theme.colors.main.m1 : p.theme.colors.grayscale.g100};
   font-size: ${(p) => (p.$smaller ? fontSizesMobile.h3 : '20px')};
   font-family: Montserrat, sans-serif;
-  font-weight: ${(p) => p.theme.typography.h3.weight};
+  font-weight: ${fontWeights.medium};
   ${(p) =>
     !p.$fitted
       ? css`
@@ -150,11 +142,6 @@ export const H3 = styled.h3<HeadingProps>`
 
   @media (max-width: 600px) {
     font-size: ${fontSizesMobile.h3};
-    ${(p) =>
-      p.theme.typography.h3.mobile?.weight &&
-      css`
-        font-weight: ${p.theme.typography.h3.mobile?.weight};
-      `}
   }
   ${hyphenateMixin}
 `
@@ -164,7 +151,7 @@ export const H4 = styled.h4<HeadingProps>`
     p.$primary ? p.theme.colors.main.m1 : p.theme.colors.grayscale.g100};
   font-size: ${(p) => (p.$smaller ? fontSizesMobile.h4 : '18px')};
   font-family: Montserrat, sans-serif;
-  font-weight: ${(p) => p.theme.typography.h4.weight};
+  font-weight: ${fontWeights.normal};
   ${(p) =>
     !p.$fitted
       ? css`
@@ -186,11 +173,7 @@ export const H4 = styled.h4<HeadingProps>`
 
   @media (max-width: 600px) {
     font-size: ${fontSizesMobile.h4};
-    ${(p) =>
-      p.theme.typography.h4.mobile?.weight &&
-      css`
-        font-weight: ${p.theme.typography.h4.mobile?.weight};
-      `}
+    font-weight: ${fontWeights.medium};
   }
   ${hyphenateMixin}
 `
