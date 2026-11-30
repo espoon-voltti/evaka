@@ -170,5 +170,5 @@ const MessagePreview = React.memo(function MessagePreview({
 })
 
 const DraftIndicator = styled.div`
-  color: ${(p) => p.theme.colors.accents.a2orangeDark};
+  color: ${colors.accents.a2orangeDark};
 `

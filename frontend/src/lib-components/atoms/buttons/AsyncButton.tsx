@@ -7,6 +7,7 @@ import { animated, useSpring } from '@react-spring/web'
 import React from 'react'
 import styled, { useTheme } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faCheck, faTimes } from 'lib-icons'
 
 import type { AsyncButtonBehaviorProps } from './async-button-behavior'
@@ -172,9 +173,9 @@ const Spinner = animated(styled.div<{ $filled: boolean }>`
   width: 20px;
   height: 20px;
 
-  border: 2px solid ${(p) => p.theme.colors.grayscale.g15};
+  border: 2px solid ${colors.grayscale.g15};
   border-left-color: ${(p) =>
-    p.$filled ? p.theme.colors.grayscale.g0 : p.theme.colors.main.m2};
+    p.$filled ? colors.grayscale.g0 : colors.main.m2};
   animation: spin 1s infinite linear;
 
   @keyframes spin {

@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { fontWeights, H4 } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
 
@@ -62,7 +63,7 @@ const Device = styled.div`
   align-items: center;
   gap: ${defaultMargins.xs};
   padding: ${defaultMargins.xs};
-  background-color: ${(p) => p.theme.colors.grayscale.g4};
+  background-color: ${colors.grayscale.g4};
   border-radius: 4px;
 `
 
@@ -108,8 +109,8 @@ const StepNumber = styled.span`
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: ${(p) => p.theme.colors.main.m3};
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.main.m3};
+  color: ${colors.grayscale.g0};
   font-size: 14px;
   font-weight: ${fontWeights.semibold};
 `

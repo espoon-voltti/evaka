@@ -29,6 +29,7 @@ import {
   useMutationResult,
   useQueryResult
 } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useIdRouteParam } from 'lib-common/useRouteParams'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import Tooltip from 'lib-components/atoms/Tooltip'
@@ -79,7 +80,7 @@ const WarningContainer = styled.div`
 `
 
 const ApplicationDatesSection = styled.section`
-  background-color: ${(p) => p.theme.colors.grayscale.g4};
+  background-color: ${colors.grayscale.g4};
   padding: ${defaultMargins.s} calc(${defaultMargins.X3L} + ${defaultMargins.s})
     ${defaultMargins.s} ${defaultMargins.s};
   border-radius: 4px;
@@ -88,7 +89,7 @@ const ApplicationDatesSection = styled.section`
 
 const DateLabel = styled(Label)`
   font-size: 14px;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 `
 
 export interface PlacementSummaryWithOverlaps extends PlacementSummary {

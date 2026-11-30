@@ -9,6 +9,7 @@ import React from 'react'
 import styled from 'styled-components'
 
 import type { BoundFormState } from 'lib-common/form/hooks'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useUniqueId } from 'lib-common/utils/useUniqueId'
 import { ExpandingInfoButtonSlot } from 'lib-components/molecules/ExpandingInfo'
 import { faCheck } from 'lib-icons'
@@ -27,7 +28,7 @@ const Wrapper = styled.div`
     cursor: not-allowed;
 
     label {
-      color: ${(p) => p.theme.colors.grayscale.g35};
+      color: ${colors.grayscale.g35};
       cursor: not-allowed;
     }
   }
@@ -36,12 +37,12 @@ const Wrapper = styled.div`
     &:hover:not(.disabled) {
       input[type='checkbox'] {
         &:checked {
-          border-color: ${(p) => p.theme.colors.main.m2Hover};
-          background-color: ${(p) => p.theme.colors.main.m2Hover};
+          border-color: ${colors.main.m2Hover};
+          background-color: ${colors.main.m2Hover};
         }
 
         &:not(:checked) {
-          border-color: ${(p) => p.theme.colors.grayscale.g100};
+          border-color: ${colors.grayscale.g100};
         }
       }
     }
@@ -69,28 +70,28 @@ const CheckboxInput = styled.input`
   border-radius: 2px;
   border-width: 1px;
   border-style: solid;
-  border-color: ${(p) => p.theme.colors.grayscale.g70};
+  border-color: ${colors.grayscale.g70};
   margin: 0;
 
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 
   &:checked {
-    border-color: ${(p) => p.theme.colors.main.m2};
-    background-color: ${(p) => p.theme.colors.main.m2};
+    border-color: ${colors.main.m2};
+    background-color: ${colors.main.m2};
 
     &:disabled {
-      background-color: ${(p) => p.theme.colors.grayscale.g35};
+      background-color: ${colors.grayscale.g35};
     }
   }
 
   &:focus-visible {
     box-shadow:
-      0 0 0 2px ${(p) => p.theme.colors.grayscale.g0},
-      0 0 0 4px ${(p) => p.theme.colors.main.m2Focus};
+      0 0 0 2px ${colors.grayscale.g0},
+      0 0 0 4px ${colors.main.m2Focus};
   }
 
   &:disabled {
-    border-color: ${(p) => p.theme.colors.grayscale.g35};
+    border-color: ${colors.grayscale.g35};
   }
 `
 
@@ -106,7 +107,7 @@ const IconWrapper = styled.div`
   height: ${diameter};
 
   font-size: 25px;
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  color: ${colors.grayscale.g0};
 
   pointer-events: none; // let click event go through icon to the checkbox
 `

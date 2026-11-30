@@ -29,6 +29,7 @@ import HelsinkiDateTime from 'lib-common/helsinki-date-time'
 import LocalDate from 'lib-common/local-date'
 import LocalTime from 'lib-common/local-time'
 import { useMutationResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import StatusIcon from 'lib-components/atoms/StatusIcon'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -299,9 +300,9 @@ const IconWrapper = styled.div`
   margin-bottom: 0;
 
   font-size: 40px;
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  color: ${colors.grayscale.g0};
   font-weight: ${fontWeights.normal};
-  background: ${(p) => p.theme.colors.main.m2};
+  background: ${colors.main.m2};
   border-radius: 100%;
 `
 const FieldLabel = styled(Label)`

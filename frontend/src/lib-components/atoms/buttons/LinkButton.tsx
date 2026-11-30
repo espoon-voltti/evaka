@@ -4,6 +4,7 @@
 
 import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { fontWeights } from 'lib-components/typography'
 
 import { tabletMin, zoomedMobileMax } from '../../breakpoints'
@@ -45,37 +46,37 @@ const baseStyles = css`
 
   &:focus-visible {
     box-shadow:
-      0 0 0 2px ${(p) => p.theme.colors.grayscale.g0},
-      0 0 0 4px ${(p) => p.theme.colors.main.m2Focus};
+      0 0 0 2px ${colors.grayscale.g0},
+      0 0 0 4px ${colors.main.m2Focus};
   }
 `
 
 const primaryStyles = css`
-  border-color: ${(p) => p.theme.colors.main.m2};
-  color: ${(p) => p.theme.colors.grayscale.g0};
-  background-color: ${(p) => p.theme.colors.main.m2};
+  border-color: ${colors.main.m2};
+  color: ${colors.grayscale.g0};
+  background-color: ${colors.main.m2};
 
   &:hover {
-    background-color: ${(p) => p.theme.colors.main.m2Hover};
+    background-color: ${colors.main.m2Hover};
   }
 
   &:active {
-    background-color: ${(p) => p.theme.colors.main.m2Active};
+    background-color: ${colors.main.m2Active};
   }
 `
 
 const secondaryStyles = css`
-  border-color: ${(p) => p.theme.colors.main.m2};
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  border-color: ${colors.main.m2};
+  background-color: ${colors.grayscale.g0};
 
   &:hover {
-    color: ${(p) => p.theme.colors.main.m2Hover};
-    border-color: ${(p) => p.theme.colors.main.m2Hover};
+    color: ${colors.main.m2Hover};
+    border-color: ${colors.main.m2Hover};
   }
 
   &:active {
-    color: ${(p) => p.theme.colors.main.m2Active};
-    border-color: ${(p) => p.theme.colors.main.m2Active};
+    color: ${colors.main.m2Active};
+    border-color: ${colors.main.m2Active};
   }
 `
 

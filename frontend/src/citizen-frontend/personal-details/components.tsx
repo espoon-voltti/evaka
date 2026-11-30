@@ -5,6 +5,7 @@
 import styled from 'styled-components'
 
 import type { MutationDescription } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
 import { tabletMin } from 'lib-components/breakpoints'
@@ -16,7 +17,7 @@ import { useTranslation } from '../localization'
 
 export const DataRow = styled.div<{ $highlighted?: boolean }>`
   display: flex;
-  border: ${(p) => (p.$highlighted ? `1px solid ${p.theme.colors.grayscale.g15}` : 'none')};
+  border: ${(p) => (p.$highlighted ? `1px solid ${colors.grayscale.g15}` : 'none')};
   border-radius: 4px;
   padding: ${(p) => (p.$highlighted ? defaultMargins.s : '0.5rem 0')};
 
@@ -41,7 +42,7 @@ export const DataRowValue = styled.span`
 
 export const SectionTitle = styled(H2)`
   @media (max-width: 600px) {
-    color: ${(p) => p.theme.colors.grayscale.g100};
+    color: ${colors.grayscale.g100};
   }
 `
 

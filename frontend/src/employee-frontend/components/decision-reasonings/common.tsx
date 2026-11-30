@@ -4,19 +4,20 @@
 
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { defaultMargins } from 'lib-components/white-space'
 
 export const ReasoningCard = styled.div<{
   $state?: 'active' | 'inactive' | 'warning'
 }>`
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g35};
+  border: 1px solid ${colors.grayscale.g35};
   border-left: 4px solid
     ${(p) =>
       p.$state === 'inactive'
-        ? p.theme.colors.grayscale.g15
+        ? colors.grayscale.g15
         : p.$state === 'warning'
-          ? p.theme.colors.status.warning
-          : p.theme.colors.main.m1};
+          ? colors.status.warning
+          : colors.main.m1};
   border-radius: 4px;
   padding: ${defaultMargins.m};
 `
@@ -38,7 +39,7 @@ export const CollapsibleHeader = styled.button`
   padding: 0;
   font-size: 1rem;
   font-weight: 600;
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
   display: flex;
   align-items: center;
   gap: ${defaultMargins.xs};

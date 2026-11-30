@@ -71,7 +71,7 @@ const TitleRowContainer = styled.div`
   position: sticky;
   top: 0;
   z-index: 3;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 `
 
 interface PaginationWrapperProps {
@@ -797,5 +797,5 @@ const AlignRight = styled.div`
 `
 
 const WhiteLabelLike = styled(LabelLike)`
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  color: ${colors.grayscale.g0};
 `

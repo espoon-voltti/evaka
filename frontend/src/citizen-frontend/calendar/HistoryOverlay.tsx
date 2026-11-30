@@ -4,6 +4,8 @@
 
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 export const HistoryOverlay = styled.div`
   position: absolute;
   top: 0;
@@ -11,5 +13,5 @@ export const HistoryOverlay = styled.div`
   width: 100%;
   height: 100%;
   opacity: 0.6;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 `

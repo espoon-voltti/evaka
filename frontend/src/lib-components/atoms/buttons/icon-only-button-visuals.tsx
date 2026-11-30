@@ -8,6 +8,7 @@ import React from 'react'
 import styled from 'styled-components'
 
 import type { Theme } from 'lib-common/theme'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 import type { BaseProps } from '../../utils'
 import type { IconSize } from '../icon-size'
@@ -159,6 +160,6 @@ const StyledButton = styled.button<{
   &:disabled {
     cursor: not-allowed;
 
-    color: ${(p) => p.theme.colors.grayscale.g35};
+    color: ${colors.grayscale.g35};
   }
 `

@@ -15,6 +15,7 @@ import type { DaycareId, GroupId } from 'lib-common/generated/api-types/shared'
 import { tryFromUuid } from 'lib-common/id-type'
 import LocalDate from 'lib-common/local-date'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useIdRouteParam } from 'lib-common/useRouteParams'
 import { useSyncQueryParams } from 'lib-common/utils/useSyncQueryParams'
 import { SelectionChip } from 'lib-components/atoms/Chip'
@@ -55,7 +56,7 @@ export const stickyTopBarHeight = 75
 const StickyTopBar = styled.div`
   position: sticky;
   top: 0;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   z-index: 20;
   height: ${stickyTopBarHeight}px;
   display: flex;

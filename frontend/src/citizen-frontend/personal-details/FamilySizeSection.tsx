@@ -9,6 +9,7 @@ import styled from 'styled-components'
 import { useBoolean } from 'lib-common/form/hooks'
 import type { FamilyMembers } from 'lib-common/generated/api-types/family'
 import type { PersonId } from 'lib-common/generated/api-types/shared'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { tabletMin } from 'lib-components/breakpoints'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
 import { PersonName } from 'lib-components/molecules/PersonNames'
@@ -37,7 +38,7 @@ const MobileMemberList = styled.div`
 
   @media (max-width: ${tabletMin}) {
     display: block;
-    border: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+    border: 1px solid ${colors.grayscale.g15};
     border-radius: 4px;
     padding: ${defaultMargins.s};
   }
@@ -61,7 +62,7 @@ const MemberListToggle = styled.button`
 `
 
 const ToggleChevron = styled(FontAwesomeIcon)`
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
 `
 
 const MemberGroupLabel = styled.div`
@@ -69,7 +70,7 @@ const MemberGroupLabel = styled.div`
 `
 
 const MemberName = styled.div`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-size: 14px;
   font-weight: 600;
 `

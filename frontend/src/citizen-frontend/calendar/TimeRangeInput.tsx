@@ -8,6 +8,7 @@ import styled from 'styled-components'
 import type { LocalTimeRangeField } from 'lib-common/form/fields'
 import type { BoundForm } from 'lib-common/form/hooks'
 import { useFormField } from 'lib-common/form/hooks'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { InfoStatus } from 'lib-components/atoms/StatusIcon'
 import UnderRowStatusIcon from 'lib-components/atoms/StatusIcon'
 import { TimeInputF } from 'lib-components/atoms/form/TimeInput'
@@ -97,8 +98,8 @@ const ErrorRow = styled.div<{ $status: InfoStatus | undefined }>`
 
   color: ${(p) =>
     p.$status === 'success'
-      ? p.theme.colors.accents.a1greenDark
+      ? colors.accents.a1greenDark
       : p.$status === 'warning'
-        ? p.theme.colors.accents.a2orangeDark
-        : p.theme.colors.grayscale.g70};
+        ? colors.accents.a2orangeDark
+        : colors.grayscale.g70};
 `

@@ -15,7 +15,7 @@ import { H3 } from 'lib-components/typography'
 import { useTranslation } from '../../../../state/i18n'
 
 const SurveyItemContainer = styled(FixedSpaceRow)`
-  border-bottom: 1px dashed ${(p) => p.theme.colors.grayscale.g35};
+  border-bottom: 1px dashed ${colors.grayscale.g35};
   padding: 10px;
   margin: 0px;
 `

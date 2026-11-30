@@ -15,6 +15,7 @@ import type {
 } from 'lib-common/generated/api-types/shared'
 import type LocalDate from 'lib-common/local-date'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useScrollIntoView } from 'lib-common/utils/scrolling'
 import IconChip from 'lib-components/atoms/IconChip'
 import { ResponsiveLinkButton } from 'lib-components/atoms/buttons/LinkButton'
@@ -196,6 +197,6 @@ const PaddedRow = styled.div`
   word-break: break-word;
 `
 const MetadataAccordion = styled(CollapsibleContentArea)`
-  background-color: ${(p) => p.theme.colors.grayscale.g4};
+  background-color: ${colors.grayscale.g4};
   padding: ${defaultMargins.s};
 `

@@ -10,6 +10,7 @@ import type {
   PublicUnit
 } from 'lib-common/generated/api-types/daycare'
 import type { Theme } from 'lib-common/theme'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import ExternalLink from 'lib-components/atoms/ExternalLink'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -166,7 +167,7 @@ const noOp = () => undefined
 const Wrapper = styled.div`
   display: flex;
   flex-direction: row;
-  border: 1px solid ${(p) => p.theme.colors.main.m2};
+  border: 1px solid ${colors.main.m2};
   box-sizing: border-box;
   box-shadow: 0 4px 4px rgba(0, 0, 0, 0.15);
   border-radius: 2px;

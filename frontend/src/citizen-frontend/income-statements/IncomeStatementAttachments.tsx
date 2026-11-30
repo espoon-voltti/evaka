@@ -266,7 +266,7 @@ const UploadedFiles = React.memo(function UploadedFiles({
 })
 
 const FileIcon = styled(FontAwesomeIcon)`
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
   margin-right: ${defaultMargins.s};
 `
 

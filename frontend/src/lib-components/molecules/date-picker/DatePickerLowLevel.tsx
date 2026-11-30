@@ -16,6 +16,7 @@ import styled from 'styled-components'
 
 import { useBoolean } from 'lib-common/form/hooks'
 import LocalDate from 'lib-common/local-date'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { useTranslations } from 'lib-components/i18n'
 import { faCalendarAlt } from 'lib-icons'
@@ -52,7 +53,7 @@ const DayPickerDiv = styled.div`
   height: ${pickerHeight}px;
   padding: ${defaultMargins.s};
   border-radius: 2px;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   box-shadow: 0 0 4px rgba(0, 0, 0, 0.25);
   display: flex;
   justify-content: center;
@@ -90,27 +91,27 @@ const DayPickerDiv = styled.div`
   }
 
   .rdp-today {
-    color: ${(p) => p.theme.colors.accents.a2orangeDark};
+    color: ${colors.accents.a2orangeDark};
     font-weight: ${fontWeights.bold};
   }
 
   .rdp-day_button:not([disabled]) {
     &:hover {
-      color: ${(p) => p.theme.colors.grayscale.g100};
-      background-color: ${(p) => p.theme.colors.accents.a8lightBlue};
+      color: ${colors.grayscale.g100};
+      background-color: ${colors.accents.a8lightBlue};
     }
 
     &:active,
     &:focus {
-      color: ${(p) => p.theme.colors.grayscale.g100};
-      background-color: ${(p) => p.theme.colors.grayscale.g0};
-      border: 2px solid ${(p) => p.theme.colors.main.m2Active};
+      color: ${colors.grayscale.g100};
+      background-color: ${colors.grayscale.g0};
+      border: 2px solid ${colors.main.m2Active};
     }
   }
 
   .rdp-selected:not([disabled]) .rdp-day_button {
-    color: ${(p) => p.theme.colors.grayscale.g0};
-    background-color: ${(p) => p.theme.colors.main.m2Active};
+    color: ${colors.grayscale.g0};
+    background-color: ${colors.main.m2Active};
   }
   @media (max-width: ${zoomedMobileMax}) {
     overflow-x: auto;

@@ -37,6 +37,7 @@ import type {
 import LocalDate from 'lib-common/local-date'
 import { formatPersonName } from 'lib-common/names'
 import { useMutationResult, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import AddButton from 'lib-components/atoms/buttons/AddButton'
@@ -89,14 +90,14 @@ export const EventDay = styled.div<{
   $isOtherMonth: boolean
 }>`
   height: 100%;
-  border: ${(p) => `1px solid ${p.theme.colors.grayscale.g15}`};
+  border: ${(p) => `1px solid ${colors.grayscale.g15}`};
   padding: ${defaultMargins.s} 0;
 
   ${(p) =>
     p.$isToday
       ? `
     z-index: 5;
-    border-top: 4px solid ${p.theme.colors.status.success};
+    border-top: 4px solid ${colors.status.success};
   `
       : ''}
   &:not(:first-child) {
@@ -119,7 +120,7 @@ export const EventDay = styled.div<{
     p.$isToday
       ? `
       h4 {
-        color: ${p.theme.colors.main.m1};
+        color: ${colors.main.m1};
         font-weight: ${fontWeights.medium};
       }
   `
@@ -129,7 +130,7 @@ export const EventDay = styled.div<{
     p.$isOtherMonth
       ? `
       h4 {
-        color: ${p.theme.colors.grayscale.g35};
+        color: ${colors.grayscale.g35};
         font-weight: ${fontWeights.medium};
       }
   `
@@ -141,15 +142,15 @@ const EventLinkContainer = styled.div`
   padding: ${defaultMargins.xxs} calc(${defaultMargins.s} - 6px);
 
   &.type-daycare {
-    border-color: ${(p) => p.theme.colors.accents.a4violet};
+    border-color: ${colors.accents.a4violet};
   }
 
   &.type-group {
-    border-color: ${(p) => p.theme.colors.accents.a6turquoise};
+    border-color: ${colors.accents.a6turquoise};
   }
 
   &.type-partial-group {
-    border-color: ${(p) => p.theme.colors.accents.a9pink};
+    border-color: ${colors.accents.a9pink};
   }
 `
 

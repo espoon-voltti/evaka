@@ -67,11 +67,11 @@ interface Props {
 export const DiscussionHeader = styled.div`
   position: sticky;
   z-index: 100;
-  border-bottom: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  border-bottom: 1px solid ${colors.grayscale.g15};
   text-transform: capitalize;
   padding: ${defaultMargins.m};
   top: 0;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 `
 export interface ConfirmModalState {
   visible: boolean

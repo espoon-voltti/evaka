@@ -31,6 +31,7 @@ import {
   useMutationResult,
   useQueryResult
 } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { isAutomatedTest } from 'lib-common/utils/helpers'
 import AddButton from 'lib-components/atoms/buttons/AddButton'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -653,10 +654,10 @@ const SingleNote = React.memo(function SingleNote({
 })
 
 const BorderedContentArea = styled(ContentArea)`
-  border-bottom: solid 1px ${(p) => p.theme.colors.grayscale.g35};
+  border-bottom: solid 1px ${colors.grayscale.g35};
 `
 const BorderedMessageArea = styled(ContentArea)`
-  border-top: solid 1px ${(p) => p.theme.colors.grayscale.g15};
+  border-top: solid 1px ${colors.grayscale.g15};
 `
 const StyledTextArea = styled(TextArea)`
   width: 100%;
@@ -664,10 +665,10 @@ const StyledTextArea = styled(TextArea)`
   resize: none;
   flex-grow: 1;
   min-height: 100px;
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g70};
+  border: 1px solid ${colors.grayscale.g70};
 `
 const AccordionToggle = styled.span`
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
   cursor: pointer;
 `
 const SmallLight = styled(Light)`

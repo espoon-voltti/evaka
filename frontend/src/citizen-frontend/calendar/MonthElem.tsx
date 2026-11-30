@@ -147,8 +147,8 @@ const titleStyles = css`
   display: flex;
   justify-content: flex-start;
   align-items: center;
-  background-color: ${(p) => p.theme.colors.main.m4};
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  background-color: ${colors.main.m4};
+  color: ${colors.grayscale.g100};
   font-family: 'Open Sans', 'Arial', sans-serif;
   font-weight: ${fontWeights.semibold};
 `
@@ -158,7 +158,7 @@ const MonthTitle = styled(H2)`
   ${titleStyles};
 `
 const MonthFetchPrevious = styled.div`
-  background-color: ${(p) => p.theme.colors.main.m4};
+  background-color: ${colors.main.m4};
   padding: ${defaultMargins.s};
   display: flex;
   justify-content: center;
@@ -182,9 +182,9 @@ const MonthSummaryContainer = styled.div`
   }
 
   padding: ${defaultMargins.s};
-  background-color: ${(p) => p.theme.colors.main.m4};
+  background-color: ${colors.main.m4};
   border-top: 6px solid ${colors.main.m3};
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
   font-family: 'Open Sans', 'Arial', sans-serif;
 `
 

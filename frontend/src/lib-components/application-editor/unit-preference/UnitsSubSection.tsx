@@ -10,6 +10,7 @@ import type {
   Language,
   PublicUnit
 } from 'lib-common/generated/api-types/daycare'
+import { colors } from 'lib-common/themes/evaka-theme'
 import ExternalLink from 'lib-components/atoms/ExternalLink'
 import { ScreenReaderOnly } from 'lib-components/atoms/ScreenReaderOnly'
 import MultiSelect from 'lib-components/atoms/form/MultiSelect'
@@ -323,6 +324,6 @@ const FixedWidthDiv = styled.div`
 `
 
 const Info = styled(P)`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   margin: 0;
 `

@@ -6,6 +6,8 @@ import type { ReactNode } from 'react'
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 import Tooltip from './Tooltip'
 
 const CircleContainer = styled.div<{ $size: number }>`
@@ -22,7 +24,7 @@ const Circle = styled.div<{ $size: number }>`
   min-height: ${(p) => p.$size}px;
   max-width: ${(p) => p.$size}px;
   max-height: ${(p) => p.$size}px;
-  background-color: ${(p) => p.theme.colors.main.m1};
+  background-color: ${colors.main.m1};
   border-radius: 100%;
 `
 
@@ -33,7 +35,7 @@ const HalfCircle = styled.div<{ $size: number }>`
   min-height: ${(p) => p.$size}px;
   max-width: ${(p) => p.$size / 2}px;
   max-height: ${(p) => p.$size}px;
-  background-color: ${(p) => p.theme.colors.main.m1};
+  background-color: ${colors.main.m1};
   border-top-left-radius: ${(p) => p.$size / 2}px;
   border-bottom-left-radius: ${(p) => p.$size / 2}px;
 `

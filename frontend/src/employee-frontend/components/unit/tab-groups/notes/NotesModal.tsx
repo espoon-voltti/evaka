@@ -84,7 +84,7 @@ const Tab = styled.div<{ $active?: boolean }>`
 
   font-size: 15px;
   font-weight: ${fontWeights.bold};
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   text-transform: uppercase;
   cursor: pointer;
 `

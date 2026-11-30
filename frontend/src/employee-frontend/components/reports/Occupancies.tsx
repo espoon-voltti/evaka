@@ -19,6 +19,7 @@ import type {
 } from 'lib-common/generated/api-types/reports'
 import LocalDate from 'lib-common/local-date'
 import { constantQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { Arg0 } from 'lib-common/types'
 import { formatPercentage, formatDecimal } from 'lib-common/utils/number'
 import Title from 'lib-components/atoms/Title'
@@ -62,7 +63,7 @@ function isGroupRow(
 }
 
 const StyledTfoot = styled(Tfoot)`
-  background-color: ${(props) => props.theme.colors.grayscale.g4};
+  background-color: ${colors.grayscale.g4};
 `
 
 const StyledTd = styled(Td)<{ $borderEdge?: 'left' | 'right' }>`
@@ -71,18 +72,18 @@ const StyledTd = styled(Td)<{ $borderEdge?: 'left' | 'right' }>`
   ${(props) =>
     props.$borderEdge === 'left' &&
     css`
-      border-left: 1px solid ${(props) => props.theme.colors.grayscale.g15};
+      border-left: 1px solid ${colors.grayscale.g15};
     `}
   ${(props) =>
     props.$borderEdge === 'right' &&
     css`
-      border-right: 1px solid ${(props) => props.theme.colors.grayscale.g15};
+      border-right: 1px solid ${colors.grayscale.g15};
     `}
 `
 
 const AccordionIcon = styled(FontAwesomeIcon)`
   cursor: pointer;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   padding-right: 1em;
 `
 
@@ -833,5 +834,5 @@ const Legend = styled.div`
   display: flex;
   flex-direction: row;
   justify-content: flex-end;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 `

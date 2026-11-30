@@ -5,6 +5,7 @@
 import React from 'react'
 import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { Uri } from 'lib-common/uri'
 
 import NavLink from '../atoms/NavLink'
@@ -126,7 +127,7 @@ const TabsContainer = styled.nav<{ $mobile?: boolean }>`
     p.$mobile
       ? css`
           background-color: #f5f5f5; // employee-mobile body bg color
-          border-bottom: 1px solid ${p.theme.colors.grayscale.g15};
+          border-bottom: 1px solid ${colors.grayscale.g15};
         `
       : ''}
 `
@@ -142,8 +143,7 @@ const tabStyles = css<{
   padding: 12px;
   flex-basis: content;
   flex-grow: 1;
-  background-color: ${(p) =>
-    p.$mobile ? 'transparent' : p.theme.colors.grayscale.g0};
+  background-color: ${(p) => (p.$mobile ? 'transparent' : colors.grayscale.g0)};
   text-align: center;
   max-width: ${(p) => p.$maxWidth ?? 'unset'};
 
@@ -163,7 +163,7 @@ const tabStyles = css<{
           border: 2px solid transparent;
 
           &:focus-visible {
-            border-color: ${p.theme.colors.main.m1};
+            border-color: ${colors.main.m1};
           }
         `}
 
@@ -171,15 +171,14 @@ const tabStyles = css<{
     ${(p) =>
       p.$mobile
         ? css`
-            border-bottom-color: ${p.theme.colors.main.m2};
+            border-bottom-color: ${colors.main.m2};
           `
         : css`
-            background-color: ${p.theme.colors.main.m3}33;
+            background-color: ${colors.main.m3}33;
           `}
 
     ${NavLinkText} {
-      color: ${(p) =>
-        p.$mobile ? p.theme.colors.main.m2 : p.theme.colors.main.m1};
+      color: ${(p) => (p.$mobile ? colors.main.m2 : colors.main.m1)};
       font-weight: ${fontWeights.bold};
     }
   }
@@ -187,7 +186,7 @@ const tabStyles = css<{
   @media (hover: hover) {
     :hover {
       ${NavLinkText} {
-        color: ${(p) => p.theme.colors.main.m1};
+        color: ${colors.main.m1};
       }
     }
   }
@@ -216,8 +215,8 @@ const TabCounter = styled.div`
   align-items: center;
 
   border-radius: 50%;
-  background-color: ${(p) => p.theme.colors.status.warning};
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.status.warning};
+  color: ${colors.grayscale.g0};
   margin-left: ${defaultMargins.xs};
   font-weight: ${fontWeights.bold};
   font-size: 1em;

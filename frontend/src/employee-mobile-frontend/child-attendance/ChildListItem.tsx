@@ -129,11 +129,11 @@ const CheckCircleOff = styled.div`
   height: 40px;
   width: 40px;
   border-radius: 100%;
-  border: 1px solid ${(p) => p.theme.colors.main.m1};
+  border: 1px solid ${colors.main.m1};
 `
 
 const CheckCircleOn = styled(CheckCircleOff)`
-  background-color: ${(p) => p.theme.colors.main.m1};
+  background-color: ${colors.main.m1};
   display: flex;
   align-items: center;
   justify-content: center;

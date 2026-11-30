@@ -8,6 +8,7 @@ import styled from 'styled-components'
 
 import type { DaycareId } from 'lib-common/generated/api-types/shared'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import InfoModal from 'lib-components/molecules/modals/InfoModal'
@@ -41,13 +42,11 @@ const StickyableTopBar = styled.section<{
   flex-shrink: 0;
 
   background: ${(p) =>
-    p.$invertedColors ? p.theme.colors.grayscale.g4 : p.theme.colors.main.m2};
-  color: ${(p) =>
-    p.$invertedColors ? p.theme.colors.main.m1 : p.theme.colors.grayscale.g0};
+    p.$invertedColors ? colors.grayscale.g4 : colors.main.m2};
+  color: ${(p) => (p.$invertedColors ? colors.main.m1 : colors.grayscale.g0)};
 
   button {
-    color: ${(p) =>
-      p.$invertedColors ? p.theme.colors.main.m1 : p.theme.colors.grayscale.g0};
+    color: ${(p) => (p.$invertedColors ? colors.main.m1 : colors.grayscale.g0)};
   }
 `
 
@@ -160,7 +159,7 @@ export default React.memo(function TopBar({
 const NotificationIconWrapper = styled.div`
   width: 36px;
   height: 36px;
-  background-color: ${(p) => p.theme.colors.status.warning};
+  background-color: ${colors.status.warning};
   border-radius: 100%;
   display: flex;
   justify-content: center;

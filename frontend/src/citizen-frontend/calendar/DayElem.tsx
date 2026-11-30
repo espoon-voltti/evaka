@@ -174,7 +174,7 @@ const Day = styled.button<{
     ${(p) => (p.$today ? colors.status.success : 'transparent')};
   cursor: pointer;
   text-align: left;
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
 
   ${(p) =>
     p.$highlight === 'nonEditableAbsence'
@@ -184,7 +184,7 @@ const Day = styled.button<{
         : undefined};
 
   &:focus-visible {
-    outline: 2px solid ${(p) => p.theme.colors.main.m2Focus};
+    outline: 2px solid ${colors.main.m2Focus};
     z-index: 1;
   }
 `

@@ -6,6 +6,7 @@ import React from 'react'
 import styled from 'styled-components'
 
 import type { StaffAttendanceType } from 'lib-common/generated/api-types/attendance'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { ChipWrapper, SelectionChip } from 'lib-components/atoms/Chip'
 import { InfoBox } from 'lib-components/molecules/MessageBoxes'
 import { Gap } from 'lib-components/white-space'
@@ -56,7 +57,7 @@ export default React.memo(function StaffAttendanceTypeSelection({
 
 const Container = styled.div`
   font-size: 1rem;
-  color: ${({ theme }) => theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
   font-weight: 400;
 `
 

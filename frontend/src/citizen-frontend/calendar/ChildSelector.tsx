@@ -10,6 +10,7 @@ import { useBoolean } from 'lib-common/form/hooks'
 import type { ReservationChild } from 'lib-common/generated/api-types/reservations'
 import type LocalDate from 'lib-common/local-date'
 import { formatPersonName } from 'lib-common/names'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { SelectionChip } from 'lib-components/atoms/Chip'
 import { StatusIcon } from 'lib-components/atoms/StatusIcon'
 import {
@@ -139,7 +140,7 @@ export const ErrorMessageBox = React.memo(function ErrorMessageBox({
   )
 })
 export const ErrorBox = styled.div`
-  color: ${(p) => p.theme.colors.status.warning};
+  color: ${colors.status.warning};
   margin-top: ${defaultMargins.s};
   margin-bottom: ${defaultMargins.zero};
 `

@@ -14,6 +14,7 @@ import React, {
 } from 'react'
 import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faChevronDown, faChevronUp, faTimes } from 'lib-icons'
 
 import { useTranslations } from '../../i18n'
@@ -49,7 +50,7 @@ export interface MenuItemProps<T> {
 const InputWrapper = styled.div`
   display: flex;
   align-items: center;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   ${borderStyles};
 
   &.active {
@@ -57,11 +58,11 @@ const InputWrapper = styled.div`
   }
 
   &.success {
-    border-color: ${(p) => p.theme.colors.status.success};
+    border-color: ${colors.status.success};
   }
 
   &.warning {
-    border-color: ${(p) => p.theme.colors.status.warning};
+    border-color: ${colors.status.warning};
   }
 `
 
@@ -93,9 +94,9 @@ const Menu = styled.div<{ $openAbove?: boolean }>`
     display: none;
   }
 
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g70};
+  border: 1px solid ${colors.grayscale.g70};
   border-radius: ${borderRadius};
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   max-height: 300px;
   overflow-y: auto;
 `
@@ -109,7 +110,7 @@ const MenuItem = styled.div`
   padding: 8px 10px;
 
   &.highlighted {
-    background-color: ${(p) => p.theme.colors.main.m4};
+    background-color: ${colors.main.m4};
   }
 
   &.clickable {
@@ -127,29 +128,29 @@ const Input = styled.input`
   outline: 0;
 
   &:read-only {
-    color: ${(p) => p.theme.colors.grayscale.g70};
+    color: ${colors.grayscale.g70};
   }
 `
 
 const Separator = styled.div`
   width: 1px;
   margin: 5px 0 5px;
-  border-left: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  border-left: 1px solid ${colors.grayscale.g15};
 `
 
 const Button = styled.button`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 
   &:hover {
-    color: ${(p) => p.theme.colors.main.m2Hover};
+    color: ${colors.main.m2Hover};
   }
 
   &:active {
-    color: ${(p) => p.theme.colors.main.m2Active};
+    color: ${colors.main.m2Active};
   }
 
   &:disabled {
-    color: ${(p) => p.theme.colors.grayscale.g70};
+    color: ${colors.grayscale.g70};
     cursor: not-allowed;
   }
 

@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
 import styled, { useTheme } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faInfo, faExclamation } from 'lib-icons'
 
 import { zoomedMobileMax } from '../breakpoints'
@@ -24,9 +25,7 @@ interface MessageBoxContainerProps {
 const MessageBoxContainer = styled.div<MessageBoxContainerProps>`
   width: ${(props) => props.$width};
   ${(props) =>
-    props.$darkBackground
-      ? `background-color: ${props.theme.colors.main.m4};`
-      : ''}
+    props.$darkBackground ? `background-color: ${colors.main.m4};` : ''}
   margin: ${(props) => (props.$thin || props.$noMargin ? '0' : '24px 0')};
   padding: ${(props) =>
     props.$thin

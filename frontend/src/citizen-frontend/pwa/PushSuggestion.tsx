@@ -6,6 +6,7 @@ import React, { useState } from 'react'
 import styled from 'styled-components'
 
 import { Success } from 'lib-common/api'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { AsyncButton } from 'lib-components/atoms/buttons/AsyncButton'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
@@ -110,7 +111,7 @@ const Card = styled.div`
   flex-direction: column;
   gap: ${defaultMargins.s};
   padding: ${defaultMargins.s} ${defaultMargins.s} ${defaultMargins.m};
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   border-radius: 4px;
 `
 

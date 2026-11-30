@@ -109,19 +109,19 @@ const NavbarLink = styled(NavLink)`
 
   &.active {
     ${NavLinkWrapper} {
-      border-bottom: 4px solid ${(p) => p.theme.colors.main.m2};
+      border-bottom: 4px solid ${colors.main.m2};
     }
     ${NavLinkText} {
-      color: ${(p) => p.theme.colors.main.m2};
+      color: ${colors.main.m2};
       font-weight: ${fontWeights.bold};
     }
   }
   &:focus {
-    border-color: ${(p) => p.theme.colors.main.m3};
+    border-color: ${colors.main.m3};
   }
   :hover {
     ${NavLinkText} {
-      color: ${(p) => p.theme.colors.main.m2Hover};
+      color: ${colors.main.m2Hover};
     }
   }
 `

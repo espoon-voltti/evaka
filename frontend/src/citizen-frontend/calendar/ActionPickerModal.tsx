@@ -8,6 +8,7 @@ import styled from 'styled-components'
 
 import type LocalDate from 'lib-common/local-date'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import {
   defaultButtonTextStyle,
   useThrottledEventHandler
@@ -163,7 +164,7 @@ function Action({
 
 const StyledAction = styled.button.attrs({ type: 'button' })`
   ${defaultButtonTextStyle};
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  color: ${colors.grayscale.g0};
   border: none;
   background: none;
   padding: 0;
@@ -172,16 +173,16 @@ const StyledAction = styled.button.attrs({ type: 'button' })`
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid ${(p) => p.theme.colors.main.m2Focus};
+    outline: 2px solid ${colors.main.m2Focus};
     outline-offset: 2px;
   }
 
   &:hover {
-    color: ${(p) => p.theme.colors.main.m2Hover};
+    color: ${colors.main.m2Hover};
   }
 
   &:active {
-    color: ${(p) => p.theme.colors.main.m2Active};
+    color: ${colors.main.m2Active};
   }
 
   svg {
@@ -201,8 +202,8 @@ const IconBackground = styled.span`
   align-items: center;
   width: 34px;
   height: 34px;
-  color: ${(p) => p.theme.colors.main.m2};
-  background: ${(p) => p.theme.colors.grayscale.g0};
+  color: ${colors.main.m2};
+  background: ${colors.grayscale.g0};
   margin-left: ${defaultMargins.s};
   border-radius: 50%;
   @media (max-width: ${zoomedMobileMax}) {

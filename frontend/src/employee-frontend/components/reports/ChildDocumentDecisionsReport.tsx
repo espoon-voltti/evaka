@@ -17,6 +17,7 @@ import type HelsinkiDateTime from 'lib-common/helsinki-date-time'
 import { evakaUserId } from 'lib-common/id-type'
 import { formatPersonName } from 'lib-common/names'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import ExternalLink from 'lib-components/atoms/ExternalLink'
 import Title from 'lib-components/atoms/Title'
 import ReturnButton from 'lib-components/atoms/buttons/ReturnButton'
@@ -42,7 +43,7 @@ import { FilterLabel, FilterRow } from './common'
 import { childDocumentDecisionsReportQuery } from './queries'
 
 const Highlight = styled.div`
-  background-color: ${(p) => p.theme.colors.status.success};
+  background-color: ${colors.status.success};
   width: 6px;
   position: absolute;
   left: 0.5px;

@@ -494,19 +494,18 @@ const StaffAttendancesPlanned = React.memo(function StaffAttendancesPlanned({
 })
 
 const DayRow = styled(FixedSpaceRow)<{ $open: boolean }>`
-  border-left: 4px solid
-    ${(p) => (p.$open ? p.theme.colors.main.m2 : 'transparent')};
+  border-left: 4px solid ${(p) => (p.$open ? colors.main.m2 : 'transparent')};
   padding: 16px;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 `
 
 const ExpandedStaff = styled(FixedSpaceColumn)`
   padding: 16px 8px;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 `
 
 const AbsentStaff = styled.div`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 `
 
 const StaffName = styled.div`
@@ -538,7 +537,7 @@ const NoPlansSeparator = styled(HorizontalLine)`
 
 const AddExternalMemberContainer = styled.div`
   width: 100%;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   box-shadow: 0 0 4px 0 #0f0f0f15;
   position: fixed;
   bottom: ${bottomNavBarHeight}px;
@@ -603,8 +602,8 @@ const SectionHeading = styled.button`
   cursor: pointer;
   text-align: left;
   font-size: 16px;
-  color: ${(p) => p.theme.colors.main.m2};
-  border-bottom: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  color: ${colors.main.m2};
+  border-bottom: 1px solid ${colors.grayscale.g15};
 `
 
 const SectionTitle = styled.span`

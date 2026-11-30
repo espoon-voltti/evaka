@@ -8,6 +8,7 @@ import classNames from 'classnames'
 import React, { useCallback, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faAngleDown, faAngleUp } from 'lib-icons'
 
 import { desktopMin } from '../breakpoints'
@@ -25,7 +26,7 @@ const Wrapper = styled.div`
 `
 
 const IconWrapper = styled.div`
-  color: ${(p) => p.theme.colors.grayscale.g35};
+  color: ${colors.grayscale.g35};
   font-size: 28px;
   width: 35px;
   margin-right: ${defaultMargins.s};

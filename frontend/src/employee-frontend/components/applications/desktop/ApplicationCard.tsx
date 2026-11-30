@@ -15,6 +15,7 @@ import type { UnitStub } from 'lib-common/generated/api-types/daycare'
 import type { ApplicationId } from 'lib-common/generated/api-types/shared'
 import type LocalDate from 'lib-common/local-date'
 import { cancelMutation, useMutation } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import PlacementCircle from 'lib-components/atoms/PlacementCircle'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import Tooltip from 'lib-components/atoms/Tooltip'
@@ -668,12 +669,11 @@ const DateEditor = React.memo(function DateEditor({
 const Card = styled.div<{ $placed: boolean }>`
   width: 100%;
   min-width: 630px;
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  border: 1px solid ${colors.grayscale.g15};
   border-left: 4px solid
-    ${(p) =>
-      p.$placed ? p.theme.colors.grayscale.g15 : p.theme.colors.main.m3};
+    ${(p) => (p.$placed ? colors.grayscale.g15 : colors.main.m3)};
   border-radius: 4px;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 `
 
 const HeaderContainer = styled.div`
@@ -760,7 +760,7 @@ const BasisWrapper = styled.div`
 `
 
 const DatesAndBasisArea = styled(FixedSpaceColumn)`
-  background-color: ${(p) => p.theme.colors.grayscale.g4};
+  background-color: ${colors.grayscale.g4};
   padding: ${defaultMargins.s};
   flex-shrink: 1;
   min-width: 0;
@@ -809,13 +809,13 @@ const UnitRowContainer = styled(FixedSpaceRow)<{
     p.$placedHere
       ? css`
           background-color: #dfe9f6;
-          border-left: 4px solid ${p.theme.colors.main.m3};
+          border-left: 4px solid ${colors.main.m3};
           font-weight: 600;
         `
       : p.$last
         ? ''
         : css`
-            border-bottom: 1px solid ${p.theme.colors.grayscale.g15};
+            border-bottom: 1px solid ${colors.grayscale.g15};
           `}
 `
 
@@ -831,7 +831,7 @@ const UnitRowLink = styled.span<{
     p.onClick
       ? css`
           cursor: pointer;
-          color: ${p.theme.colors.main.m1};
+          color: ${colors.main.m1};
         `
       : ''}
 `
@@ -855,7 +855,7 @@ const PlacementDateSpan = styled.span`
 `
 
 const ChildNameHeading = styled(H3)<{ $limitedWidth: boolean }>`
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
   flex: ${(p) => (p.$limitedWidth ? 1 : 'none')};
   min-width: 0;
   max-width: ${(p) => (p.$limitedWidth ? '236px' : 'none')};

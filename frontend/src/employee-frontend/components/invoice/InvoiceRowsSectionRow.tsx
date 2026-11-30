@@ -12,6 +12,7 @@ import type {
 } from 'lib-common/generated/api-types/invoicing'
 import type LocalDate from 'lib-common/local-date'
 import { formatCents } from 'lib-common/money'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import { Td, Tr } from 'lib-components/layout/Table'
@@ -114,6 +115,6 @@ const IconButtonWrapper = styled.div<{ $margin: boolean }>`
 
 const UnitCostCenter = styled.span`
   font-style: italic;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   padding-left: 8px;
 `

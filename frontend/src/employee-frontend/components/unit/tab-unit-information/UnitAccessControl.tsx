@@ -23,6 +23,7 @@ import type {
 } from 'lib-common/generated/api-types/shared'
 import type { MutationDescription } from 'lib-common/query'
 import { constantQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import { ExpandableList } from 'lib-components/atoms/ExpandableList'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
@@ -855,7 +856,7 @@ export default React.memo(function UnitAccessControl({
 
 const ExtraSpan = styled.span`
   font-size: 14px;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-weight: 600;
 `
 

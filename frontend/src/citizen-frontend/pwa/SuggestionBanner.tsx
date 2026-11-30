@@ -5,6 +5,7 @@
 import React, { useContext, useState } from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { desktopMin } from 'lib-components/breakpoints'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
@@ -65,7 +66,7 @@ export const Banner = styled.div`
   position: sticky;
   top: ${headerHeightMobile}px;
   z-index: 10;
-  background-color: ${(p) => p.theme.colors.main.m4};
+  background-color: ${colors.main.m4};
   padding: ${defaultMargins.s};
   box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.15);
 
@@ -110,6 +111,6 @@ export const Title = styled.span`
 export const Panel = styled.div`
   margin-top: ${defaultMargins.s};
   padding: ${defaultMargins.s};
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   border-radius: 8px;
 `

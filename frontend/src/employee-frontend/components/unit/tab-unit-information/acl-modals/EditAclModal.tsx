@@ -12,6 +12,7 @@ import type {
   DaycareId
 } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
+import { colors } from 'lib-common/themes/evaka-theme'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
 import Checkbox from 'lib-components/atoms/form/Checkbox'
 import MultiSelect from 'lib-components/atoms/form/MultiSelect'
@@ -159,7 +160,7 @@ export default React.memo(function EditAclModal({
 
 const ExtraSpan = styled.span`
   font-size: 14px;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-weight: 600;
 `
 

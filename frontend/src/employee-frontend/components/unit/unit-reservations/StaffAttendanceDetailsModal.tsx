@@ -924,13 +924,13 @@ const TimeDiv = styled.div`
 `
 
 const DateInfoDiv = styled(TimeDiv)`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-weight: 600;
   font-size: 14px;
 `
 
 const ContinuationInfo = styled.div`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-style: italic;
 `
 

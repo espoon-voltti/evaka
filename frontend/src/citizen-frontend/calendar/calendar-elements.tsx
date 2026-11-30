@@ -18,6 +18,7 @@ import {
   reservationHasTimes,
   reservationsAndAttendancesDiffer
 } from 'lib-common/reservations'
+import { colors } from 'lib-common/themes/evaka-theme'
 import StatusIcon from 'lib-components/atoms/StatusIcon'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import {
@@ -133,7 +134,7 @@ const GroupedElementText = styled.div<{
     p.$type === 'missingReservation' &&
     p.$backgroundHighlight !== 'holidayPeriod' &&
     p.$backgroundHighlight !== 'past'
-      ? `color: ${p.theme.colors.accents.a2orangeDark};`
+      ? `color: ${colors.accents.a2orangeDark};`
       : undefined}
 `
 

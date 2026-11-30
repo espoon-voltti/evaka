@@ -8,6 +8,7 @@ import React, { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import {
   fasCaretDown,
   fasCaretLeft,
@@ -36,11 +37,11 @@ const TooltipPositioner = styled.div`
 
 const TooltipDiv = styled.div<{ $hyphens: Hyphens }>`
   position: static;
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  color: ${colors.grayscale.g0};
   font-size: 15px;
   line-height: 22px;
 
-  background-color: ${(p) => p.theme.colors.grayscale.g70};
+  background-color: ${colors.grayscale.g70};
   padding: ${defaultMargins.s};
   border-radius: 2px;
   box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
@@ -114,7 +115,7 @@ const Beak = styled.div<{ $position: Position }>`
   display: flex;
   justify-content: center;
   align-items: center;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 
   top: ${(p) => beakPositions(p.$position).top};
   bottom: ${(p) => beakPositions(p.$position).bottom};

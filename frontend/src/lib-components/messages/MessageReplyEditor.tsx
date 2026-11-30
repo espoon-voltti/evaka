@@ -10,6 +10,7 @@ import type { AccountType } from 'lib-common/generated/api-types/messaging'
 import type { MessageAccountId } from 'lib-common/generated/api-types/shared'
 import type { MutationDescription } from 'lib-common/query'
 import { type cancelMutation } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { faTrash } from 'lib-icons'
 
@@ -26,10 +27,10 @@ import { ToggleableRecipient } from './ToggleableRecipient'
 const MultiRowTextArea = styled(TextArea)`
   height: unset;
   margin-top: ${defaultMargins.xs};
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g35};
+  border: 1px solid ${colors.grayscale.g35};
 
   &:focus {
-    border: 1px solid ${(p) => p.theme.colors.grayscale.g35};
+    border: 1px solid ${colors.grayscale.g35};
   }
 `
 const EditorRow = styled.div`

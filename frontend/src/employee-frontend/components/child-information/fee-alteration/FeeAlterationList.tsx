@@ -12,6 +12,7 @@ import type {
   FeeAlteration,
   FeeAlterationWithPermittedActions
 } from 'lib-common/generated/api-types/invoicing'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
@@ -183,7 +184,7 @@ const Dates = styled.span`
   white-space: nowrap;
 `
 const FileIcon = styled(FontAwesomeIcon)`
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
   margin-right: ${defaultMargins.s};
 `
 

@@ -750,9 +750,7 @@ const DayCell = styled.div<{
   min-height: 150px;
   padding: ${defaultMargins.s} 0px ${defaultMargins.s} 0px;
   background-color: ${(p) =>
-    p.$holiday || p.$weekend
-      ? p.theme.colors.grayscale.g4
-      : p.theme.colors.grayscale.g0};
+    p.$holiday || p.$weekend ? colors.grayscale.g4 : colors.grayscale.g0};
   border: none;
   outline: 1px solid ${colors.grayscale.g15};
   user-select: none;
@@ -802,10 +800,10 @@ const ButtonContainer = styled.div`
   margin-left: 10px;
 `
 const OtherEventRow = styled(FixedSpaceColumn)`
-  color: ${(p) => p.theme.colors.main.m1};
+  color: ${colors.main.m1};
   border-left: 6px solid transparent;
   padding: ${defaultMargins.xxs} calc(${defaultMargins.s} - 6px);
-  border-color: ${(p) => p.theme.colors.accents.a9pink};
+  border-color: ${colors.accents.a9pink};
   margin-top: ${defaultMargins.xs};
 `
 const TooltipList = styled.ul`

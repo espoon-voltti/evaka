@@ -10,6 +10,7 @@ import styled from 'styled-components'
 
 import type { OneOf } from 'lib-common/form/form'
 import type { BoundForm } from 'lib-common/form/hooks'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faChevronDown } from 'lib-icons'
 
 import UnderRowStatusIcon from '../StatusIcon'
@@ -138,8 +139,8 @@ const Wrapper = styled.div`
 
 const StyledSelect = styled.select`
   appearance: none;
-  color: ${(p) => p.theme.colors.grayscale.g100};
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  color: ${colors.grayscale.g100};
+  background-color: ${colors.grayscale.g0};
   display: block;
   font-size: 1rem;
   width: 100%;

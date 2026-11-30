@@ -7,6 +7,7 @@ import React, { useEffect, useRef } from 'react'
 import styled, { useTheme } from 'styled-components'
 import { useLocation } from 'wouter'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useStableCallback } from 'lib-common/utils/useStableCallback'
 import { faCheck, faTimes } from 'lib-icons'
 
@@ -102,9 +103,9 @@ const ToastRoot = styled.div`
     width: 480px;
     max-width: 360px;
   }
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   border-radius: 16px;
-  outline: 1px solid ${(p) => p.theme.colors.main.m1};
+  outline: 1px solid ${colors.main.m1};
   z-index: ${modalZIndex - 5};
   cursor: pointer;
   pointer-events: auto;
@@ -122,5 +123,5 @@ const ToastContainer = styled.div`
 
 const CloseButton = styled(IconOnlyButton)`
   align-self: flex-start;
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
 `

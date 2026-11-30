@@ -8,6 +8,7 @@ import type { Props } from 'react-select'
 import ReactSelect from 'react-select'
 import styled, { useTheme } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { scrollIntoViewSoftKeyboard } from 'lib-common/utils/scrolling'
 import { tabletMin } from 'lib-components/breakpoints'
 
@@ -206,7 +207,7 @@ const OptionWrapper = styled.div`
 
   &:hover,
   &.focused {
-    background-color: ${(p) => p.theme.colors.main.m4};
+    background-color: ${colors.main.m4};
   }
 
   padding: ${defaultMargins.xxs} ${defaultMargins.s};
@@ -236,5 +237,5 @@ const SecondaryText = styled.span`
   font-size: 14px;
   line-height: 21px;
   font-weight: ${fontWeights.semibold};
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 `

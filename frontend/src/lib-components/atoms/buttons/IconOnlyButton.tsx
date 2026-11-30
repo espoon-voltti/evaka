@@ -6,6 +6,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React, { useEffect } from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 import { useThrottledEventHandler } from './button-commons'
 import type { BaseIconOnlyButtonVisualProps } from './icon-only-button-visuals'
 import { BaseIconOnlyButton } from './icon-only-button-visuals'
@@ -54,7 +56,7 @@ const Bubble = styled.div`
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background-color: ${(props) => props.theme.colors.status.warning};
+  background-color: ${colors.status.warning};
 `
 
 export const IconOnlyRefButton = React.memo(function IconOnlyRefButton({

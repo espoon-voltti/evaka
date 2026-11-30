@@ -673,7 +673,7 @@ const StickyTopBar = styled.div`
   z-index: 2;
   width: 100%;
   height: 80px;
-  background: ${(p) => p.theme.colors.grayscale.g0};
+  background: ${colors.grayscale.g0};
   box-shadow: 0 -4px 8px 2px #0000000a;
   margin-bottom: ${defaultMargins.L};
 `
@@ -744,7 +744,7 @@ const WeekNumber = styled(HeadingCell)`
 `
 
 const MonthTitle = styled(H1).attrs({ $noMargin: true })`
-  color: ${(p) => p.theme.colors.main.m1};
+  color: ${colors.main.m1};
   align-items: center;
   display: flex;
   /* Reserve enough width for the longest localized month name plus the
@@ -767,12 +767,12 @@ const DayCell = styled.button<{
   padding: ${defaultMargins.s};
   background-color: ${(p) =>
     p.$highlight === 'nonEditableAbsence' || p.$highlight === 'holiday'
-      ? p.theme.colors.grayscale.g15
+      ? colors.grayscale.g15
       : p.$highlight === 'holidayPeriod'
-        ? p.theme.colors.accents.a10powder
+        ? colors.accents.a10powder
         : p.$highlight === 'past'
-          ? p.theme.colors.grayscale.g4
-          : p.theme.colors.grayscale.g0};
+          ? colors.grayscale.g4
+          : colors.grayscale.g0};
   border: none;
   outline: 1px solid ${colors.grayscale.g15};
   cursor: pointer;
@@ -796,7 +796,7 @@ const DayCell = styled.button<{
       : ''};
 
   &:focus-visible {
-    outline: 2px solid ${(p) => p.theme.colors.main.m2};
+    outline: 2px solid ${colors.main.m2};
     z-index: 1;
   }
 `

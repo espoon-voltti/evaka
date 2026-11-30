@@ -9,6 +9,7 @@ import type { Result } from 'lib-common/api'
 import type { EmployeeId } from 'lib-common/generated/api-types/shared'
 import { formatPersonName } from 'lib-common/names'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import Select from 'lib-components/atoms/dropdowns/Select'
 import FormModal from 'lib-components/molecules/modals/FormModal'
@@ -118,10 +119,10 @@ export default React.memo(function FinanceDecisionHandlerSelectModal(
 })
 
 const CheckedRowsInfo = styled.div`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-style: italic;
 `
 
 const ErrorMessage = styled.div`
-  color: ${(p) => p.theme.colors.accents.a2orangeDark};
+  color: ${colors.accents.a2orangeDark};
 `

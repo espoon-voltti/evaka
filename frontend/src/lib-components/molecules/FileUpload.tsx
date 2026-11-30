@@ -11,6 +11,7 @@ import type { Failure, Result, Success } from 'lib-common/api'
 import type { Attachment } from 'lib-common/generated/api-types/attachment'
 import type { AttachmentId } from 'lib-common/generated/api-types/shared'
 import { randomId } from 'lib-common/id-type'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import { useUniqueId } from 'lib-common/utils/useUniqueId'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
@@ -125,8 +126,8 @@ const FileInputLabel = styled.label`
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: ${(p) => p.theme.colors.grayscale.g4};
-  border: 1px dashed ${(p) => p.theme.colors.grayscale.g35};
+  background: ${colors.grayscale.g4};
+  border: 1px dashed ${colors.grayscale.g35};
   border-radius: 8px;
   width: min(500px, 100%);
   padding: 24px;
@@ -187,14 +188,14 @@ const File = styled.div`
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 `
 
 const FileIcon = styled(FontAwesomeIcon)`
   margin-right: ${defaultMargins.xs};
   font-size: 20px;
   flex: 0;
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
 `
 
 const FileDetails = styled.div`
@@ -214,7 +215,7 @@ const FileHeader = styled.div`
 
 const ProgressBarContainer = styled.div`
   position: relative;
-  background: ${(p) => p.theme.colors.grayscale.g35};
+  background: ${colors.grayscale.g35};
   height: 3px;
   border-radius: 1px;
 `
@@ -228,7 +229,7 @@ const ProgressBar = styled.div<ProgressBarProps>`
   position: absolute;
   top: 0;
   left: 0;
-  background: ${(p) => p.theme.colors.main.m1};
+  background: ${colors.main.m1};
   height: 3px;
   border-radius: 1px;
   transition: width 0.5s ease-out;
@@ -237,7 +238,7 @@ const ProgressBar = styled.div<ProgressBarProps>`
 
 const ValidationResult = styled.span`
   margin-left: 12px;
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
 `
 
 const FileActionButton = styled(IconOnlyButton)`
@@ -246,14 +247,14 @@ const FileActionButton = styled(IconOnlyButton)`
   padding: 4px;
   margin-left: 12px;
   min-width: 32px;
-  color: ${(p) => p.theme.colors.grayscale.g35};
+  color: ${colors.grayscale.g35};
 
   &:hover {
-    color: ${(p) => p.theme.colors.main.m1};
+    color: ${colors.main.m1};
   }
 
   &:disabled {
-    color: ${(p) => p.theme.colors.grayscale.g15};
+    color: ${colors.grayscale.g15};
     cursor: not-allowed;
   }
 `
@@ -262,15 +263,15 @@ const ProgressBarDetails = styled.div`
   display: flex;
   flex-direction: row;
   justify-content: space-between;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 `
 
 const ProgressBarError = styled.div`
-  color: ${(p) => p.theme.colors.accents.a2orangeDark};
+  color: ${colors.accents.a2orangeDark};
   margin-top: 3px;
 
   svg {
-    color: ${(p) => p.theme.colors.status.warning};
+    color: ${colors.status.warning};
     margin-left: 8px;
   }
 `

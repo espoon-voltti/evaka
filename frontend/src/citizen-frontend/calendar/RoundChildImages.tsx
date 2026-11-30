@@ -139,7 +139,7 @@ const ChildImageFallback = styled.div<{
   $backgroundColor: string
 }>`
   ${roundMixin};
-  color: ${(p) => p.$textColor ?? p.theme.colors.grayscale.g100};
+  color: ${(p) => p.$textColor ?? colors.grayscale.g100};
   background-color: ${(p) => p.$backgroundColor};
   font-weight: ${fontWeights.semibold};
   display: flex;

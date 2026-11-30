@@ -5,12 +5,13 @@
 import React, { useCallback } from 'react'
 import { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { isAutomatedTest } from 'lib-common/utils/helpers'
 
 import { fontWeights } from '../../typography'
 
 export const defaultButtonTextStyle = css`
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
   font-family: 'Open Sans', sans-serif;
   font-size: 1em;
   line-height: normal;

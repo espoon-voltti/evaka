@@ -4,6 +4,7 @@
 
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { fontWeights } from 'lib-components/typography'
 
 export const CalendarEventCountContainer = styled.div`
@@ -15,8 +16,8 @@ export const CalendarEventCount = styled.div`
   padding: 2px;
   height: 20px;
   min-width: 20px;
-  background-color: ${(p) => p.theme.colors.status.warning};
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.status.warning};
+  color: ${colors.grayscale.g0};
   font-weight: ${fontWeights.bold};
   display: flex;
   justify-content: center;

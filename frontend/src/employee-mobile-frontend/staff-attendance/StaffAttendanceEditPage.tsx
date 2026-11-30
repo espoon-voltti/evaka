@@ -42,6 +42,7 @@ import LocalDate from 'lib-common/local-date'
 import LocalTime from 'lib-common/local-time'
 import { useQueryResult } from 'lib-common/query'
 import { presentInGroup } from 'lib-common/staff-attendance'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useIdRouteParam } from 'lib-common/useRouteParams'
 import UnderRowStatusIcon from 'lib-components/atoms/StatusIcon'
 import Title from 'lib-components/atoms/Title'
@@ -896,7 +897,7 @@ const OtherAttendanceUl = styled.ul`
 `
 
 const DateLabel = styled.div`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 `
 
 const IconContainer = styled.div`
@@ -912,12 +913,12 @@ const TimeDiv = styled.div`
 `
 
 const DateInfoDiv = styled(TimeDiv)`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-weight: 600;
   font-size: 14px;
 `
 
 const ContinuationInfo = styled.div`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-style: italic;
 `

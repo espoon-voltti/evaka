@@ -4,6 +4,8 @@
 
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 import { tabletMin } from '../breakpoints'
 
 export const EnvironmentLabel = styled.div`
@@ -11,8 +13,8 @@ export const EnvironmentLabel = styled.div`
   left: 0;
   top: 0;
   z-index: 100;
-  background-color: ${(p) => p.theme.colors.status.success};
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  background-color: ${colors.status.success};
+  color: ${colors.grayscale.g100};
   font-size: 24px;
   font-weight: 600;
   padding: 8px 16px;

@@ -77,7 +77,7 @@ const TopButtonRow = styled(FixedSpaceRow)`
 const StickyContainer = styled(Container)`
   position: sticky;
   bottom: 0;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   box-shadow: 0 -2px 4px 0 rgba(0, 0, 0, 0.15);
   padding: ${defaultMargins.s} 0;
 

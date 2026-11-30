@@ -42,6 +42,7 @@ import type {
 import LocalDate from 'lib-common/local-date'
 import { formatPersonName } from 'lib-common/names'
 import { reservationHasTimes } from 'lib-common/reservations'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type TimeInterval from 'lib-common/time-interval'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -995,11 +996,11 @@ const Reservations = React.memo(function Reservations({
 const DayHeader = styled.div<{ $highlight: boolean }>`
   position: sticky;
   z-index: 100;
-  border-bottom: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  border-bottom: 1px solid ${colors.grayscale.g15};
   text-transform: capitalize;
   padding: ${defaultMargins.m} 0;
   top: 0;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 
   @media (max-width: ${tabletMin}) {
     padding: 0;
@@ -1009,7 +1010,7 @@ const DayHeader = styled.div<{ $highlight: boolean }>`
   &::after {
     content: '';
     background-color: ${(p) =>
-      p.$highlight ? p.theme.colors.status.success : 'transparent'};
+      p.$highlight ? colors.status.success : 'transparent'};
     width: 4px;
     left: 0;
     top: 0;
@@ -1020,7 +1021,7 @@ const DayHeader = styled.div<{ $highlight: boolean }>`
 
 const ColoredH3 = styled(H3)`
   @media (max-width: ${tabletMin}) {
-    color: ${(p) => p.theme.colors.main.m1};
+    color: ${colors.main.m1};
   }
 `
 
@@ -1037,7 +1038,7 @@ const DayOfWeek = styled(H1)`
 `
 
 const ReservationStatus = styled.span`
-  color: ${(p) => p.theme.colors.accents.a2orangeDark};
+  color: ${colors.accents.a2orangeDark};
 `
 
 const ButtonFooter = styled.div`
@@ -1055,7 +1056,7 @@ const ButtonFooter = styled.div`
     left: 0;
     right: 0;
     box-shadow: 0px -2px 4px rgba(0, 0, 0, 0.15);
-    background-color: ${(p) => p.theme.colors.grayscale.g0};
+    background-color: ${colors.grayscale.g0};
 
     & > * {
       grid-row: 1;

@@ -7,6 +7,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 import { desktopMin } from '../breakpoints'
 
 import type { IconSize } from './icon-size'
@@ -23,7 +25,7 @@ const ImageContainer = styled.div<SizeProps>`
   align-items: center;
   border-radius: 50%;
 
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   color: ${(p) => p.color};
 
   font-size: ${(p) => fontSizeByIconSize(p.$size)}px;

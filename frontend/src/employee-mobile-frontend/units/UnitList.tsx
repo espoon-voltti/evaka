@@ -114,7 +114,7 @@ export default React.memo(function UnitList() {
 const UnitContainer = styled(Link)`
   display: flex;
   flex-direction: row;
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
   align-items: center;
 `
 

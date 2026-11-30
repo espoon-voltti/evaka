@@ -9,6 +9,7 @@ import styled from 'styled-components'
 
 import type { Attachment } from 'lib-common/generated/api-types/attachment'
 import type { AttachmentId } from 'lib-common/generated/api-types/shared'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 import { FixedSpaceRow } from '../layout/flex-helpers'
 import { useOpenFile } from '../utils/openFile'
@@ -18,7 +19,7 @@ import { fileIcon } from './FileUpload'
 const DownloadButton = styled.button`
   background: none;
   border: none;
-  color: ${(p) => p.theme.colors.main.m1};
+  color: ${colors.main.m1};
   cursor: pointer;
   font-size: 1rem;
   padding: 0;

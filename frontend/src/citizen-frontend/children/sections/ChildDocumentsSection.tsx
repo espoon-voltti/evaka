@@ -46,7 +46,7 @@ const DocumentsTableContainer = styled.table`
 `
 
 const DocumentTr = styled.tr<{ $unread?: boolean }>`
-  border-top: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  border-top: 1px solid ${colors.grayscale.g15};
 
   & td {
     vertical-align: top;
@@ -118,7 +118,7 @@ const ChildDocumentsTable = React.memo(function ChildDocumentsTable({
 })
 
 const MobileRowContainer = styled.div<{ $unread: boolean }>`
-  border-top: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  border-top: 1px solid ${colors.grayscale.g15};
   padding: ${defaultMargins.s};
 
   > * {

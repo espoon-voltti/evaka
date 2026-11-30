@@ -16,6 +16,7 @@ import type {
   ChildId
 } from 'lib-common/generated/api-types/shared'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
 import { InputFieldF } from 'lib-components/atoms/form/InputField'
@@ -211,7 +212,7 @@ export const AbsenceApplicationsSection = (props: Props) => {
 }
 
 const IncompleteApplicationContainer = styled.div`
-  border: 1px solid ${(p) => p.theme.colors.main.m1};
+  border: 1px solid ${colors.main.m1};
   padding: ${defaultMargins.L};
 `
 

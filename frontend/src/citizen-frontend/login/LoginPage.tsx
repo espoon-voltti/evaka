@@ -8,6 +8,7 @@ import styled from 'styled-components'
 import { Link, Redirect, useLocation, useSearchParams } from 'wouter'
 
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import Main from 'lib-components/atoms/Main'
 import { desktopMin } from 'lib-components/breakpoints'
 import { AlertBox, InfoBox } from 'lib-components/molecules/MessageBoxes'
@@ -156,7 +157,7 @@ export default React.memo(function LoginPage() {
 const Subtitle = styled(Title)`
   display: block;
   margin-top: ${defaultMargins.xxs};
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-size: 16px;
   line-height: 24px;
 

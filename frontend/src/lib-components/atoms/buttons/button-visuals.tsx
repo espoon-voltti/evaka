@@ -8,6 +8,7 @@ import { shade } from 'polished'
 import React from 'react'
 import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { defaultMargins } from 'lib-components/white-space'
 
 import { tabletMin, zoomedMobileMax } from '../../breakpoints'
@@ -95,7 +96,7 @@ export type BaseButtonVisualProps = CommonButtonProps & ButtonEmphasis
 const filledStyle = (base: string, hover: string, active: string) => css`
   background: ${base};
   border-color: ${base};
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  color: ${colors.grayscale.g0};
 
   &:hover {
     background: ${hover};
@@ -108,8 +109,8 @@ const filledStyle = (base: string, hover: string, active: string) => css`
   }
 
   &.disabled {
-    border-color: ${(p) => p.theme.colors.grayscale.g35};
-    background: ${(p) => p.theme.colors.grayscale.g35};
+    border-color: ${colors.grayscale.g35};
+    background: ${colors.grayscale.g35};
   }
 `
 
@@ -120,7 +121,7 @@ const StyledButton = styled.button<{
   outline: none;
   cursor: pointer;
   border-style: solid;
-  border-color: ${(p) => p.theme.colors.main.m2};
+  border-color: ${colors.main.m2};
   border-radius: ${buttonBorderRadius};
 
   &.disabled {
@@ -128,23 +129,23 @@ const StyledButton = styled.button<{
   }
 
   &:focus-visible {
-    outline: 2px solid ${(p) => p.theme.colors.main.m2Focus};
+    outline: 2px solid ${colors.main.m2Focus};
     outline-offset: 2px;
   }
 
   &:hover {
-    color: ${(p) => p.theme.colors.main.m2Hover};
-    border-color: ${(p) => p.theme.colors.main.m2Hover};
+    color: ${colors.main.m2Hover};
+    border-color: ${colors.main.m2Hover};
   }
 
   &:active {
-    color: ${(p) => p.theme.colors.main.m2Active};
-    border-color: ${(p) => p.theme.colors.main.m2Active};
+    color: ${colors.main.m2Active};
+    border-color: ${colors.main.m2Active};
   }
 
   &.disabled {
-    color: ${(p) => p.theme.colors.grayscale.g70};
-    border-color: ${(p) => p.theme.colors.grayscale.g70};
+    color: ${colors.grayscale.g70};
+    border-color: ${colors.grayscale.g70};
   }
 
   @media (min-width: ${tabletMin}) {
@@ -191,7 +192,7 @@ const StyledButton = styled.button<{
           padding: 0 24px;
           min-width: 100px;
           border-width: 1px;
-          background: ${(p) => p.theme.colors.grayscale.g0};
+          background: ${colors.grayscale.g0};
           display: flex;
           flex-wrap: nowrap;
           align-items: center;
@@ -202,18 +203,18 @@ const StyledButton = styled.button<{
           &.primary {
             ${(p) =>
               filledStyle(
-                p.theme.colors.main.m2,
-                p.theme.colors.main.m2Hover,
-                p.theme.colors.main.m2Active
+                colors.main.m2,
+                colors.main.m2Hover,
+                colors.main.m2Active
               )}
           }
 
           &.danger {
             ${(p) =>
               filledStyle(
-                p.theme.colors.status.danger,
-                shade(0.1, p.theme.colors.status.danger),
-                shade(0.2, p.theme.colors.status.danger)
+                colors.status.danger,
+                shade(0.1, colors.status.danger),
+                shade(0.2, colors.status.danger)
               )}
           }
 
@@ -222,7 +223,7 @@ const StyledButton = styled.button<{
           }
         `
       : css`
-          color: ${(p) => p.theme.colors.main.m2};
+          color: ${colors.main.m2};
           border-width: 0;
           background: none;
           padding: 0;
@@ -232,7 +233,7 @@ const StyledButton = styled.button<{
           justify-content: center;
 
           &:hover {
-            color: ${(p) => p.theme.colors.main.m1};
+            color: ${colors.main.m1};
           }
         `}
 `
