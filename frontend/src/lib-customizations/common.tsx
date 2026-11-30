@@ -59,16 +59,16 @@ export const absenceColors = {
   OTHER_ABSENCE: grayscale.g100,
   SICKLEAVE: accents.a9pink,
   PLANNED_ABSENCE: status.success,
-  PARENTLEAVE: accents.a5orangeLight,
+  PARENTLEAVE: '#f4d240',
   FORCE_MAJEURE: status.danger,
-  FREE_ABSENCE: accents.a7mint,
+  FREE_ABSENCE: '#8cc1b3',
   TEMPORARY_RELOCATION: status.warning,
   NO_ABSENCE: accents.a8lightBlue,
-  UNAUTHORIZED_ABSENCE: accents.a4violet
+  UNAUTHORIZED_ABSENCE: '#4676be'
 }
 
 export const additionalLegendItemColors = {
-  CONTRACT_DAYS: accents.a1greenDark
+  CONTRACT_DAYS: '#3c6100'
 }
 
 export const absenceIcons = {
@@ -116,7 +116,7 @@ export const careTypeColors = {
   daycare5yo: accents.a1greenDark,
   preparatory: accents.a6turquoise,
   preschool: main.m1,
-  'school-shift-care': grayscale.g70,
+  'school-shift-care': '#585857',
   temporary: accents.a4violet
 }
 

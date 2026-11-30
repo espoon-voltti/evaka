@@ -20,7 +20,7 @@ const theme: Theme = {
       m2Focus: blueColors.m3
     },
     grayscale: {
-      g100: '#091c3b',
+      g100: '#0f0f0f',
       g70: '#536076',
       g35: '#a9b0bb',
       g15: '#dadde2',
