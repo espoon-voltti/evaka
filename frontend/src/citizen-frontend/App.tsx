@@ -5,10 +5,9 @@
 import { ErrorBoundary } from '@sentry/react'
 import type { ReactNode } from 'react'
 import React, { useCallback, useContext } from 'react'
-import styled, { createGlobalStyle, ThemeProvider } from 'styled-components'
+import styled, { createGlobalStyle } from 'styled-components'
 import { Redirect } from 'wouter'
 
-import theme from 'lib-common/themes/evaka-theme'
 import { useRegisterScrollContainer } from 'lib-common/utils/scrolling'
 import {
   Notifications,
@@ -67,33 +66,31 @@ export function App({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider theme={theme}>
-        <GlobalStyle />
-        <ErrorBoundary
-          fallback={() => <ErrorPage basePath="/" labels={i18n.errorPage} />}
-        >
-          <AuthContextProvider>
-            <Localization>
-              <OverlayContextProvider>
-                <NotificationsContextProvider>
-                  <MessageDraftsProvider>
-                    <OpenFileProvider>
-                      <MobileHeaderBackButtonProvider>
-                        <Content>{children}</Content>
-                      </MobileHeaderBackButtonProvider>
-                    </OpenFileProvider>
-                    <GlobalDialog />
-                    <LoginErrorModal />
-                    <div id="modal-container" />
-                    <div id="datepicker-container" />
-                    <div id="tooltip-container" />
-                  </MessageDraftsProvider>
-                </NotificationsContextProvider>
-              </OverlayContextProvider>
-            </Localization>
-          </AuthContextProvider>
-        </ErrorBoundary>
-      </ThemeProvider>
+      <GlobalStyle />
+      <ErrorBoundary
+        fallback={() => <ErrorPage basePath="/" labels={i18n.errorPage} />}
+      >
+        <AuthContextProvider>
+          <Localization>
+            <OverlayContextProvider>
+              <NotificationsContextProvider>
+                <MessageDraftsProvider>
+                  <OpenFileProvider>
+                    <MobileHeaderBackButtonProvider>
+                      <Content>{children}</Content>
+                    </MobileHeaderBackButtonProvider>
+                  </OpenFileProvider>
+                  <GlobalDialog />
+                  <LoginErrorModal />
+                  <div id="modal-container" />
+                  <div id="datepicker-container" />
+                  <div id="tooltip-container" />
+                </MessageDraftsProvider>
+              </NotificationsContextProvider>
+            </OverlayContextProvider>
+          </Localization>
+        </AuthContextProvider>
+      </ErrorBoundary>
     </QueryClientProvider>
   )
 }

@@ -3,9 +3,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React from 'react'
-import { ThemeProvider } from 'styled-components'
-
-import evakaTheme from 'lib-common/themes/evaka-theme'
 
 import type { Translations } from '../i18n'
 import { ComponentLocalizationContextProvider } from '../i18n'
@@ -262,12 +259,8 @@ export function TestContextProvider({
   children: React.ReactNode
 }) {
   return (
-    <ThemeProvider theme={evakaTheme}>
-      <ComponentLocalizationContextProvider
-        useTranslations={() => translations}
-      >
-        {children}
-      </ComponentLocalizationContextProvider>
-    </ThemeProvider>
+    <ComponentLocalizationContextProvider useTranslations={() => translations}>
+      {children}
+    </ComponentLocalizationContextProvider>
   )
 }
