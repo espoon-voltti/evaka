@@ -642,6 +642,7 @@ private fun translate(entry: Enum<*>) =
             "REJECT" -> "Hylkääminen"
             "READ_SERVICE_WORKER_NOTE" -> "Palveluohjauksen muistiinpanon luku"
             "SET_SERVICE_WORKER_NOTE" -> "Palveluohjauksen muistiinpanon muokkaus"
+            "READ_NEKKU_ORDER_SETTINGS" -> "Nekku-tilausasetusten luku"
             "READ_GROUP_DETAILS" -> "Ryhmän tietojen luku"
             "READ_ATTENDANCES" -> "Läsnäolojen luku"
             "READ_APPLICATIONS_AND_PLACEMENT_PLANS" -> "Hakemuksien ja sijoitushahmotelmien luku"

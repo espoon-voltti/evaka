@@ -1972,6 +1972,7 @@ sealed interface Action {
         ),
         READ_SERVICE_WORKER_NOTE(HasGlobalRole(ADMIN, SERVICE_WORKER)),
         SET_SERVICE_WORKER_NOTE(HasGlobalRole(ADMIN, SERVICE_WORKER)),
+        READ_NEKKU_ORDER_SETTINGS,
         READ_GROUP_DETAILS(
             HasGlobalRole(ADMIN, SERVICE_WORKER, FINANCE_ADMIN, FINANCE_STAFF),
             HasUnitRole(
