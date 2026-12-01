@@ -2042,6 +2042,9 @@ export const sv: typeof fi = {
       visitingAddress: 'Besöksadress',
       mailingAddress: 'Postadress',
       phone: 'Telefonnummer',
+      dailyPreschoolTime: 'Förskoleundervisningstid',
+      dailyPreparatoryTime: 'Tid för förberedande undervisning',
+      nekkuOrderReductionPercentage: 'Nekku-reduceringsprocent',
       caretakers: {
         titleLabel: 'Personal',
         unitOfValue: 'personer'

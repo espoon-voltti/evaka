@@ -315,6 +315,7 @@ Maksumuutos;"Liitteen lähetys";UPLOAD_ATTACHMENT;x;;;x;;;;;;;
 Yksikkö;Luku;READ;x;x;x;x;x;x;;x;x;x;x
 Yksikkö;"Palveluohjauksen muistiinpanon luku";READ_SERVICE_WORKER_NOTE;x;;;;;x;;;;;
 Yksikkö;"Palveluohjauksen muistiinpanon muokkaus";SET_SERVICE_WORKER_NOTE;x;;;;;x;;;;;
+Yksikkö;"Nekku-tilausasetusten luku";"READ_NEKKU_ORDER_SETTINGS";;;;;;;;;;;
 Yksikkö;"Ryhmän tietojen luku";READ_GROUP_DETAILS;x;;x;x;x;x;;x;x;x;x
 Yksikkö;"Läsnäolojen luku";READ_ATTENDANCES;x;;x;x;x;x;;x;x;x;x
 Yksikkö;"Hakemuksien ja sijoitushahmotelmien luku";"READ_APPLICATIONS_AND_PLACEMENT_PLANS";x;;x;;;x;;x;;;
