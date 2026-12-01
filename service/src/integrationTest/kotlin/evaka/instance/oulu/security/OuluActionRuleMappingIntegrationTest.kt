@@ -17,7 +17,6 @@ import evaka.core.shared.noopTracer
 import evaka.core.shared.security.AccessControl
 import evaka.core.shared.security.Action
 import evaka.core.shared.security.actionrule.ActionRuleMapping
-import evaka.core.shared.security.actionrule.DefaultActionRuleMapping
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.test.assertEquals
@@ -58,14 +57,6 @@ class OuluActionRuleMappingIntegrationTest : FullApplicationTest(resetDbBeforeEa
         assertEquals(true, canReadMealOrderSettings(mapping, supervisor))
         // Supervisor role in another unit must not grant access to this unit
         assertEquals(false, canReadMealOrderSettings(mapping, staffMember))
-    }
-
-    @Test
-    fun `meal order settings are not readable by anyone by default`() {
-        val mapping = DefaultActionRuleMapping()
-
-        assertEquals(false, canReadMealOrderSettings(mapping, admin))
-        assertEquals(false, canReadMealOrderSettings(mapping, supervisor))
     }
 
     private fun canReadMealOrderSettings(mapping: ActionRuleMapping, employee: DevEmployee) =

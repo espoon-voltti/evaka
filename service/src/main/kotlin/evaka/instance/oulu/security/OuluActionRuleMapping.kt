@@ -89,10 +89,11 @@ class OuluActionRuleMapping : ActionRuleMapping {
 
             Action.Unit.READ_MEAL_ORDER_SETTINGS -> {
                 @Suppress("UNCHECKED_CAST")
-                sequenceOf(
-                    HasGlobalRole(UserRole.ADMIN) as ScopedActionRule<in T>,
-                    HasUnitRole(UserRole.UNIT_SUPERVISOR).inUnit() as ScopedActionRule<in T>,
-                )
+                action.defaultRules.asSequence() +
+                    sequenceOf(HasGlobalRole(UserRole.ADMIN) as ScopedActionRule<in T>) +
+                    sequenceOf(
+                        HasUnitRole(UserRole.UNIT_SUPERVISOR).inUnit() as ScopedActionRule<in T>,
+                    )
             }
 
             Action.Unit.READ_TRANSFER_APPLICATIONS -> {
