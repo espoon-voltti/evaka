@@ -230,6 +230,10 @@ class DailyServiceTimeSectionBaseForm extends Section {
     await new TextInput(this.findByDataQa('regular-end')).fill(end)
   }
 
+  async assertRegularStartInfo(text: string) {
+    await expect(this.findByDataQa('regular-start-info')).toHaveText(text)
+  }
+
   async fillIrregularTimeRange(day: string, start: string, end: string) {
     await new TextInput(this.findByDataQa(`${day}-start`)).fill(start)
     await new TextInput(this.findByDataQa(`${day}-end`)).fill(end)

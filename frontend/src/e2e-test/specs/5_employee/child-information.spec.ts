@@ -225,6 +225,15 @@ test.describe('Child Information - daily service times', () => {
     )
   })
 
+  test('daily service times must end after they start', async () => {
+    const form = await section.create()
+    await form.checkType('REGULAR')
+    await form.fillRegularTimeRange('08:00', '08:00')
+    await form.assertRegularStartInfo('Tarkista järjestys')
+    await form.fillRegularTimeRange('00:00', '00:00')
+    await form.assertRegularStartInfo('Tarkista järjestys')
+  })
+
   test('can create irregular daily service times', async () => {
     const form = await section.create()
     await form.validityPeriodStart.fill(in40Days)
