@@ -86,6 +86,22 @@ Common options: `enabled`, `refetchOnMount`, `refetchOnWindowFocus`, `staleTime`
 
 See [TanStack Query Options](https://tanstack.com/query/latest/docs/framework/react/reference/useQuery) for full list.
 
+### Conditional Queries
+
+A disabled query never produces a value. `useQueryResult(query, { enabled: false })` stays `Loading` for as long as the query is disabled, so `renderResult` shows a spinner.
+
+When the component must render without fetching, for example when a feature flag is off or an editor has no id yet for a new item, pass `constantQuery(value)` in place of the query. The result is `Success(value)` at once, and the query needs no dummy arguments:
+
+```typescript
+import { constantQuery, useQueryResult } from 'lib-common/query'
+
+const nekkuData = useQueryResult(
+  featureFlags.nekkuIntegration ? nekkuUnitNumbersQuery() : constantQuery([])
+)
+```
+
+Use `enabled` only when nothing renders the result while the query is disabled, such as content that is fetched when the user reveals it.
+
 ## Mutations
 
 ### Defining Mutations

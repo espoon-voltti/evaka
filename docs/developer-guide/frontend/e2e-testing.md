@@ -6,6 +6,18 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # E2E Testing Conventions
 
+## Running Tests
+
+The tests run against the local development environment, so the service, the frontends, the API gateway and the database must already be running. Run the tests in `frontend/`:
+
+```bash
+yarn e2e                                                          # all specs
+yarn e2e src/e2e-test/specs/5_employee/child-information.spec.ts  # one spec file
+HEADED=true yarn e2e src/e2e-test/specs/...                       # visible browser, no test timeout
+```
+
+Use `HEADED=true` instead of Playwright's `--headed` flag. Only the environment variable also turns off the 60-second test timeout, which you need when you stop to inspect the page.
+
 ## Test Isolation
 
 Each test runs against a clean database. Call `resetServiceState()` in `test.beforeEach` before setting up any fixtures:
@@ -171,6 +183,8 @@ await feeDecisionsPage.assertSentDecisionsCount(1)
 ```
 
 Pass the same mocked time used by the test so scheduled jobs evaluate at the correct point in time.
+
+Jobs never run on their own during E2E tests. The `testMode` worker fixture in `playwright.ts` stops the service's background job polling while the tests run, so a job runs only when a test calls `runPendingAsyncJobs`.
 
 ## Assertions
 
