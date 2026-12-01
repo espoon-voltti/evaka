@@ -51,7 +51,7 @@ import Footer from '../Footer'
 import { renderResult } from '../async-rendering'
 import { downloadChildDocument } from '../generated/api-clients/document'
 import { useTranslation } from '../localization'
-import { notificationParentPath } from '../navigation/notification-parent'
+import { useReturnToParent } from '../navigation/parent-page'
 import useTitle from '../useTitle'
 
 import {
@@ -122,28 +122,20 @@ export default React.memo(function ChildDocumentPage() {
   )
   const i18n = useTranslation()
   const openFile = useOpenFile()
-  const [location, navigate] = useLocation()
   const [searchParams] = useSearchParams()
-  // The calendar opens the document with ?returnTo=calendar and its save
-  // action returns there, so Palaa must too. Otherwise the parent is the
-  // document's child page; while the document is still loading, fall back to
-  // the home page rather than history back, which can be the login chain.
-  const backPath =
-    searchParams.get('returnTo') === 'calendar'
+  const returnsToCalendar = searchParams.get('returnTo') === 'calendar'
+  const returnToParent = useReturnToParent(
+    returnsToCalendar
       ? '/calendar'
-      : (childDocument
-          .map((d) => notificationParentPath(location, d.child.id))
-          .getOrElse(null) ?? '/')
+      : childDocument.map((d) => `/children/${d.child.id}`).getOrElse(undefined)
+  )
 
   return (
     <>
       <Content>
         <Gap $size="s" />
         <TopButtonRow $justifyContent="space-between">
-          <ReturnButton
-            label={i18n.common.return}
-            onClick={() => navigate(backPath, { replace: true })}
-          />
+          <ReturnButton label={i18n.common.return} onClick={returnToParent} />
           <FixedSpaceRow>
             <Button
               appearance="inline"
@@ -168,7 +160,11 @@ export default React.memo(function ChildDocumentPage() {
         <Gap $size="s" />
 
         {renderResult(childDocument, (document) => (
-          <ChildDocumentView document={document} backPath={backPath} />
+          <ChildDocumentView
+            document={document}
+            returnsToCalendar={returnsToCalendar}
+            onReturn={returnToParent}
+          />
         ))}
 
         <Gap $size="s" />
@@ -183,10 +179,12 @@ const isTemplateValidityEnded = (validity: DateRange) =>
 
 const ChildDocumentView = React.memo(function ChildDocumentView({
   document,
-  backPath
+  returnsToCalendar,
+  onReturn
 }: {
   document: ChildDocumentCitizenDetails
-  backPath: string
+  returnsToCalendar: boolean
+  onReturn: () => void
 }) {
   const i18n = useTranslation()
   useTitle(i18n, document.template.name)
@@ -217,8 +215,7 @@ const ChildDocumentView = React.memo(function ChildDocumentView({
   const { addNotification } = useContext(NotificationsContext)
   const [, navigate] = useLocation()
   const onSuccess = useCallback(() => {
-    const returnTo = searchParams.get('returnTo')
-    if (returnTo === 'calendar') {
+    if (returnsToCalendar) {
       navigate('/calendar')
       addNotification({
         icon: faCheck,
@@ -232,7 +229,7 @@ const ChildDocumentView = React.memo(function ChildDocumentView({
     document.id,
     i18n.children.childDocuments.success,
     navigate,
-    searchParams
+    returnsToCalendar
   ])
 
   return (
@@ -296,7 +293,7 @@ const ChildDocumentView = React.memo(function ChildDocumentView({
           <ReturnButton
             label={i18n.common.return}
             data-qa="return-button"
-            onClick={() => navigate(backPath, { replace: true })}
+            onClick={onReturn}
           />
           {fillable && (
             <>

@@ -13,6 +13,7 @@ import { evakaUserId, randomId } from 'lib-common/id-type'
 import LocalDate from 'lib-common/local-date'
 import type { UUID } from 'lib-common/types'
 
+import config from '../../config'
 import {
   testDaycareGroup,
   Fixture,
@@ -385,6 +386,10 @@ test.describe('Citizen child documents editor page', () => {
       `${mockedNow.toLocalDate().format()}\tLomake kuntalaiselle\tVastattu, ${mockedNow.toLocalDate().format()}, ${testAdult.lastName} ${testAdult.firstName}\tValmis`,
       { useInnerText: true }
     )
+
+    // The return button must not leave a second child page in the history
+    await evaka.goBack()
+    await evaka.waitForUrl(`${config.enduserUrl}/calendar`)
   })
 
   test('strong auth guardian can navigate via toast', async ({ evaka }) => {
@@ -488,6 +493,13 @@ test.describe('Citizen child documents editor page', () => {
     await expect(childDocumentPage.status).toHaveText(
       'Täytettävänä huoltajalla'
     )
+
+    // The page before the document is the strong authentication, so the
+    // return button must lead to the calendar instead of it
+    await childDocumentPage.returnButton.click()
+    await evaka.waitForUrl(`${config.enduserUrl}/calendar`)
+    await toast1.click()
+
     const question1 = childDocumentPage.getTextQuestion('Testi', 'Kysymys 1')
     await question1.fill('Jonkin sortin vastaus 1')
     const question2 = childDocumentPage.getTextQuestion('Testi', 'Kysymys 2')
@@ -551,10 +563,66 @@ test.describe('Citizen child documents editor page', () => {
       childDocumentPage.getTextQuestion('Testi', 'Kysymys 1')
     ).toBeHidden()
 
-    // Opened directly, as a notification would open it, so the back
-    // destination must be the child page rather than the previous entry.
+    // The document was opened directly, so there is no earlier page to
+    // return to
     await childDocumentPage.returnButton.click()
-    await evaka.waitForUrl(`/children/${child.id}`)
+    await evaka.waitForUrl(`${config.enduserUrl}/children/${child.id}`)
+  })
+
+  test('browser back from a document opened through the strong login page leads to the child page', async ({
+    evaka
+  }) => {
+    const credentials = {
+      username: 'test@example.com',
+      password: 'TestPassword456!'
+    }
+    await upsertWeakCredentials({
+      id: testAdult.id,
+      body: credentials
+    })
+    const template = await Fixture.documentTemplate(documentTemplate).save()
+    const documentContent: DocumentContent = {
+      answers: []
+    }
+    const document = await Fixture.childDocument({
+      templateId: template.id,
+      childId: child.id,
+      status: 'CITIZEN_DRAFT',
+      content: documentContent
+    })
+      .withPublishedVersion({
+        versionNumber: 1,
+        createdAt: mockedNow,
+        createdBy: evakaUserId(decisionMaker.id),
+        publishedContent: documentContent
+      })
+      .save()
+
+    await enduserLoginWeak(evaka, credentials)
+    // A push notification opens a document through the strong login page
+    await evaka.goto(
+      `${config.enduserUrl}/login/strong?next=${encodeURIComponent(`/child-documents/${document.id}`)}`
+    )
+    await evaka.findByDataQa('strong-login').click()
+    const childDocumentPage = await new MockStrongAuthPage(evaka).login(
+      testAdult.ssn!,
+      (page: Page) => new ChildDocumentPage(page)
+    )
+    await expect(childDocumentPage.status).toHaveText(
+      'Täytettävänä huoltajalla'
+    )
+
+    await evaka.goBack()
+    await evaka.waitForUrl(`${config.enduserUrl}/children/${child.id}`)
+
+    // Further back are the two pages of the authentication provider and then
+    // the page that was open before the notification. The strong login page
+    // must not be in between: it would send the user forward to the document
+    // again.
+    await evaka.goBack()
+    await evaka.goBack()
+    await evaka.goBack()
+    await evaka.waitForUrl(`${config.enduserUrl}/calendar`)
   })
   test('sending fails with an explanation when the template ends while the page is open', async ({
     evaka

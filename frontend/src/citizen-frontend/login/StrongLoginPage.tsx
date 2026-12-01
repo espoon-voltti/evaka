@@ -38,6 +38,8 @@ export default React.memo(function StrongLoginPage() {
     return <Redirect to={nextPath} replace />
   }
 
+  const strongLoginUri = getStrongLoginUri(nextPath)
+
   return (
     <Main>
       <TopGap />
@@ -50,12 +52,13 @@ export default React.memo(function StrongLoginPage() {
           <P $noMargin>{t.info}</P>
           <Gap $size="L" />
           <WideLinkButton
-            href={getStrongLoginUri(nextPath)}
+            href={strongLoginUri}
             onClick={(e) => {
               e.preventDefault()
-              // Replace this entry so the login page is not left in the back
-              // stack after the IDP redirect chain lands on the target.
-              window.location.replace(getStrongLoginUri(nextPath))
+              // Going back to this page after the login would send the user
+              // forward to the next page again, so this page must not stay in
+              // the history.
+              window.location.replace(strongLoginUri)
             }}
             $style="primary"
             data-qa="strong-login"
