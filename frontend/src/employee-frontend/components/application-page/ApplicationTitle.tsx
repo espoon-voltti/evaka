@@ -38,7 +38,7 @@ export default React.memo(function ApplicationTitle({ application }: Props) {
         </TitleWrapper>
         {application.guardianDateOfDeath ? (
           <CircularLabel
-            color="white"
+            color={colors.grayscale.g0}
             background="black"
             text={`${
               i18n.application.person.applicantDead

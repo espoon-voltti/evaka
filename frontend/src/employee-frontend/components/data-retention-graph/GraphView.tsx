@@ -9,6 +9,7 @@ import type {
   DataRetentionSchemaGraph,
   Handler
 } from 'lib-common/generated/api-types/dataremoval'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 import type { HandlerFilter } from './graph'
 import { handlerColors } from './graph'
@@ -73,7 +74,7 @@ const ToolbarButton = styled.button`
   min-width: 28px;
   height: 24px;
   padding: 0 6px;
-  background: #fff;
+  background: ${colors.grayscale.g0};
   border: 1px solid #c4c4c4;
   cursor: pointer;
   font-size: 13px;

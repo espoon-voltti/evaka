@@ -112,7 +112,7 @@ export const ContentArea = styled.section<ContentAreaProps>`
   }
 
   background-color: ${(p) =>
-    p.$opaque ? 'white' : p.$blue ? colors.main.m4 : 'transparent'};
+    p.$opaque ? colors.grayscale.g0 : p.$blue ? colors.main.m4 : 'transparent'};
   position: relative;
   ${(p) => (p.$fullHeight ? `min-height: 100vh` : '')}
   ${(p) =>

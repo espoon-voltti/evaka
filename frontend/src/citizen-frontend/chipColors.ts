@@ -15,6 +15,6 @@ export const orange = {
 }
 
 export const blue = {
-  bg: '#E5EEF8',
+  bg: colors.main.m4,
   fg: colors.main.m2
 }

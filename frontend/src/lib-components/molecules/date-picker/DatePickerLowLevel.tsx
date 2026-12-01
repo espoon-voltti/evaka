@@ -73,7 +73,7 @@ const DayPickerDiv = styled.div`
   }
 
   .rdp-chevron {
-    fill: #0f0f0f;
+    fill: ${colors.grayscale.g100};
   }
 
   .rdp-caption_label {

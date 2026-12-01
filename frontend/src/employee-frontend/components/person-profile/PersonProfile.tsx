@@ -7,6 +7,7 @@ import { useLocation } from 'wouter'
 
 import type { Action } from 'lib-common/generated/action'
 import type { PersonId } from 'lib-common/generated/api-types/shared'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useIdRouteParam } from 'lib-common/useRouteParams'
 import { getAge } from 'lib-common/utils/local-date'
 import Title from 'lib-components/atoms/Title'
@@ -218,7 +219,7 @@ const PersonProfile = React.memo(function PersonProfile({
                           person.value.dateOfDeath?.format() ?? ''
                         }`}
                         background="black"
-                        color="white"
+                        color={colors.grayscale.g0}
                         data-qa="deceased-label"
                       />
                     )}

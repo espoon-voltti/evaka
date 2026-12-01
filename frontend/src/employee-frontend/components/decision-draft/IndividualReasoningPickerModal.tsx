@@ -56,7 +56,7 @@ const Row = styled.label<{ $selected: boolean }>`
     ${({ $selected }) =>
       $selected ? colors.accents.a4violet : colors.grayscale.g15};
   background: ${({ $selected }) =>
-    $selected ? `${colors.accents.a4violet}10` : 'white'};
+    $selected ? `${colors.accents.a4violet}10` : colors.grayscale.g0};
   border-radius: 4px;
   cursor: pointer;
 `

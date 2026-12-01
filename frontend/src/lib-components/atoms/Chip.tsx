@@ -315,7 +315,7 @@ export const Chip = React.memo(function Chip({
       iconColor: colors.status.success
     },
     orange: {
-      backgroundColor: '#FFEEE0',
+      backgroundColor: colors.status.warningBackground,
       textColor: '#814113',
       iconColor: colors.status.warning
     },

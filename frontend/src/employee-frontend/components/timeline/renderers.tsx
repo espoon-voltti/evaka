@@ -23,6 +23,7 @@ import type HelsinkiDateTime from 'lib-common/helsinki-date-time'
 import { formatCents } from 'lib-common/money'
 import { formatPersonName } from 'lib-common/names'
 import { maxOf, minOf } from 'lib-common/ordered'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
 import { PersonName } from 'lib-components/molecules/PersonNames'
 import { Gap } from 'lib-components/white-space'
@@ -64,7 +65,7 @@ const TlNestedContainer = styled.div`
 `
 
 export const monthRenderer: EventRenderer<WithRange> = {
-  color: () => '#ffffff',
+  color: () => colors.grayscale.g0,
   Summary: ({ elem }) => elem.range.start.format('MM/yyyy'),
   eventType: 'month'
 }

@@ -117,7 +117,7 @@ export const RoundChildImage = React.memo(function RoundChildImage({
 const roundMixin = css<{ $size: number; $border: number }>`
   width: ${(p) => p.$size}px;
   height: ${(p) => p.$size}px;
-  ${(p) => (p.$border > 0 ? `border: ${p.$border}px solid #fff;` : undefined)};
+  ${(p) => (p.$border > 0 ? `border: ${p.$border}px solid ${colors.grayscale.g0};` : undefined)};
   border-radius: 50%;
 `
 

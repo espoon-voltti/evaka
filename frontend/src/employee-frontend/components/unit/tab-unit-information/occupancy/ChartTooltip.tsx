@@ -134,7 +134,7 @@ const Caret = styled.span<{ $pos: Position; $opacity: number }>`
 
 const TooltipBody = styled.div`
   background: ${colors.grayscale.g70};
-  color: white;
+  color: ${colors.grayscale.g0};
   border-radius: 4px;
   padding: 8px;
   font-weight: bold;

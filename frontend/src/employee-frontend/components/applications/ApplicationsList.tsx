@@ -95,7 +95,7 @@ const StatusColorTd = styled(Td)<{ $color: string }>`
 `
 
 const SortableThWithBorder = styled(SortableTh)`
-  border-left: solid 7px white;
+  border-left: solid 7px ${colors.grayscale.g0};
 `
 
 const ApplicationsTableContainer = styled.div`

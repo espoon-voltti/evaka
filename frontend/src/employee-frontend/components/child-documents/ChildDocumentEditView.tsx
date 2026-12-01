@@ -62,7 +62,7 @@ export const ActionBar = styled.div`
   bottom: 0;
   left: 0;
   right: 0;
-  background-color: white;
+  background-color: ${colors.grayscale.g0};
   margin-top: ${defaultMargins.L};
   padding: ${defaultMargins.s} 0;
 
