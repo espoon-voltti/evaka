@@ -71,41 +71,22 @@ class CalendarEventNotificationService(
         }
     }
 
-    fun scheduleDiscussionSurveyDigests(dbc: Database.Connection, now: HelsinkiDateTime) {
-        dbc.transaction { tx ->
-            val parentsWithDiscussionSurveys =
-                tx.getParentsWithNewDiscussionSurveysAfter(now.minusHours(24))
-
-            logger.info {
-                "Scheduling survey creation digests for ${parentsWithDiscussionSurveys.size} recipients"
-            }
-            asyncJobRunner.plan(
-                tx,
-                payloads =
-                    parentsWithDiscussionSurveys
-                        .map { recipient ->
-                            recipient.surveys.map {
-                                AsyncJob.SendDiscussionSurveyCreationNotificationEmail(
-                                    recipientId = recipient.parentId,
-                                    language = recipient.language,
-                                    eventId = it,
-                                )
-                            }
-                        }
-                        .flatten(),
-                runAt = now,
-            )
-        }
-    }
-
     fun runSendDiscussionSurveyDigest(
         db: Database.Connection,
         clock: EvakaClock,
         msg: AsyncJob.SendDiscussionSurveyCreationNotificationEmail,
     ) {
 
-        val eventData = db.read {
-            it.getCalendarEventById(msg.eventId) ?: throw NotFound("No discussion survey found")
+        val eventData = db.read { tx ->
+            tx.getCalendarEventById(msg.eventId)?.takeIf { _ ->
+                tx.getDiscussionSurveyRecipients(msg.eventId).any { it.parentId == msg.recipientId }
+            }
+        }
+        if (eventData == null) {
+            logger.info {
+                "Skipping discussion survey notification, the survey no longer exists or has nothing to reserve (recipientId: ${msg.recipientId}, eventId: ${msg.eventId})"
+            }
+            return
         }
         val fromAddress = emailEnv.sender(Language.fi)
         val content =
