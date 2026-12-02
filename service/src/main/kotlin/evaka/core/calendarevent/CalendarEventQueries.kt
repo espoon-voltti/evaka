@@ -565,11 +565,7 @@ data class ParentWithEventTimes(
     val language: Language,
 )
 
-data class ParentWithDiscussionSurveys(
-    val parentId: PersonId,
-    val language: Language,
-    val surveys: List<CalendarEventId>,
-)
+data class DiscussionSurveyRecipient(val parentId: PersonId, val language: Language)
 
 fun Database.Read.getRecipientsForEventTimeRemindersAt(
     date: LocalDate,
@@ -733,14 +729,13 @@ GROUP BY mp.parent_id, p.language
         )
     }
 
-fun Database.Read.getParentsWithNewDiscussionSurveysAfter(
-    cutoff: HelsinkiDateTime,
-): List<ParentWithDiscussionSurveys> {
-    return createQuery {
-        sql(
-            """
+fun Database.Read.getDiscussionSurveyRecipients(
+    eventId: CalendarEventId,
+): List<DiscussionSurveyRecipient> = createQuery {
+    sql(
+        """
 WITH matching_events AS (
-    SELECT id, period FROM calendar_event WHERE created_at >= ${bind(cutoff)} AND event_type = 'DISCUSSION_SURVEY'
+    SELECT id, period FROM calendar_event WHERE id = ${bind(eventId)} AND event_type = 'DISCUSSION_SURVEY'
 ), matching_children AS (
     SELECT ce.id AS event_id, ce.period * daterange(pl.start_date, pl.end_date, '[]') AS period, pl.child_id
     FROM matching_events ce
@@ -770,39 +765,28 @@ WITH matching_events AS (
         WHERE cet.calendar_event_id = mc.event_id AND cet.child_id = mc.child_id
     )
 ), matching_parents AS (
-    -- List each event at most once per parent
-
-    SELECT DISTINCT g.guardian_id AS parent_id, mc.event_id
+    SELECT g.guardian_id AS parent_id
     FROM children_without_reservation mc
              JOIN guardian g ON g.child_id = mc.child_id
 
     UNION
 
-    SELECT DISTINCT fp.parent_id, mc.event_id
+    SELECT fp.parent_id
     FROM children_without_reservation mc
              JOIN foster_parent fp ON fp.child_id = mc.child_id AND fp.valid_during && mc.period
 )
-SELECT
-    mp.parent_id,
-    p.language,
-    array_agg(
-        mp.event_id
-    ) AS surveys
+SELECT mp.parent_id, p.language
 FROM matching_parents mp
          JOIN person p ON p.id = mp.parent_id
-         JOIN calendar_event ce ON ce.id = mp.event_id
-GROUP BY mp.parent_id, p.language
 """,
+    )
+}
+    .toList {
+        DiscussionSurveyRecipient(
+            parentId = column("parent_id"),
+            language = Language.tryValueOf(column<String?>("language")) ?: Language.fi,
         )
     }
-        .toList {
-            ParentWithDiscussionSurveys(
-                parentId = column("parent_id"),
-                language = Language.tryValueOf(column<String?>("language")) ?: Language.fi,
-                surveys = column("surveys"),
-            )
-        }
-}
 
 fun Database.Transaction.updateCalendarEventPeriod(
     eventId: CalendarEventId,

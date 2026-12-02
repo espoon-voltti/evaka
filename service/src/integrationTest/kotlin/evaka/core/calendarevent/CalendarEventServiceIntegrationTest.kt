@@ -1857,7 +1857,11 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
             child1.id,
         )
         asyncJobRunner.runPendingJobsSync(RealEvakaClock())
-        assertEquals(emptyList(), db.read { it.getPlannedCitizenPushNotifications() })
+        assertEquals(
+            emptyList(),
+            db.read { it.getPlannedCitizenPushNotifications() }
+                .filterIsInstance<CitizenPushNotification.DiscussionTime>(),
+        )
 
         // Staff reserves the time and then cancels it
         calendarEventController.setCalendarEventTimeReservation(
@@ -1885,7 +1889,8 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
                     surveyTitle = "Group survey",
                 ),
             ),
-            db.read { it.getPlannedCitizenPushNotifications() },
+            db.read { it.getPlannedCitizenPushNotifications() }
+                .filterIsInstance<CitizenPushNotification.DiscussionTime>(),
         )
     }
 
@@ -1960,8 +1965,6 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
         val event = createCalendarEvent(groupSurveyForm)
         val event2 = createCalendarEvent(individualChildSurveyForm)
 
-        calendarEventNotificationService.scheduleDiscussionSurveyDigests(db, now)
-
         asyncJobRunner.runPendingJobsSync(RealEvakaClock())
 
         val emailDetails =
@@ -2034,8 +2037,6 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
 
         val event = createCalendarEvent(form)
 
-        calendarEventNotificationService.scheduleDiscussionSurveyDigests(db, now)
-
         asyncJobRunner.runPendingJobsSync(RealEvakaClock())
 
         val expectedRecipients = listOf(adult1.copy(email = email))
@@ -2097,14 +2098,9 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
                 childId = child1.id,
             ),
         )
-        // Discard the reservation confirmation emails
-        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
-        MockEmailClient.clear()
-
-        calendarEventNotificationService.scheduleDiscussionSurveyDigests(db, now)
         asyncJobRunner.runPendingJobsSync(RealEvakaClock())
 
-        assertEquals(0, MockEmailClient.emails.size)
+        assertEquals(emptyList(), surveyCreationEmails(event))
     }
 
     @Test
@@ -2151,30 +2147,94 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
                 childId = child1.id,
             ),
         )
-        // Discard the reservation confirmation emails
-        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
-        MockEmailClient.clear()
-
-        calendarEventNotificationService.scheduleDiscussionSurveyDigests(db, now)
         asyncJobRunner.runPendingJobsSync(RealEvakaClock())
 
-        val notificationEmailContent =
-            emailMessageProvider.discussionSurveyCreationNotification(
-                language = Language.fi,
-                notificationDetails =
-                    DiscussionSurveyCreationNotificationData(
-                        eventId = event.id,
-                        eventTitle = HtmlSafe(event.title),
-                        eventDescription = HtmlSafe(event.description),
-                    ),
+        assertEquals(listOf(email), surveyCreationEmails(event).map { it.toAddress })
+    }
+
+    @Test
+    fun `parent with two children in a survey is notified once`() {
+        val email = "example@example.com"
+        db.transaction { tx ->
+            tx.updatePersonalDetails(
+                adult1.id,
+                PersonalDataUpdate(
+                    preferredName = "",
+                    phone = "",
+                    backupPhone = "",
+                    email = email,
+                ),
             )
-        val expectedFromAddress = "${emailEnv.senderNameFi} <${emailEnv.senderAddress}>"
-        assertEquals(1, MockEmailClient.emails.size)
-        assertEmails(
-            listOf(adult1.copy(email = email)),
-            notificationEmailContent,
-            expectedFromAddress,
+            tx.insertGuardian(adult1.id, child2.id)
+            tx.insertTestCitizenPushSubscription(adult1.id, mockWebPushEndpoint(httpPort))
+        }
+
+        val event = createCalendarEvent(groupSurveyForm())
+        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
+
+        assertEquals(listOf(email), surveyCreationEmails(event).map { it.toAddress })
+        assertEquals(
+            listOf(
+                CitizenPushNotification.DiscussionSurvey(event.id, event.title, event.description),
+            ),
+            db.read { it.getPlannedCitizenPushNotifications() },
         )
+    }
+
+    @Test
+    fun `survey notification is skipped when the survey is deleted before the job runs`() {
+        db.transaction { tx ->
+            tx.updatePersonalDetails(
+                adult1.id,
+                PersonalDataUpdate(
+                    preferredName = "",
+                    phone = "",
+                    backupPhone = "",
+                    email = "example@example.com",
+                ),
+            )
+            tx.insertTestCitizenPushSubscription(adult1.id, mockWebPushEndpoint(httpPort))
+        }
+
+        val event = createCalendarEvent(groupSurveyForm())
+        calendarEventController.deleteCalendarEvent(dbInstance(), admin, clock, event.id)
+        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
+
+        assertEquals(emptyList(), MockEmailClient.emails)
+        assertEquals(emptyList(), db.read { it.getPlannedCitizenPushNotifications() })
+    }
+
+    private fun groupSurveyForm() =
+        CalendarEventForm(
+            unitId = daycare.id,
+            tree = mapOf(group1.id to null),
+            title = "Group survey",
+            description = "gsu",
+            period = FiniteDateRange(today.plusDays(3), today.plusDays(3)),
+            eventType = CalendarEventType.DISCUSSION_SURVEY,
+            times =
+                listOf(
+                    CalendarEventTimeForm(
+                        date = today.plusDays(3),
+                        timeRange = TimeRange(LocalTime.of(8, 0), LocalTime.of(9, 0)),
+                    ),
+                ),
+        )
+
+    private fun surveyCreationEmails(event: CalendarEvent): List<Email> {
+        val subject =
+            emailMessageProvider
+                .discussionSurveyCreationNotification(
+                    language = Language.fi,
+                    notificationDetails =
+                        DiscussionSurveyCreationNotificationData(
+                            eventId = event.id,
+                            eventTitle = HtmlSafe(event.title),
+                            eventDescription = HtmlSafe(event.description),
+                        ),
+                )
+                .subject
+        return MockEmailClient.emails.filter { it.content.subject == subject }
     }
 
     @Test
@@ -2221,8 +2281,6 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
             )
 
         val event = createCalendarEvent(form)
-
-        calendarEventNotificationService.scheduleDiscussionSurveyDigests(db, now)
 
         asyncJobRunner.runPendingJobsSync(RealEvakaClock())
 

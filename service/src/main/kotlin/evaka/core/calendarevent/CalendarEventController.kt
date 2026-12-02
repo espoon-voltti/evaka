@@ -20,6 +20,7 @@ import evaka.core.shared.CalendarEventTimeId
 import evaka.core.shared.ChildId
 import evaka.core.shared.DaycareId
 import evaka.core.shared.GroupId
+import evaka.core.shared.PersonId
 import evaka.core.shared.async.AsyncJob
 import evaka.core.shared.async.AsyncJobRunner
 import evaka.core.shared.auth.AuthenticatedUser
@@ -243,7 +244,11 @@ class CalendarEventController(
                     }
                 }
 
-                tx.createCalendarEvent(body, clock.now(), user.evakaUserId)
+                tx.createCalendarEvent(body, clock.now(), user.evakaUserId).also { eventId ->
+                    if (body.eventType == CalendarEventType.DISCUSSION_SURVEY) {
+                        planDiscussionSurveyNotifications(tx, clock.now(), eventId)
+                    }
+                }
             }
         }
         Audit.CalendarEventCreate.log(targetId = AuditId(body.unitId), objectId = AuditId(eventId))
@@ -1010,6 +1015,27 @@ class CalendarEventController(
                     objectId = AuditId(body.childId),
                 )
             }
+    }
+
+    private fun planDiscussionSurveyNotifications(
+        tx: Database.Transaction,
+        now: HelsinkiDateTime,
+        eventId: CalendarEventId,
+        skipParents: Set<PersonId> = emptySet(),
+    ) {
+        asyncJobRunner.plan(
+            tx,
+            tx.getDiscussionSurveyRecipients(eventId)
+                .filter { it.parentId !in skipParents }
+                .map {
+                    AsyncJob.SendDiscussionSurveyCreationNotificationEmail(
+                        recipientId = it.parentId,
+                        eventId = eventId,
+                        language = it.language,
+                    )
+                },
+            runAt = now,
+        )
     }
 }
 
