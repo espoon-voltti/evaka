@@ -70,6 +70,8 @@ asyncJobRunner.plan(tx, listOf(
 
 If the first email succeeds and the second fails, only the second job retries. Each email is sent exactly once.
 
+The `email` pool depends on the same rule. `AsyncJobConfig.kt` throttles the pool to 14 jobs per second, to stay within the sending rate of Amazon SES. The throttle counts jobs, not emails, so a job that sends several emails can exceed the rate.
+
 ## Planning a Job
 
 The most common use case is planning an existing job type within a transaction.

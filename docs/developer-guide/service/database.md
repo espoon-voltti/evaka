@@ -160,6 +160,13 @@ sql("SELECT * FROM users WHERE name = '$name'")  // SQL injection!
 sql("SELECT * FROM users WHERE name = ${bind(name)}")
 ```
 
+❌ **Don't use named parameters**
+```kotlin
+sql("SELECT * FROM users WHERE id = :id")  // followed by .bind("id", id)
+```
+
+A few old queries still bind named parameters with `.bind("id", id)`. Don't copy them: put `${bind(id)}` in the SQL instead.
+
 ❌ **Using Transaction when Read would suffice**
 ```kotlin
 fun getUsers(tx: Database.Transaction): List<User> { }  // Unnecessarily requires write access

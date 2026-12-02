@@ -50,6 +50,8 @@ cd service
 ./gradlew integrationTest --tests "evaka.core.absence.AbsenceControllerIntegrationTest"
 ```
 
+Run one integration test command at a time. A run uses the database `evaka_it` and resets it between tests, so two runs at the same time break each other's tests. For a faster run, use forks: `./gradlew integrationTest -PintegrationTestForks=2` gives each fork its own database, as CI does.
+
 **Base class:** `FullApplicationTest(resetDbBeforeEach = true)` - runs full Spring application and resets database between tests.
 
 For testing database queries without the Spring application (faster startup), use `PureJdbiTest(resetDbBeforeEach = true)` instead.
