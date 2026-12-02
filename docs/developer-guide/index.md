@@ -14,6 +14,7 @@ This guide helps developers to discover and understand the custom frameworks, ut
 - **[Date & Time Utilities](date-time-utilities.md)** - Date, time, and range types with cross-platform serialization
 - **[Range-Based Collections](range-based-collections.md)** - DateSet, DateMap, and other range-keyed data structures
 - **[Code Generation](codegen.md)** - Generating front-end types from back-end code.
+- **[Preview Environments](preview-environments.md)** - A running environment for a pull request, by adding the `preview` label
 
 ## Frontend
 
