@@ -2204,6 +2204,107 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
         assertEquals(emptyList(), db.read { it.getPlannedCitizenPushNotifications() })
     }
 
+    @Test
+    fun `parents of children added to a survey are notified`() {
+        db.transaction { tx -> tx.insertGuardian(adult2.id, child2.id) }
+        val event =
+            createCalendarEvent(groupSurveyForm().copy(tree = mapOf(group1.id to setOf(child1.id))))
+        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
+        MockEmailClient.clear()
+
+        updateCalendarEvent(
+            event.id,
+            CalendarEventUpdateForm(
+                title = event.title,
+                description = event.description,
+                tree = mapOf(group1.id to setOf(child1.id, child2.id)),
+                nekkuUnorderedMeals = emptyList(),
+            ),
+        )
+        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
+
+        assertEquals(listOf(adult2.email), surveyCreationEmails(event).map { it.toAddress })
+    }
+
+    @Test
+    fun `adding a sibling to a survey does not notify the parent again`() {
+        db.transaction { tx ->
+            tx.updatePersonalDetails(
+                adult1.id,
+                PersonalDataUpdate(
+                    preferredName = "",
+                    phone = "",
+                    backupPhone = "",
+                    email = "example@example.com",
+                ),
+            )
+            tx.insertGuardian(adult1.id, child2.id)
+        }
+        val event =
+            createCalendarEvent(groupSurveyForm().copy(tree = mapOf(group1.id to setOf(child1.id))))
+        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
+        MockEmailClient.clear()
+
+        updateCalendarEvent(
+            event.id,
+            CalendarEventUpdateForm(
+                title = event.title,
+                description = event.description,
+                tree = mapOf(group1.id to setOf(child1.id, child2.id)),
+                nekkuUnorderedMeals = emptyList(),
+            ),
+        )
+        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
+
+        assertEquals(emptyList(), surveyCreationEmails(event))
+    }
+
+    @Test
+    fun `updating survey text or a non-survey event sends no survey notifications`() {
+        db.transaction { tx ->
+            tx.insertGuardian(adult2.id, child2.id)
+            tx.insertTestCitizenPushSubscription(adult2.id, mockWebPushEndpoint(httpPort))
+        }
+        val survey = createCalendarEvent(groupSurveyForm())
+        val daycareEvent =
+            createCalendarEvent(
+                CalendarEventForm(
+                    unitId = daycare.id,
+                    tree = mapOf(group1.id to setOf(child1.id)),
+                    title = "Event",
+                    description = "e",
+                    period = FiniteDateRange(today.plusDays(3), today.plusDays(3)),
+                    eventType = CalendarEventType.DAYCARE_EVENT,
+                ),
+            )
+        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
+        MockEmailClient.clear()
+        db.transaction { tx -> tx.execute { sql("DELETE FROM async_job") } }
+
+        updateCalendarEvent(
+            survey.id,
+            CalendarEventUpdateForm(
+                title = "New title",
+                description = survey.description,
+                tree = mapOf(group1.id to null),
+                nekkuUnorderedMeals = emptyList(),
+            ),
+        )
+        updateCalendarEvent(
+            daycareEvent.id,
+            CalendarEventUpdateForm(
+                title = daycareEvent.title,
+                description = daycareEvent.description,
+                tree = mapOf(group1.id to setOf(child1.id, child2.id)),
+                nekkuUnorderedMeals = emptyList(),
+            ),
+        )
+        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
+
+        assertEquals(emptyList(), MockEmailClient.emails)
+        assertEquals(emptyList(), db.read { it.getPlannedCitizenPushNotifications() })
+    }
+
     private fun groupSurveyForm() =
         CalendarEventForm(
             unitId = daycare.id,

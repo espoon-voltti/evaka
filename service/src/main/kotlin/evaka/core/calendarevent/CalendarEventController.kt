@@ -340,6 +340,11 @@ class CalendarEventController(
                         id,
                     )
                     val event = tx.getCalendarEventById(id) ?: throw NotFound()
+                    val isSurvey = event.eventType == CalendarEventType.DISCUSSION_SURVEY
+                    val notifiedParents =
+                        if (isSurvey)
+                            tx.getDiscussionSurveyRecipients(id).map { it.parentId }.toSet()
+                        else emptySet()
                     val current = tx.getCalendarEventChildIds(event.id)
                     val updated = resolveAttendeeChildIds(tx, event.unitId, body.tree, event.period)
                     val removed = current.minus(updated.toSet())
@@ -354,6 +359,14 @@ class CalendarEventController(
                     tx.updateCalendarEvent(id, clock.now(), user.evakaUserId, body)
                     tx.deleteCalendarEventAttendees(id)
                     tx.createCalendarEventAttendees(id, event.unitId, body.tree)
+                    if (isSurvey) {
+                        planDiscussionSurveyNotifications(
+                            tx,
+                            clock.now(),
+                            id,
+                            skipParents = notifiedParents,
+                        )
+                    }
                 }
             }
             .also { Audit.CalendarEventUpdate.log(targetId = AuditId(id)) }
