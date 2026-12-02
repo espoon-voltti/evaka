@@ -400,6 +400,7 @@ sealed interface AsyncJob : AsyncJobPayload {
         val language: Language,
         val calendarEventTime: CalendarEventTime,
         val eventTitle: String,
+        val reservedByCitizen: Boolean = false,
     ) : AsyncJob {
         override val user: AuthenticatedUser? = null
     }

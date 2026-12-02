@@ -221,6 +221,24 @@ class CalendarEventNotificationService(
                 "${eventTime.id} - ${msg.recipientId}",
             )
             ?.also { emailClient.send(it) }
+        if (!msg.reservedByCitizen) {
+            db.transaction { tx ->
+                citizenPushNotifications.plan(
+                    tx,
+                    clock.now(),
+                    msg.recipientId,
+                    CitizenPushNotification.DiscussionTime(
+                        eventTime.id,
+                        DiscussionTimePushNotificationEvent.RESERVED,
+                        eventTime.date,
+                        eventTime.startTime,
+                        eventTime.endTime,
+                        childName = tx.getPushChildNames(listOf(child.id)).getValue(child.id),
+                        surveyTitle = msg.eventTitle,
+                    ),
+                )
+            }
+        }
 
         logger.info {
             "Successfully sent discussion time reservation email (recipientId: ${msg.recipientId}, eventTimeId: ${eventTime.id})."

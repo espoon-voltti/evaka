@@ -1770,7 +1770,7 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
     }
 
     @Test
-    fun `a discussion time reminder is pushed but a reservation is not`() {
+    fun `a staff reservation and a reminder are pushed`() {
         db.transaction { tx ->
             tx.insertTestCitizenPushSubscription(adult1.id, mockWebPushEndpoint(httpPort))
         }
@@ -1803,6 +1803,15 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
 
         assertEquals(
             listOf(
+                CitizenPushNotification.DiscussionTime(
+                    event.times.first().id,
+                    DiscussionTimePushNotificationEvent.RESERVED,
+                    today.plusDays(2),
+                    LocalTime.of(8, 0),
+                    LocalTime.of(9, 0),
+                    childName = "${child1.firstName} ${child1.lastName}",
+                    surveyTitle = "Group survey",
+                ),
                 CitizenPushNotification.DiscussionTime(
                     event.times.first().id,
                     DiscussionTimePushNotificationEvent.REMINDER,
@@ -1879,6 +1888,15 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
         asyncJobRunner.runPendingJobsSync(RealEvakaClock())
         assertEquals(
             listOf(
+                CitizenPushNotification.DiscussionTime(
+                    eventTimeId,
+                    DiscussionTimePushNotificationEvent.RESERVED,
+                    today.plusDays(3),
+                    LocalTime.of(8, 0),
+                    LocalTime.of(9, 0),
+                    childName = "${child1.firstName} ${child1.lastName}",
+                    surveyTitle = "Group survey",
+                ),
                 CitizenPushNotification.DiscussionTime(
                     eventTimeId,
                     DiscussionTimePushNotificationEvent.CANCELLED,
