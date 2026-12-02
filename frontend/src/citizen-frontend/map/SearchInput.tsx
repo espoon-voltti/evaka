@@ -12,6 +12,7 @@ import type { Result } from 'lib-common/api'
 import { combine } from 'lib-common/api'
 import type { PublicUnit } from 'lib-common/generated/api-types/daycare'
 import { constantQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useDebounce } from 'lib-common/utils/useDebounce'
 import Combobox from 'lib-components/atoms/dropdowns/Combobox'
 import {
@@ -20,7 +21,6 @@ import {
 } from 'lib-components/layout/flex-helpers'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { fasMapMarkerAlt } from 'lib-icons'
 
 import { useTranslation } from '../localization'

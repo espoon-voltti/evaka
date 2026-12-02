@@ -5,7 +5,7 @@
 import styled from 'styled-components'
 
 import type { AbsenceType } from 'lib-common/generated/api-types/absence'
-import { absenceColors } from 'lib-customizations/common'
+import { absenceColors } from 'lib-common/themes/evaka-theme'
 
 import { useTranslation } from '../../state/i18n'
 

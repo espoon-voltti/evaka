@@ -11,6 +11,7 @@ import type {
   DataRetentionTableNode,
   Handler
 } from 'lib-common/generated/api-types/dataremoval'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 import type { HandlerFilter } from './graph'
 import {
@@ -59,8 +60,8 @@ const nodeFill = (
   tintsByBundleRoot: Map<string, string>
 ): string => {
   if (foreign) return '#f1f1f1'
-  if (table.deletionBundleRoot === null) return '#ffffff'
-  return tintsByBundleRoot.get(table.deletionBundleRoot) ?? '#ffffff'
+  if (table.deletionBundleRoot === null) return colors.grayscale.g0
+  return tintsByBundleRoot.get(table.deletionBundleRoot) ?? colors.grayscale.g0
 }
 
 // Not the page's Open Sans: measuring the text must not race the web font loading

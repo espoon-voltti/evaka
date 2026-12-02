@@ -8,6 +8,7 @@ import React, { useEffect, useMemo, useRef, useState, forwardRef } from 'react'
 import styled from 'styled-components'
 
 import type { BoundFormState } from 'lib-common/form/hooks'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 import type { BaseProps } from '../../utils'
 import UnderRowStatusIcon from '../StatusIcon'
@@ -208,7 +209,7 @@ const StyledTextArea = styled(TextareaAutosize)`
 
   font-size: 1rem;
   font-family: 'Open Sans', Arial, sans-serif;
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
   line-height: 1.5;
   overflow: hidden;
   overflow-wrap: break-word;
@@ -218,7 +219,7 @@ const StyledTextArea = styled(TextareaAutosize)`
   margin: 0;
   border: none;
   border-top: 2px solid transparent;
-  border-bottom: 1px solid ${(p) => p.theme.colors.grayscale.g70};
+  border-bottom: 1px solid ${colors.grayscale.g70};
   border-radius: 0;
   box-shadow: none;
   outline: none;
@@ -230,25 +231,25 @@ const StyledTextArea = styled(TextareaAutosize)`
   }
 
   &:focus {
-    border: 2px solid ${(p) => p.theme.colors.main.m2Focus};
+    border: 2px solid ${colors.main.m2Focus};
     border-radius: 2px;
     padding-left: 8px;
     padding-right: 8px;
   }
 
   &.success {
-    border-bottom-color: ${(p) => p.theme.colors.status.success};
+    border-bottom-color: ${colors.status.success};
 
     &:focus {
-      border-color: ${(p) => p.theme.colors.status.success};
+      border-color: ${colors.status.success};
     }
   }
 
   &.warning {
-    border-bottom-color: ${(p) => p.theme.colors.status.warning};
+    border-bottom-color: ${colors.status.warning};
 
     &:focus {
-      border-color: ${(p) => p.theme.colors.status.warning};
+      border-color: ${colors.status.warning};
     }
   }
 `

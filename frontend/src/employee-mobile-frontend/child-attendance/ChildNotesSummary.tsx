@@ -9,6 +9,7 @@ import type { AttendanceChild } from 'lib-common/generated/api-types/attendance'
 import type { GroupNote } from 'lib-common/generated/api-types/note'
 import LocalDate from 'lib-common/local-date'
 import { constantQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { ContentArea } from 'lib-components/layout/Container'
 import {
@@ -17,7 +18,6 @@ import {
 } from 'lib-components/layout/flex-helpers'
 import { PersonName } from 'lib-components/molecules/PersonNames'
 import { H3, Label } from 'lib-components/typography'
-import colors from 'lib-customizations/common'
 import { fasExclamation, farStickyNote, farUsers } from 'lib-icons'
 
 import { renderResult } from '../async-rendering'

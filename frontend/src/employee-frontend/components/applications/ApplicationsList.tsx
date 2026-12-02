@@ -13,6 +13,7 @@ import type {
   PagedApplicationSummaries
 } from 'lib-common/generated/api-types/application'
 import type { ApplicationId } from 'lib-common/generated/api-types/shared'
+import { applicationBasisColors, colors } from 'lib-common/themes/evaka-theme'
 import Pagination from 'lib-components/Pagination'
 import PlacementCircle from 'lib-components/atoms/PlacementCircle'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
@@ -39,7 +40,6 @@ import { MutateFormModal } from 'lib-components/molecules/modals/FormModal'
 import InfoModal from 'lib-components/molecules/modals/InfoModal'
 import { Bold, H1, Italic, LabelLike, Light } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors, { applicationBasisColors } from 'lib-customizations/common'
 import {
   faCheck,
   faCommentAlt,
@@ -71,7 +71,7 @@ const TitleRowContainer = styled.div`
   position: sticky;
   top: 0;
   z-index: 3;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 `
 
 interface PaginationWrapperProps {
@@ -95,7 +95,7 @@ const StatusColorTd = styled(Td)<{ $color: string }>`
 `
 
 const SortableThWithBorder = styled(SortableTh)`
-  border-left: solid 7px white;
+  border-left: solid 7px ${colors.grayscale.g0};
 `
 
 const ApplicationsTableContainer = styled.div`
@@ -797,5 +797,5 @@ const AlignRight = styled.div`
 `
 
 const WhiteLabelLike = styled(LabelLike)`
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  color: ${colors.grayscale.g0};
 `

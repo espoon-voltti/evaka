@@ -19,6 +19,7 @@ import type {
 import { shiftCareType } from 'lib-common/generated/api-types/serviceneed'
 import type { ChildId } from 'lib-common/generated/api-types/shared'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import Checkbox, { CheckboxF } from 'lib-components/atoms/form/Checkbox'
 import { InputFieldF } from 'lib-components/atoms/form/InputField'
@@ -317,7 +318,7 @@ const RejectionModal = React.memo(function RejectionModal({
 })
 
 const UndecidedServiceApplicationContainer = styled.div`
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g35};
+  border: 1px solid ${colors.grayscale.g35};
   padding: ${defaultMargins.L};
 `
 

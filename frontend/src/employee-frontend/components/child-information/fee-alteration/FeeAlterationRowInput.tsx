@@ -7,9 +7,9 @@ import React from 'react'
 import styled from 'styled-components'
 
 import { feeAlterationTypes } from 'lib-common/generated/api-types/invoicing'
+import { colors } from 'lib-common/themes/evaka-theme'
 import Select from 'lib-components/atoms/dropdowns/Select'
 import InputField from 'lib-components/atoms/form/InputField'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../../../state/i18n'
 import type { FeeAlterationForm } from '../../../types/fee-alteration'

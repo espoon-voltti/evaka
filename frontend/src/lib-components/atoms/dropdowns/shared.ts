@@ -5,6 +5,8 @@
 import type { FocusEventHandler } from 'react'
 import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 export interface DropdownProps<T, E extends HTMLElement> {
   id?: string
   items: readonly T[]
@@ -30,7 +32,7 @@ export const Root = styled.div`
   border: 2px solid transparent;
 
   &.active {
-    border-color: ${(p) => p.theme.colors.main.m2Active};
+    border-color: ${colors.main.m2Active};
   }
   &.full-width {
     width: 100%;
@@ -39,6 +41,6 @@ export const Root = styled.div`
 `
 
 export const borderStyles = css`
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g70};
+  border: 1px solid ${colors.grayscale.g70};
   border-radius: ${borderRadius};
 `

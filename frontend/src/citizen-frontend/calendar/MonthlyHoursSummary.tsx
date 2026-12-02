@@ -7,8 +7,8 @@ import React from 'react'
 import styled from 'styled-components'
 
 import LocalDate from 'lib-common/local-date'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { fasExclamationTriangle } from 'lib-icons'
 
 import { useTranslation } from '../localization'

@@ -16,6 +16,7 @@ import type {
   DeviceClass
 } from 'lib-common/generated/api-types/user'
 import { useMutationResult, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
@@ -339,7 +340,7 @@ const CardFrame = styled.div`
   display: flex;
   align-items: flex-start;
   gap: ${defaultMargins.s};
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  border: 1px solid ${colors.grayscale.g15};
   border-radius: 4px;
   padding: ${defaultMargins.s};
 `
@@ -352,7 +353,7 @@ const CardIcon = styled.div`
   width: 24px;
   height: 24px;
   font-size: 20px;
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
 `
 
 const CardContent = styled.div`

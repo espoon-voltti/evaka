@@ -6,8 +6,8 @@ import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import Tooltip from 'lib-components/atoms/Tooltip'
-import colors from 'lib-customizations/common'
 import { faCopy, faPen, faSync, faTrash } from 'lib-icons'
 
 import type { DateRangeOpen } from '../../utils/date'

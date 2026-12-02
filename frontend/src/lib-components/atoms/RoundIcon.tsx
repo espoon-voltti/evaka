@@ -7,8 +7,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import classNames from 'classnames'
 import { readableColor, shade } from 'polished'
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { tabletMin } from 'lib-components/breakpoints'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
 
@@ -40,8 +41,8 @@ const IconContainer = styled.div<IconContainerProps>`
 
   border-radius: 100%;
   border: 2px solid ${(p) => p.$color};
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  background-color: ${colors.grayscale.g0};
+  color: ${colors.grayscale.g100};
   user-select: none;
 
   font-family: Montserrat, sans-serif;
@@ -50,11 +51,7 @@ const IconContainer = styled.div<IconContainerProps>`
   &.active {
     background-color: ${(props) => props.$color};
     color: ${(p) =>
-      readableColor(
-        p.$color,
-        p.theme.colors.grayscale.g0,
-        p.theme.colors.grayscale.g100
-      )};
+      readableColor(p.$color, colors.grayscale.g0, colors.grayscale.g100)};
   }
 
   &.clickable:hover {
@@ -63,8 +60,8 @@ const IconContainer = styled.div<IconContainerProps>`
     color: ${(p) =>
       readableColor(
         shade(0.2, p.$color),
-        p.theme.colors.grayscale.g0,
-        p.theme.colors.grayscale.g100
+        colors.grayscale.g0,
+        colors.grayscale.g100
       )};
     cursor: pointer;
   }
@@ -141,8 +138,6 @@ const RoundIcon = React.memo(function RoundIcon({
   bubblecolor,
   number
 }: RoundIconProps) {
-  const { colors } = useTheme()
-
   function onKeyDown(e: React.KeyboardEvent) {
     if (onClick && (e.key === ' ' || e.key === 'Enter')) onClick(e)
   }
@@ -267,9 +262,8 @@ const Circle = styled.span<{ $smaller: boolean; $color?: string }>`
   font-size: ${(p) => (p.$smaller ? '12px' : '16px')};
   line-height: ${(p) => (p.$smaller ? '10px' : '13px')};
   border-radius: 10px;
-  background-color: ${(p) =>
-    p.$color ? p.$color : p.theme.colors.status.success};
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${(p) => (p.$color ? p.$color : colors.status.success)};
+  color: ${colors.grayscale.g0};
   display: inline-block;
   position: absolute;
   right: -3px;

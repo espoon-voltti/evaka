@@ -4,6 +4,7 @@
 
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { tabletMin } from 'lib-components/breakpoints'
 import { defaultMargins } from 'lib-components/white-space'
@@ -12,7 +13,7 @@ export const CalendarModalCloseButton = styled(IconOnlyButton)`
   position: absolute;
   top: ${defaultMargins.s};
   right: ${defaultMargins.s};
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
 `
 
 export const CalendarModalButtons = styled.div`
@@ -25,7 +26,7 @@ export const CalendarModalButtons = styled.div`
     padding: ${defaultMargins.L} ${defaultMargins.s};
     display: grid;
     grid-template-columns: 1fr 1fr;
-    background-color: ${(p) => p.theme.colors.main.m4};
+    background-color: ${colors.main.m4};
   }
 `
 
@@ -34,7 +35,7 @@ export const CalendarModalSection = styled.section`
 
   @media (max-width: ${tabletMin}) {
     padding: ${defaultMargins.m} ${defaultMargins.s};
-    background-color: ${(p) => p.theme.colors.grayscale.g0};
+    background-color: ${colors.grayscale.g0};
 
     h2 {
       margin-top: 0;
@@ -46,6 +47,6 @@ export const CalendarModalBackground = styled.div`
   height: 100%;
 
   @media (max-width: ${tabletMin}) {
-    background-color: ${(p) => p.theme.colors.main.m4};
+    background-color: ${colors.main.m4};
   }
 `

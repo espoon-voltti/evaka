@@ -8,11 +8,11 @@ import styled from 'styled-components'
 import { useForm } from 'lib-common/form/hooks'
 import type { StateOf } from 'lib-common/form/types'
 import { questionTypes } from 'lib-common/generated/api-types/document'
+import { colors } from 'lib-common/themes/evaka-theme'
 import Select from 'lib-components/atoms/dropdowns/Select'
 import TextQuestionDescriptor from 'lib-components/document-templates/question-descriptors/TextQuestionDescriptor'
 import { AsyncFormModal } from 'lib-components/molecules/modals/FormModal'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../../../state/i18n'
 import {

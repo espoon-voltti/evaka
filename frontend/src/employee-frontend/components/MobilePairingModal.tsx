@@ -11,10 +11,10 @@ import type {
   EmployeeId
 } from 'lib-common/generated/api-types/shared'
 import { pendingQuery, useMutationResult, useQuery } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import InputField from 'lib-components/atoms/form/InputField'
 import InfoModal from 'lib-components/molecules/modals/InfoModal'
 import { Bold, fontWeights, P } from 'lib-components/typography'
-import colors from 'lib-customizations/common'
 import { faPlus } from 'lib-icons'
 
 import {

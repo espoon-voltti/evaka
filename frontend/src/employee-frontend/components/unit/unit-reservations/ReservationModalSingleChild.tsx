@@ -37,6 +37,7 @@ import type { ChildId } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
 import { useQueryResult } from 'lib-common/query'
 import type { Repetition } from 'lib-common/reservations'
+import { colors } from 'lib-common/themes/evaka-theme'
 import UnderRowStatusIcon from 'lib-components/atoms/StatusIcon'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { cancelMutation } from 'lib-components/atoms/buttons/MutateButton'
@@ -793,14 +794,14 @@ const TimeInputGrid = styled.div`
 `
 
 const Week = styled.div`
-  color: ${(p) => p.theme.colors.main.m1};
+  color: ${colors.main.m1};
   font-weight: ${fontWeights.semibold};
   grid-column-start: 1;
   grid-column-end: 4;
 `
 
 const Separator = styled.div`
-  border-top: 2px dotted ${(p) => p.theme.colors.grayscale.g15};
+  border-top: 2px dotted ${colors.grayscale.g15};
   margin: ${defaultMargins.s} 0;
   grid-column-start: 1;
   grid-column-end: 4;

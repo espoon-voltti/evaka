@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React, { useState } from 'react'
-import { useTheme } from 'styled-components'
 
 import { constantQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
@@ -30,7 +30,6 @@ import { useInstallAvailability } from './installAvailability'
 
 export const InstallSuggestion = React.memo(function InstallSuggestion() {
   const i18n = useTranslation()
-  const { colors } = useTheme()
   const user = useUser()
   const availability = useInstallAvailability()
   const [expanded, setExpanded] = useState(false)

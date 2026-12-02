@@ -30,6 +30,7 @@ import {
   useMutationResult,
   useQueryResult
 } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { scrollRefIntoView } from 'lib-common/utils/scrolling'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
 import Linkify from 'lib-components/atoms/Linkify'
@@ -48,7 +49,6 @@ import { AlertBox } from 'lib-components/molecules/MessageBoxes'
 import { Bold, H2, InformationText } from 'lib-components/typography'
 import { useRecipients } from 'lib-components/utils/useReplyRecipients'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faAngleLeft, faBoxArchive, faEnvelope, faTrash } from 'lib-icons'
 
 import { getAttachmentUrl } from '../../api/attachments'

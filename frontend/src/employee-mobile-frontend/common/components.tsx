@@ -4,6 +4,7 @@
 
 import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import Title from 'lib-components/atoms/Title'
 import { AsyncButton } from 'lib-components/atoms/buttons/AsyncButton'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -11,7 +12,6 @@ import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
 import { fontWeights } from 'lib-components/typography'
 import type { SpacingSize } from 'lib-components/white-space'
 import { defaultMargins, isSpacingSize } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 const wideButtonCss = css`
   @media screen and (max-width: 1023px) {

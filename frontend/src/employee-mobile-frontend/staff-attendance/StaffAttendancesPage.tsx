@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useSpring } from '@react-spring/web'
 import sortBy from 'lodash/sortBy'
 import React, { Fragment, useCallback, useMemo, useState } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 import { useLocation } from 'wouter'
 
 import type { Result } from 'lib-common/api'
@@ -19,6 +19,7 @@ import type { EmployeeId } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
 import type LocalTime from 'lib-common/local-time'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -33,7 +34,6 @@ import type { TabLink } from 'lib-components/molecules/Tabs'
 import { TabLinks } from 'lib-components/molecules/Tabs'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { fasExclamationTriangle } from 'lib-icons'
 import { faChevronDown, faChevronRight, faChevronUp } from 'lib-icons'
 
@@ -318,7 +318,6 @@ const StaffAttendancesPlanned = React.memo(function StaffAttendancesPlanned({
   unitOrGroup: UnitOrGroup
 }) {
   const { i18n, lang } = useTranslation()
-  const theme = useTheme()
   const today = LocalDate.todayInHelsinkiTz()
 
   const [expandedDate, setExpandedDate] = useState<LocalDate | null>(null)
@@ -391,7 +390,7 @@ const StaffAttendancesPlanned = React.memo(function StaffAttendancesPlanned({
             <div>
               <FontAwesomeIcon
                 icon={expandedDate?.isEqual(date) ? faChevronUp : faChevronDown}
-                color={theme.colors.main.m2}
+                color={colors.main.m2}
                 style={{ fontSize: '24px' }}
               />
             </div>
@@ -417,7 +416,7 @@ const StaffAttendancesPlanned = React.memo(function StaffAttendancesPlanned({
                         <RoundIcon
                           content="K"
                           active={true}
-                          color={theme.colors.accents.a3emerald}
+                          color={colors.accents.a3emerald}
                           size="s"
                         />
                       )}
@@ -432,7 +431,7 @@ const StaffAttendancesPlanned = React.memo(function StaffAttendancesPlanned({
                       <IconWrapper>
                         <FontAwesomeIcon
                           icon={fasExclamationTriangle}
-                          color={theme.colors.status.warning}
+                          color={colors.status.warning}
                         />
                       </IconWrapper>
                       <span data-qa="confidence-warning">
@@ -472,7 +471,7 @@ const StaffAttendancesPlanned = React.memo(function StaffAttendancesPlanned({
                           <RoundIcon
                             content="K"
                             active={true}
-                            color={theme.colors.accents.a3emerald}
+                            color={colors.accents.a3emerald}
                             size="s"
                           />
                         )}
@@ -494,19 +493,18 @@ const StaffAttendancesPlanned = React.memo(function StaffAttendancesPlanned({
 })
 
 const DayRow = styled(FixedSpaceRow)<{ $open: boolean }>`
-  border-left: 4px solid
-    ${(p) => (p.$open ? p.theme.colors.main.m2 : 'transparent')};
+  border-left: 4px solid ${(p) => (p.$open ? colors.main.m2 : 'transparent')};
   padding: 16px;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 `
 
 const ExpandedStaff = styled(FixedSpaceColumn)`
   padding: 16px 8px;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 `
 
 const AbsentStaff = styled.div`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 `
 
 const StaffName = styled.div`
@@ -538,7 +536,7 @@ const NoPlansSeparator = styled(HorizontalLine)`
 
 const AddExternalMemberContainer = styled.div`
   width: 100%;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   box-shadow: 0 0 4px 0 #0f0f0f15;
   position: fixed;
   bottom: ${bottomNavBarHeight}px;
@@ -571,7 +569,6 @@ const StaffSection = React.memo(function StaffSection({
   toggleOpen: () => void
   children: React.ReactNode
 }) {
-  const theme = useTheme()
   return (
     <div data-qa={`${dataQa}-section`}>
       <SectionHeading
@@ -581,7 +578,7 @@ const StaffSection = React.memo(function StaffSection({
       >
         <FontAwesomeIcon
           icon={open ? faChevronDown : faChevronRight}
-          color={theme.colors.main.m2}
+          color={colors.main.m2}
         />
         <SectionTitle data-qa={`${dataQa}-heading`}>
           {title} <SectionCount>{count}</SectionCount>
@@ -603,8 +600,8 @@ const SectionHeading = styled.button`
   cursor: pointer;
   text-align: left;
   font-size: 16px;
-  color: ${(p) => p.theme.colors.main.m2};
-  border-bottom: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  color: ${colors.main.m2};
+  border-bottom: 1px solid ${colors.grayscale.g15};
 `
 
 const SectionTitle = styled.span`

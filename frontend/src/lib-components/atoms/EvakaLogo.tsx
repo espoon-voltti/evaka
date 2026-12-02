@@ -4,6 +4,8 @@
 
 import React from 'react'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 interface Props {
   color?: string
 }
@@ -11,7 +13,7 @@ interface Props {
 export const evakaLogoWidth = 117
 
 export const EvakaLogo = React.memo(function EvakaLogo({
-  color = '#FFF'
+  color = colors.grayscale.g0
 }: Props) {
   return (
     <svg

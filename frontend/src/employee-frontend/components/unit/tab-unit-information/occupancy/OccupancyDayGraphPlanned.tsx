@@ -14,13 +14,13 @@ import { useBoolean } from 'lib-common/form/hooks'
 import type { AttendanceReservationReportRow } from 'lib-common/generated/api-types/reports'
 import HelsinkiDateTime from 'lib-common/helsinki-date-time'
 import type LocalDate from 'lib-common/local-date'
+import { colors } from 'lib-common/themes/evaka-theme'
 import {
   FixedSpaceColumn,
   FixedSpaceRow
 } from 'lib-components/layout/flex-helpers'
 import { H3, Label } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import type { Translations } from '../../../../state/i18n'
 import { useTranslation } from '../../../../state/i18n'

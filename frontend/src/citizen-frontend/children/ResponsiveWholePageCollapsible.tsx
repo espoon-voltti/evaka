@@ -6,8 +6,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import classNames from 'classnames'
 import React, { useId, useState } from 'react'
 import { FocusOn } from 'react-focus-on'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useScrollIntoView } from 'lib-common/utils/scrolling'
 import { useMediaQuery } from 'lib-common/utils/useMediaQuery'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
@@ -55,7 +56,6 @@ export default React.memo(function ResponsiveWholePageCollapsible({
   contentPadding?: SpacingSize
   scrollIntoView?: boolean
 }) {
-  const { colors } = useTheme()
   const ref = useScrollIntoView<HTMLElement>(scrollIntoView)
 
   const showCountIndicator =
@@ -156,7 +156,7 @@ const ResponsiveCollapsibleContainer = styled.div`
     left: 0;
     right: 0;
     z-index: 29;
-    background-color: ${(p) => p.theme.colors.grayscale.g0};
+    background-color: ${colors.grayscale.g0};
     margin-top: 0;
     display: flex;
     flex-direction: column;
@@ -167,10 +167,10 @@ const ResponsiveCollapsibleTitle = styled.div`
   z-index: 30;
   top: 0;
   width: 100%;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.15);
   padding: ${defaultMargins.s};
-  color: ${(p) => p.theme.colors.main.m1};
+  color: ${colors.main.m1};
   font-weight: ${fontWeights.semibold};
   flex-shrink: 0;
 `

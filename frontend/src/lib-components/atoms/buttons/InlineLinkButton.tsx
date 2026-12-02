@@ -8,6 +8,7 @@ import React from 'react'
 import styled, { css } from 'styled-components'
 import { Link } from 'wouter'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { IconSize } from 'lib-components/atoms/icon-size'
 import { diameterByIconSize } from 'lib-components/atoms/icon-size'
 import type { BaseProps } from 'lib-components/utils'
@@ -39,7 +40,7 @@ export type InlineButtonHrefProps = BaseLinkProps & {
 // Shared styles matching the appearance="inline" button from button-visuals.tsx
 const inlineButtonStyles = css<{ $hasText: boolean; $size: IconSize }>`
   ${(p) => (p.$hasText ? defaultButtonTextStyle : '')};
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
   border: none;
   border-radius: ${buttonBorderRadius};
   background: none;
@@ -59,16 +60,16 @@ const inlineButtonStyles = css<{ $hasText: boolean; $size: IconSize }>`
     `};
 
   &:focus-visible {
-    outline: 2px solid ${(p) => p.theme.colors.main.m2Focus};
+    outline: 2px solid ${colors.main.m2Focus};
     outline-offset: 2px;
   }
 
   &:hover {
-    color: ${(p) => p.theme.colors.main.m1};
+    color: ${colors.main.m1};
   }
 
   &:active {
-    color: ${(p) => p.theme.colors.main.m2Active};
+    color: ${colors.main.m2Active};
   }
 
   svg {

@@ -17,6 +17,7 @@ import type {
 } from 'lib-common/generated/api-types/decision'
 import type { DecisionGenericReasoningId } from 'lib-common/generated/api-types/shared'
 import { first, second, useSelectMutation } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Chip } from 'lib-components/atoms/Chip'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
@@ -66,7 +67,7 @@ type EditMode =
   | { type: 'edit'; id: DecisionGenericReasoningId }
 
 const WarningText = styled.span`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-size: 0.9em;
 `
 

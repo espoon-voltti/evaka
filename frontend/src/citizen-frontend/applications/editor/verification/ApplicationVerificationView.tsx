@@ -14,13 +14,13 @@ import type {
   ApplicationDetails as ApplicationDetailsGen,
   ApplicationType
 } from 'lib-common/generated/api-types/application'
+import { colors } from 'lib-common/themes/evaka-theme'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import Container, { ContentArea } from 'lib-components/layout/Container'
 import { H1, P } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
 import { featureFlags } from 'lib-customizations/citizen'
-import colors from 'lib-customizations/common'
 import { faInfo } from 'lib-icons'
 
 import { useTranslation } from '../../../localization'

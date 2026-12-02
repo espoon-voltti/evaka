@@ -14,6 +14,7 @@ import type {
 } from 'lib-common/generated/api-types/invoicing'
 import type { PaymentId } from 'lib-common/generated/api-types/shared'
 import { formatCents } from 'lib-common/money'
+import { colors } from 'lib-common/themes/evaka-theme'
 import Pagination from 'lib-components/Pagination'
 import Title from 'lib-components/atoms/Title'
 import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
@@ -232,5 +233,5 @@ const SectionTitle = styled(Title)`
 `
 
 const MissingDetailsWarning = styled.div`
-  color: ${(p) => p.theme.colors.status.warning};
+  color: ${colors.status.warning};
 `

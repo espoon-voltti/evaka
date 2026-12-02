@@ -6,6 +6,7 @@ import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faTimes } from 'lib-icons'
 
 import RoundIcon from '../atoms/RoundIcon'
@@ -73,9 +74,9 @@ const ToastRoot = styled.div<{
     max-width: 100%;
   }
   padding: ${defaultMargins.s};
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   border-radius: 16px;
-  outline: 1px solid ${(p) => p.theme.colors.main.m1};
+  outline: 1px solid ${colors.main.m1};
   z-index: ${modalZIndex - 5};
   cursor: ${(p) => (p.$showPointer ? 'pointer' : 'auto')};
   pointer-events: auto;
@@ -91,7 +92,7 @@ const CloseButtonWrapper = styled.div`
 `
 
 const CloseButton = styled(IconOnlyButton)`
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
 `
 
 const ToastContainer = styled.div`

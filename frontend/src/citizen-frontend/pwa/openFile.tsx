@@ -4,10 +4,10 @@
 
 import React, { useCallback, useContext, useRef } from 'react'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { isIOS } from 'lib-common/utils/helpers'
 import { NotificationsContext } from 'lib-components/Notifications'
 import { OpenFileContext, openInNewTab } from 'lib-components/utils/openFile'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../localization'
 

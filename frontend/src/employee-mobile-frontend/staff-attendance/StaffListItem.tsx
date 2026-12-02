@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 import { Link } from 'wouter'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { Bold } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { farUser } from 'lib-icons'
 
 import { routes } from '../App'
@@ -80,8 +80,6 @@ export default React.memo(function StaffListItem({
   type,
   occupancyEffect
 }: Staff & { unitOrGroup: UnitOrGroup }) {
-  const theme = useTheme()
-
   const link = (
     type === 'external'
       ? routes.externalStaffAttendance(unitOrGroup, id)
@@ -105,7 +103,7 @@ export default React.memo(function StaffListItem({
             <RoundIcon
               content="K"
               active={true}
-              color={theme.colors.accents.a3emerald}
+              color={colors.accents.a3emerald}
               size="s"
             />
           )}

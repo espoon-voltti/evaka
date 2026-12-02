@@ -13,11 +13,10 @@ import type {
 } from 'lib-common/generated/api-types/absence'
 import type { ChildId } from 'lib-common/generated/api-types/shared'
 import type LocalDate from 'lib-common/local-date'
+import { absenceColors, colors } from 'lib-common/themes/evaka-theme'
 import type TimeRange from 'lib-common/time-range'
 import type { UUID } from 'lib-common/types'
 import Tooltip from 'lib-components/atoms/Tooltip'
-import { absenceColors } from 'lib-customizations/common'
-import colors from 'lib-customizations/common'
 import { featureFlags } from 'lib-customizations/employee'
 
 import type { SelectedCell } from './GroupMonthCalendar'

@@ -15,6 +15,7 @@ import type {
   ChildId,
   ServiceApplicationId
 } from 'lib-common/generated/api-types/shared'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
 import AddButton from 'lib-components/atoms/buttons/AddButton'
@@ -36,7 +37,6 @@ import {
 } from 'lib-components/molecules/modals/BaseModal'
 import { H1, H2, Label, P } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faLockAlt } from 'lib-icons'
 import { faTrash, faFile } from 'lib-icons'
 import { faTimes } from 'lib-icons'

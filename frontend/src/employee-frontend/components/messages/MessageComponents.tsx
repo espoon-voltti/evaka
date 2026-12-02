@@ -6,9 +6,9 @@ import styled from 'styled-components'
 
 import { formatDateOrTime } from 'lib-common/date'
 import type HelsinkiDateTime from 'lib-common/helsinki-date-time'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 export const MessageRow = styled.div<{ $unread?: boolean }>`
   display: flex;

@@ -16,6 +16,7 @@ import type { Action } from 'lib-common/generated/action'
 import type { DaycareId } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useIdRouteParam } from 'lib-common/useRouteParams'
 import Container, { ContentArea } from 'lib-components/layout/Container'
 import { TabLinks } from 'lib-components/molecules/Tabs'
@@ -245,8 +246,8 @@ export const NotificationCounter = styled.div`
   align-items: center;
 
   border-radius: 50%;
-  background-color: ${(p) => p.theme.colors.status.warning};
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.status.warning};
+  color: ${colors.grayscale.g0};
   margin-left: ${defaultMargins.xs};
   font-weight: ${fontWeights.bold};
   font-size: 0.75em;

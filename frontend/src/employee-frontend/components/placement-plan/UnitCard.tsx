@@ -18,11 +18,11 @@ import type {
 } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { SelectionChip } from 'lib-components/atoms/Chip'
 import CrossIconButton from 'lib-components/atoms/buttons/CrossIconButton'
 import { Bold, H1, InformationText, Title } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faLink } from 'lib-icons'
 
 import { useTranslation } from '../../state/i18n'

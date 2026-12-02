@@ -12,6 +12,7 @@ import type {
   Income,
   IncomeTypeOptions
 } from 'lib-common/generated/api-types/invoicing'
+import { colors } from 'lib-common/themes/evaka-theme'
 import Title from 'lib-components/atoms/Title'
 import ListGrid from 'lib-components/layout/ListGrid'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
@@ -138,7 +139,7 @@ function IncomeAttachments({ attachments }: { attachments: Attachment[] }) {
 }
 
 const FileIcon = styled(FontAwesomeIcon)`
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
   margin-right: ${defaultMargins.s};
 `
 

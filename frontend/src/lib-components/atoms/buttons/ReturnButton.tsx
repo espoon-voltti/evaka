@@ -5,6 +5,7 @@
 import React, { useCallback } from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faAngleLeft } from 'lib-icons'
 
 import { defaultMargins } from '../../white-space'
@@ -33,10 +34,10 @@ export const ReturnButtonWrapper = styled.div<WrapperProps>`
 `
 
 const DarkerInlineButton = styled(Button)`
-  color: ${(p) => p.theme.colors.main.m1};
+  color: ${colors.main.m1};
 
   &:hover {
-    color: ${(p) => p.theme.colors.main.m2Hover};
+    color: ${colors.main.m2Hover};
   }
 `
 

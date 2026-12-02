@@ -7,7 +7,7 @@ import React, { useMemo } from 'react'
 import styled from 'styled-components'
 
 import type { DayReservationStatisticsResult } from 'lib-common/generated/api-types/reservations'
-import colors from 'lib-customizations/common'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 import { useTranslation } from '../common/i18n'
 import type { UnitOrGroup } from '../common/unit-or-group'

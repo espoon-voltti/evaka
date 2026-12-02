@@ -4,6 +4,8 @@
 
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 import { tabletMin } from '../breakpoints'
 import { defaultMargins } from '../white-space'
 
@@ -18,7 +20,7 @@ const HorizontalLine = styled.hr<{
   border: none;
   border-bottom-width: 1px;
   border-bottom-style: ${(p) => (p.$dashed ? 'dashed' : 'solid')};
-  border-bottom-color: ${(p) => p.theme.colors.grayscale.g15};
+  border-bottom-color: ${colors.grayscale.g15};
 
   @media (max-width: ${tabletMin}) {
     margin-block-start: ${(p) =>

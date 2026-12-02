@@ -13,6 +13,7 @@ import type {
 } from 'lib-common/generated/api-types/holidayperiod'
 import type { ReservationChild } from 'lib-common/generated/api-types/reservations'
 import type { ChildId } from 'lib-common/generated/api-types/shared'
+import { colors } from 'lib-common/themes/evaka-theme'
 import ExternalLink from 'lib-components/atoms/ExternalLink'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
 import { PersonName } from 'lib-components/molecules/PersonNames'
@@ -134,5 +135,5 @@ export default React.memo(function FixedPeriodSelectionModal({
 })
 
 const HolidaySection = styled.div`
-  background: white;
+  background: ${colors.grayscale.g0};
 `

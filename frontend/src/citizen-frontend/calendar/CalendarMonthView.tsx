@@ -5,7 +5,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { MutableRefObject } from 'react'
 import React, { useCallback, useEffect, useMemo, useRef } from 'react'
-import styled, { css, useTheme } from 'styled-components'
+import styled, { css } from 'styled-components'
 
 import type FiniteDateRange from 'lib-common/finite-date-range'
 import type { CitizenCalendarEvent } from 'lib-common/generated/api-types/calendarevent'
@@ -15,6 +15,7 @@ import type {
 } from 'lib-common/generated/api-types/reservations'
 import LocalDate from 'lib-common/local-date'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import Container, { ContentArea } from 'lib-components/layout/Container'
@@ -25,7 +26,6 @@ import {
 import { fontWeights, H1 } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
 import { featureFlags } from 'lib-customizations/citizen'
-import colors from 'lib-customizations/common'
 import {
   faCalendar,
   faCalendarAlt,
@@ -538,8 +538,6 @@ const Day = React.memo(function Day({
     [day.date, events]
   )
 
-  const theme = useTheme()
-
   const i18n = useTranslation()
 
   return (
@@ -564,7 +562,7 @@ const Day = React.memo(function Day({
           <CalendarEventCountContainer
             aria-label={`${eventCount} ${i18n.calendar.eventsCount}`}
           >
-            <FontAwesomeIcon color={theme.colors.main.m2} icon={faCalendar} />
+            <FontAwesomeIcon color={colors.main.m2} icon={faCalendar} />
             <CalendarEventCount data-qa="event-count">
               {eventCount}
             </CalendarEventCount>
@@ -673,7 +671,7 @@ const StickyTopBar = styled.div`
   z-index: 2;
   width: 100%;
   height: 80px;
-  background: ${(p) => p.theme.colors.grayscale.g0};
+  background: ${colors.grayscale.g0};
   box-shadow: 0 -4px 8px 2px #0000000a;
   margin-bottom: ${defaultMargins.L};
 `
@@ -744,7 +742,7 @@ const WeekNumber = styled(HeadingCell)`
 `
 
 const MonthTitle = styled(H1).attrs({ $noMargin: true })`
-  color: ${(p) => p.theme.colors.main.m1};
+  color: ${colors.main.m1};
   align-items: center;
   display: flex;
   /* Reserve enough width for the longest localized month name plus the
@@ -767,12 +765,12 @@ const DayCell = styled.button<{
   padding: ${defaultMargins.s};
   background-color: ${(p) =>
     p.$highlight === 'nonEditableAbsence' || p.$highlight === 'holiday'
-      ? p.theme.colors.grayscale.g15
+      ? colors.grayscale.g15
       : p.$highlight === 'holidayPeriod'
-        ? p.theme.colors.accents.a10powder
+        ? colors.accents.a10powder
         : p.$highlight === 'past'
-          ? p.theme.colors.grayscale.g4
-          : p.theme.colors.grayscale.g0};
+          ? colors.grayscale.g4
+          : colors.grayscale.g0};
   border: none;
   outline: 1px solid ${colors.grayscale.g15};
   cursor: pointer;
@@ -796,7 +794,7 @@ const DayCell = styled.button<{
       : ''};
 
   &:focus-visible {
-    outline: 2px solid ${(p) => p.theme.colors.main.m2};
+    outline: 2px solid ${colors.main.m2};
     z-index: 1;
   }
 `

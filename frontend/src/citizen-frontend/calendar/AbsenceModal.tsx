@@ -23,6 +23,7 @@ import type { PersonId } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
 import { formatPersonName } from 'lib-common/names'
 import { constantQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { scrollIntoViewSoftKeyboard } from 'lib-common/utils/scrolling'
 import { SelectionChip } from 'lib-components/atoms/Chip'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
@@ -387,7 +388,7 @@ export default React.memo(function AbsenceModal({
 })
 
 const Warning = styled.div`
-  color: ${(p) => p.theme.colors.accents.a2orangeDark};
+  color: ${colors.accents.a2orangeDark};
 `
 
 export const LineContainer = styled.div`

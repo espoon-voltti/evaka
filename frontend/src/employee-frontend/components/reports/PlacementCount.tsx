@@ -13,6 +13,7 @@ import type { PlacementType } from 'lib-common/generated/api-types/placement'
 import type { PlacementCountAreaResult } from 'lib-common/generated/api-types/reports'
 import LocalDate from 'lib-common/local-date'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { Arg0 } from 'lib-common/types'
 import Title from 'lib-components/atoms/Title'
 import ReturnButton from 'lib-components/atoms/buttons/ReturnButton'
@@ -59,7 +60,7 @@ const placementTypes: readonly PlacementType[] = [
 
 const AccordionIcon = styled(FontAwesomeIcon)`
   cursor: pointer;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   padding-right: 1em;
 `
 
@@ -78,7 +79,7 @@ const BoldTd = styled(Td)`
 `
 
 const StyledTfoot = styled(Tfoot)`
-  background-color: ${(props) => props.theme.colors.grayscale.g4};
+  background-color: ${colors.grayscale.g4};
 `
 
 const Wrapper = styled.div`

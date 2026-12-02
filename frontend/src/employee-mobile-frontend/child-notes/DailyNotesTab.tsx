@@ -17,6 +17,7 @@ import type {
   DaycareId
 } from 'lib-common/generated/api-types/shared'
 import { useMutation, useMutationResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { ChipWrapper, SelectionChip } from 'lib-components/atoms/Chip'
 import { AsyncButton } from 'lib-components/atoms/buttons/AsyncButton'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -63,7 +64,7 @@ const Time = styled.div`
 const StickyActionContainer = styled.section`
   position: sticky;
   bottom: 0;
-  background-color: ${(p) => p.theme.colors.grayscale.g4};
+  background-color: ${colors.grayscale.g4};
   padding: ${defaultMargins.s};
 `
 

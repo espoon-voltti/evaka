@@ -35,6 +35,7 @@ import type {
 } from 'lib-common/generated/api-types/shared'
 import { formatCents, parseCents } from 'lib-common/money'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import AddButton from 'lib-components/atoms/buttons/AddButton'
@@ -625,7 +626,7 @@ const ChildNameLink = styled(Link)`
   width: fit-content;
 
   ${H4} {
-    color: ${(p) => p.theme.colors.main.m2};
+    color: ${colors.main.m2};
   }
 `
 

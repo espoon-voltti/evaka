@@ -4,7 +4,7 @@
 
 import styled from 'styled-components'
 
-import colors from 'lib-customizations/common'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 interface StatusIconContainerProps {
   $color: string

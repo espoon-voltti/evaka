@@ -4,6 +4,8 @@
 
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 import { IconOnlyButton } from '../atoms/buttons/IconOnlyButton'
 import { fontWeights } from '../typography'
 import { defaultMargins } from '../white-space'
@@ -40,15 +42,15 @@ export const Container = styled.div<{ $isRead: boolean; $active: boolean }>`
   text-align: left;
   width: 100%;
 
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  background-color: ${colors.grayscale.g0};
+  color: ${colors.grayscale.g100};
   padding: ${defaultMargins.s};
   cursor: pointer;
-  border-top: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  border-top: 1px solid ${colors.grayscale.g15};
   position: relative;
 
   &:focus-visible {
-    outline: 2px solid ${(p) => p.theme.colors.main.m2Focus};
+    outline: 2px solid ${colors.main.m2Focus};
     outline-offset: -2px;
   }
 
@@ -76,7 +78,7 @@ export const Container = styled.div<{ $isRead: boolean; $active: boolean }>`
     !p.$isRead
       ? `
     &:before {
-      background-color: ${p.theme.colors.status.success};
+      background-color: ${colors.status.success};
       width: 6px;
       position: absolute;
       left: 0;
@@ -87,7 +89,7 @@ export const Container = styled.div<{ $isRead: boolean; $active: boolean }>`
   `
       : ''}
 
-  ${(p) => (p.$active ? `background-color: ${p.theme.colors.main.m4};` : '')}
+  ${(p) => (p.$active ? `background-color: ${colors.main.m4};` : '')}
 `
 
 export const ThreadContainer = styled.div`

@@ -9,6 +9,7 @@ import React, { useMemo, useRef } from 'react'
 import styled from 'styled-components'
 
 import type { BoundFormState } from 'lib-common/form/hooks'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 import UnderRowStatusIcon from '../atoms/StatusIcon'
 import type { InputInfo, TextInputProps } from '../atoms/form/InputField'
@@ -22,14 +23,13 @@ import { defaultMargins } from '../white-space'
 
 const SingleNumberInput = styled(StyledInput)<{ $invalid?: boolean }>`
   border: 1px solid
-    ${(p) =>
-      p.$invalid ? p.theme.colors.status.danger : p.theme.colors.main.m2};
+    ${(p) => (p.$invalid ? colors.status.danger : colors.main.m2)};
   text-align: center;
 
   font-family: 'Montserrat', sans-serif;
   font-size: 2rem;
   font-weight: ${fontWeights.semibold};
-  color: ${(p) => p.theme.colors.main.m1};
+  color: ${colors.main.m1};
 `
 
 const Centered = styled.div`

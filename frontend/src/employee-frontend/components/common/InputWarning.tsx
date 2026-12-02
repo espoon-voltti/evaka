@@ -5,7 +5,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import styled from 'styled-components'
 
-import colors from 'lib-customizations/common'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { fasExclamationTriangle } from 'lib-icons'
 
 interface Props {

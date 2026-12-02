@@ -6,6 +6,8 @@ import { transparentize } from 'polished'
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 import { spinnerOverlayZIndex } from '../../layout/z-helpers'
 import type { SpacingSize } from '../../white-space'
 import { defaultMargins } from '../../white-space'
@@ -15,8 +17,8 @@ export const Spinner = styled.div<{ $size?: string }>`
   width: ${(p) => p.$size ?? defaultMargins.XXL};
   height: ${(p) => p.$size ?? defaultMargins.XXL};
 
-  border: 5px solid ${(p) => transparentize(0.8, p.theme.colors.main.m2)};
-  border-left-color: ${(p) => p.theme.colors.main.m2};
+  border: 5px solid ${transparentize(0.8, colors.main.m2)};
+  border-left-color: ${colors.main.m2};
   animation: spin 1.1s infinite linear;
 
   &:after {
@@ -71,7 +73,7 @@ const SpinnerOverlayRoot = styled.div`
   left: 0;
   bottom: 0;
   min-height: 80px;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   opacity: 0.8;
   z-index: ${spinnerOverlayZIndex};
   display: flex;

@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import type {
   Language,
   PublicUnit
 } from 'lib-common/generated/api-types/daycare'
-import type { Theme } from 'lib-common/theme'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import ExternalLink from 'lib-components/atoms/ExternalLink'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -43,7 +43,6 @@ export default React.memo(function PreferredUnitBox({
   moveDown
 }: PreferredUnitBoxProps) {
   const { translations: t } = deps
-  const { colors } = useTheme()
 
   const providerTypeText =
     unit.providerType === 'PRIVATE_SERVICE_VOUCHER'
@@ -93,7 +92,7 @@ export default React.memo(function PreferredUnitBox({
             )}
           </FixedSpaceColumn>
           <FixedSpaceFlexWrap $horizontalSpacing="xs" $verticalSpacing="xs">
-            <StaticChip $color={unitLanguageColors(colors)[unit.language]}>
+            <StaticChip $color={unitLanguageColors[unit.language]}>
               {
                 t.applications.editor.unitPreference.units.preferences[
                   unit.language
@@ -153,20 +152,18 @@ export default React.memo(function PreferredUnitBox({
   )
 })
 
-const unitLanguageColors = (
-  colors: Theme['colors']
-): Record<Language, string> => ({
+const unitLanguageColors: Record<Language, string> = {
   fi: colors.main.m3,
   sv: colors.accents.a5orangeLight,
   en: colors.accents.a10powder
-})
+}
 
 const noOp = () => undefined
 
 const Wrapper = styled.div`
   display: flex;
   flex-direction: row;
-  border: 1px solid ${(p) => p.theme.colors.main.m2};
+  border: 1px solid ${colors.main.m2};
   box-sizing: border-box;
   box-shadow: 0 4px 4px rgba(0, 0, 0, 0.15);
   border-radius: 2px;

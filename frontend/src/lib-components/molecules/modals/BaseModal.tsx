@@ -8,6 +8,7 @@ import type { FocusEventHandler } from 'react'
 import React, { useId, useState } from 'react'
 import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { tabletMin, zoomedMobileMax } from 'lib-components/breakpoints'
 import { modalZIndex } from 'lib-components/layout/z-helpers'
@@ -122,7 +123,7 @@ const CloseButton = styled(IconOnlyButton)`
   position: absolute;
   top: ${defaultMargins.s};
   right: ${defaultMargins.s};
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 `
 
 export const ModalCloseButton = React.memo(function ModalCloseButton({
@@ -168,7 +169,7 @@ const ModalContainer = styled.div<{
     calc(100vw - 2 * ${defaultMargins.xxs})
   );
   max-height: calc(100vh - 2 * ${defaultMargins.s});
-  background: ${(p) => p.theme.colors.grayscale.g0};
+  background: ${colors.grayscale.g0};
   overflow-x: visible;
   box-shadow: 0 15px 75px 0 rgba(0, 0, 0, 0.5);
   border-radius: 2px;
@@ -221,14 +222,14 @@ const ModalWrapper = styled.div<{ $zIndex?: number }>`
 `
 
 const ModalIcon = styled.div<{ $type?: ModalType }>`
-  background: ${({ $type = 'info', ...p }) => p.theme.colors.status[$type]};
+  background: ${({ $type = 'info' }) => colors.status[$type]};
   font-size: 36px;
   border-radius: 50%;
   line-height: 60px;
   height: 60px;
   width: 60px;
   text-align: center;
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  color: ${colors.grayscale.g0};
   margin: auto;
 `
 

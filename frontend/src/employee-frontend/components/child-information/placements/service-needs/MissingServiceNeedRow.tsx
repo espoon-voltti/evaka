@@ -8,9 +8,9 @@ import styled from 'styled-components'
 
 import type { ServiceNeedOption } from 'lib-common/generated/api-types/serviceneed'
 import type LocalDate from 'lib-common/local-date'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { Td, Tr } from 'lib-components/layout/Table'
-import colors from 'lib-customizations/common'
 import { faPlus } from 'lib-icons'
 
 import { useTranslation } from '../../../../state/i18n'

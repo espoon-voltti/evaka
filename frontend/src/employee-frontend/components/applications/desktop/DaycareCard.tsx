@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import orderBy from 'lodash/orderBy'
 import type { RefObject } from 'react'
 import React, { useContext, useMemo } from 'react'
-import styled, { css, keyframes, useTheme } from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 
 import { combine } from 'lib-common/api'
 import { useBoolean } from 'lib-common/form/hooks'
@@ -16,6 +16,7 @@ import type {
 } from 'lib-common/generated/api-types/application'
 import type { ApplicationId } from 'lib-common/generated/api-types/shared'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
@@ -58,7 +59,6 @@ export default React.memo(function DaycareCard({
   ref: RefObject<HTMLDivElement | null> | undefined
 }) {
   const { i18n } = useTranslation()
-  const { colors } = useTheme()
   const { occupancyPeriodStart } = useContext(ApplicationUIContext)
   const unitDetails = useQueryResult(
     getPlacementDesktopDaycareQuery({
@@ -262,10 +262,10 @@ export default React.memo(function DaycareCard({
 
 const Card = styled.div<{ $highlighted: boolean }>`
   min-width: 400px;
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  border: 1px solid ${colors.grayscale.g15};
   border-radius: 4px;
   padding: ${defaultMargins.s};
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   ${(p) =>
     p.$highlighted
       ? css`
@@ -287,14 +287,14 @@ const blinkShadow = keyframes`
 `
 
 const OccupanciesArea = styled.div`
-  background-color: ${(p) => p.theme.colors.grayscale.g4};
+  background-color: ${colors.grayscale.g4};
   padding: ${defaultMargins.xs};
 `
 
 const OccupancyLabel = styled(Label)`
   font-size: 14px;
   font-weight: 600;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 `
 
 const OccupancyPercentage = styled.span`
@@ -308,7 +308,7 @@ const OccupancyPercentageDraft = styled(OccupancyPercentage)`
 
 const OccupancyWarning = styled.div`
   background-color: #ffe5e6;
-  border: 1px solid ${(p) => p.theme.colors.status.danger};
+  border: 1px solid ${colors.status.danger};
   border-radius: 4px;
   padding: 2px ${defaultMargins.xs};
   margin-top: -2px;
@@ -317,5 +317,5 @@ const OccupancyWarning = styled.div`
 const PlacementDraftsLabel = styled(Label)`
   font-size: 14px;
   font-weight: 600;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 `

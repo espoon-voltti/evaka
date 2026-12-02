@@ -5,7 +5,7 @@
 import orderBy from 'lodash/orderBy'
 import sortBy from 'lodash/sortBy'
 import React, { useCallback, useContext, useMemo, useState } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import { combine, isLoading } from 'lib-common/api'
 import type { Action } from 'lib-common/generated/action'
@@ -23,6 +23,7 @@ import type {
 } from 'lib-common/generated/api-types/shared'
 import type { MutationDescription } from 'lib-common/query'
 import { constantQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import { ExpandableList } from 'lib-components/atoms/ExpandableList'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
@@ -153,7 +154,6 @@ function AclRow({
   unitGroups: Record<UUID, DaycareGroupResponse> | undefined
 }) {
   const { i18n } = useTranslation()
-  const theme = useTheme()
   const deleteMutation: MutationDescription<
     { unitId: DaycareId; employeeId: EmployeeId },
     void
@@ -196,7 +196,7 @@ function AclRow({
                   <RoundIcon
                     content="K"
                     active={true}
-                    color={theme.colors.accents.a3emerald}
+                    color={colors.accents.a3emerald}
                     size="s"
                   />
                 </Tooltip>
@@ -446,7 +446,6 @@ function TemporaryEmployeesTable({
   deletePermitted: boolean
 }) {
   const { i18n } = useTranslation()
-  const theme = useTheme()
 
   const orderedRows = useMemo(
     () =>
@@ -495,7 +494,7 @@ function TemporaryEmployeesTable({
                       <RoundIcon
                         content="K"
                         active={true}
-                        color={theme.colors.accents.a3emerald}
+                        color={colors.accents.a3emerald}
                         size="s"
                       />
                     </Tooltip>
@@ -855,7 +854,7 @@ export default React.memo(function UnitAccessControl({
 
 const ExtraSpan = styled.span`
   font-size: 14px;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-weight: 600;
 `
 

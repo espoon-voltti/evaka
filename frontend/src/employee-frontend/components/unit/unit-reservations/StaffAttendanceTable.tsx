@@ -41,6 +41,7 @@ import LocalTime from 'lib-common/local-time'
 import { formatPersonName } from 'lib-common/names'
 import { useMutationResult } from 'lib-common/query'
 import { presentInGroup } from 'lib-common/staff-attendance'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import Tooltip from 'lib-components/atoms/Tooltip'
@@ -52,7 +53,6 @@ import { AlertBox } from 'lib-components/molecules/MessageBoxes'
 import { fontWeights, Italic, P } from 'lib-components/typography'
 import type { BaseProps } from 'lib-components/utils'
 import { defaultMargins } from 'lib-components/white-space'
-import { colors } from 'lib-customizations/common'
 import { faCircleEllipsisVertical, fasExclamationTriangle } from 'lib-icons'
 
 import { useTranslation } from '../../../state/i18n'
@@ -546,7 +546,7 @@ function getUniqueAttendanceDates(
 }
 
 const BottomSumTr = styled.tr`
-  background-color: ${(p) => p.theme.colors.grayscale.g4};
+  background-color: ${colors.grayscale.g4};
   font-weight: ${fontWeights.semibold};
 `
 
@@ -918,11 +918,11 @@ function renderTime(
 }
 
 const NoTime = styled.span`
-  color: ${(p) => p.theme.colors.grayscale.g35};
+  color: ${colors.grayscale.g35};
 `
 
 const Warning = styled.span`
-  color: ${(p) => p.theme.colors.accents.a2orangeDark};
+  color: ${colors.accents.a2orangeDark};
 `
 
 function computeModalAttendances(
@@ -1273,9 +1273,7 @@ const AttendanceCell = styled.div<{ $automaticDeparture?: boolean }>`
   padding: ${defaultMargins.xs};
   gap: ${defaultMargins.xs};
   background-color: ${(p) =>
-    p.$automaticDeparture
-      ? p.theme.colors.status.warningBackground
-      : 'transparent'};
+    p.$automaticDeparture ? colors.status.warningBackground : 'transparent'};
 `
 
 const AttendanceTime = styled.span`

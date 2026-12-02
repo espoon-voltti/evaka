@@ -7,10 +7,10 @@ import styled from 'styled-components'
 import { useLocation } from 'wouter'
 
 import type { AttendanceChild } from 'lib-common/generated/api-types/attendance'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faArrowRotateLeft } from 'lib-icons'
 
 import { routes } from '../../App'

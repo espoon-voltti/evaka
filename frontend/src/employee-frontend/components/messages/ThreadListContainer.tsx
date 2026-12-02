@@ -19,13 +19,13 @@ import type {
 import { fromUuid } from 'lib-common/id-type'
 import { formatPersonName } from 'lib-common/names'
 import { useMutationResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import Pagination from 'lib-components/Pagination'
 import Select from 'lib-components/atoms/dropdowns/Select'
 import { ContentArea } from 'lib-components/layout/Container'
 import EmptyMessageFolder from 'lib-components/messages/EmptyMessageFolder'
 import { AsyncFormModal } from 'lib-components/molecules/modals/FormModal'
 import { H1, H2 } from 'lib-components/typography'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../../state/i18n'
 

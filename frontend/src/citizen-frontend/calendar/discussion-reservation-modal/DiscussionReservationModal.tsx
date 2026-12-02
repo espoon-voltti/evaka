@@ -26,6 +26,7 @@ import type {
 } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
 import { capitalizeFirstLetter } from 'lib-common/string'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import {
@@ -46,7 +47,6 @@ import { PersonName } from 'lib-components/molecules/PersonNames'
 import { PlainModal } from 'lib-components/molecules/modals/BaseModal'
 import { H1, H2, H3, Label, P } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faArrowLeft } from 'lib-icons'
 import { faTimes } from 'lib-icons'
 

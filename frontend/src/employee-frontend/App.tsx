@@ -4,10 +4,8 @@
 
 import { ErrorBoundary } from '@sentry/react'
 import React, { useContext } from 'react'
-import { ThemeProvider } from 'styled-components'
 import { Redirect, useLocation } from 'wouter'
 
-import theme from 'lib-common/themes/evaka-theme'
 import { Notifications } from 'lib-components/Notifications'
 import { EnvironmentLabel } from 'lib-components/atoms/EnvironmentLabel'
 import ErrorPage from 'lib-components/molecules/ErrorPage'
@@ -38,21 +36,19 @@ export function App({ children }: { children?: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <I18nContextProvider>
-        <ThemeProvider theme={theme}>
-          <ErrorBoundary
-            fallback={() => (
-              <ErrorPage basePath="/employee" labels={i18n.errorPage} />
-            )}
-          >
-            <UserContextProvider>
-              <StateProvider>
-                <Content>{children}</Content>
-                <div id="datepicker-container" />
-                <div id="tooltip-container" data-qa="tooltip-container" />
-              </StateProvider>
-            </UserContextProvider>
-          </ErrorBoundary>
-        </ThemeProvider>
+        <ErrorBoundary
+          fallback={() => (
+            <ErrorPage basePath="/employee" labels={i18n.errorPage} />
+          )}
+        >
+          <UserContextProvider>
+            <StateProvider>
+              <Content>{children}</Content>
+              <div id="datepicker-container" />
+              <div id="tooltip-container" data-qa="tooltip-container" />
+            </StateProvider>
+          </UserContextProvider>
+        </ErrorBoundary>
       </I18nContextProvider>
     </QueryClientProvider>
   )

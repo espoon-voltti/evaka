@@ -8,8 +8,9 @@ import classNames from 'classnames'
 import type { Property } from 'csstype'
 import { readableColor } from 'polished'
 import React, { useCallback } from 'react'
-import styled, { css, useTheme } from 'styled-components'
+import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faCheck } from 'lib-icons'
 
 import { tabletMin } from '../breakpoints'
@@ -33,17 +34,13 @@ export const StaticChip = styled.div<{
   background-color: ${(p) => p.$color};
   color: ${(p) =>
     p.$textColor ??
-    readableColor(
-      p.$color,
-      p.theme.colors.grayscale.g0,
-      p.theme.colors.grayscale.g100
-    )};
+    readableColor(p.$color, colors.grayscale.g0, colors.grayscale.g100)};
   padding: ${defaultMargins.xxs}
     calc(${defaultMargins.xs} + ${defaultMargins.xxs});
 
   outline: none;
   &:focus-visible {
-    outline: 2px solid ${(p) => p.theme.colors.main.m3};
+    outline: 2px solid ${colors.main.m3};
     outline-offset: 2px;
   }
   ${(p) =>
@@ -150,7 +147,7 @@ const SelectionChipWrapper = styled.div`
 
   &:focus-visible,
   &:has(:focus-visible) {
-    border-color: ${(p) => p.theme.colors.main.m1};
+    border-color: ${colors.main.m1};
   }
 
   padding: 2px;
@@ -163,18 +160,18 @@ const SelectionChipInnerWrapper = styled.div`
   position: relative;
   border-radius: 1000px;
   padding: 0 calc(${defaultMargins.xs} + ${defaultMargins.xxs});
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
-  color: ${(p) => p.theme.colors.main.m2};
-  border: 1px solid ${(p) => p.theme.colors.main.m2};
+  background-color: ${colors.grayscale.g0};
+  color: ${colors.main.m2};
+  border: 1px solid ${colors.main.m2};
   min-height: 36px;
   &.checked {
-    background-color: ${(p) => p.theme.colors.main.m2};
-    color: ${(p) => p.theme.colors.grayscale.g0};
+    background-color: ${colors.main.m2};
+    color: ${colors.grayscale.g0};
   }
   &.disabled {
-    background-color: ${(p) => p.theme.colors.grayscale.g4};
-    color: ${(p) => p.theme.colors.grayscale.g70};
-    border: 1px solid ${(p) => p.theme.colors.grayscale.g35};
+    background-color: ${colors.grayscale.g4};
+    color: ${colors.grayscale.g70};
+    border: 1px solid ${colors.grayscale.g35};
   }
 
   @media (max-width: ${tabletMin}) {
@@ -189,7 +186,7 @@ const IconWrapper = styled.div`
   margin-right: ${defaultMargins.xs};
 
   font-size: 24px;
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  color: ${colors.grayscale.g0};
 `
 
 export const ChipWrapper = styled.div<{
@@ -311,8 +308,6 @@ export const Chip = React.memo(function Chip({
   iconCircle,
   'data-qa': dataQa
 }: ChipProps) {
-  const { colors } = useTheme()
-
   const palettes: Record<ChipColorPaletteKey, ChipColorPalette> = {
     green: {
       backgroundColor: '#E9F6EA',
@@ -320,7 +315,7 @@ export const Chip = React.memo(function Chip({
       iconColor: colors.status.success
     },
     orange: {
-      backgroundColor: '#FFEEE0',
+      backgroundColor: colors.status.warningBackground,
       textColor: '#814113',
       iconColor: colors.status.warning
     },

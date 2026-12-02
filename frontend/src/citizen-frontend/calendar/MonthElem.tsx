@@ -9,6 +9,7 @@ import styled, { css } from 'styled-components'
 import type { CitizenCalendarEvent } from 'lib-common/generated/api-types/calendarevent'
 import type { ReservationResponseDay } from 'lib-common/generated/api-types/reservations'
 import type LocalDate from 'lib-common/local-date'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import {
   ExpandingInfoBox,
@@ -16,7 +17,6 @@ import {
 } from 'lib-components/molecules/ExpandingInfo'
 import { fontWeights, H2, H3 } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faArrowsRotate, fasExclamationTriangle } from 'lib-icons'
 
 import { useTranslation } from '../localization'
@@ -147,8 +147,8 @@ const titleStyles = css`
   display: flex;
   justify-content: flex-start;
   align-items: center;
-  background-color: ${(p) => p.theme.colors.main.m4};
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  background-color: ${colors.main.m4};
+  color: ${colors.grayscale.g100};
   font-family: 'Open Sans', 'Arial', sans-serif;
   font-weight: ${fontWeights.semibold};
 `
@@ -158,7 +158,7 @@ const MonthTitle = styled(H2)`
   ${titleStyles};
 `
 const MonthFetchPrevious = styled.div`
-  background-color: ${(p) => p.theme.colors.main.m4};
+  background-color: ${colors.main.m4};
   padding: ${defaultMargins.s};
   display: flex;
   justify-content: center;
@@ -182,9 +182,9 @@ const MonthSummaryContainer = styled.div`
   }
 
   padding: ${defaultMargins.s};
-  background-color: ${(p) => p.theme.colors.main.m4};
+  background-color: ${colors.main.m4};
   border-top: 6px solid ${colors.main.m3};
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
   font-family: 'Open Sans', 'Arial', sans-serif;
 `
 

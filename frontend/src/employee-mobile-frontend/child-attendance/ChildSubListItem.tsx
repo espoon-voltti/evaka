@@ -8,11 +8,11 @@ import styled from 'styled-components'
 
 import type LocalDate from 'lib-common/local-date'
 import { reservationHasTimes } from 'lib-common/reservations'
+import { colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { PersonName } from 'lib-components/molecules/PersonNames'
 import { Bold } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import { getTodaysServiceTimes } from '../common/dailyServiceTimes'
 import { useTranslation } from '../common/i18n'

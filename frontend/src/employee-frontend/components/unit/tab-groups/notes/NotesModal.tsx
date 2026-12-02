@@ -14,6 +14,7 @@ import type {
   GroupNoteId
 } from 'lib-common/generated/api-types/shared'
 import { useMutationResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { StickyNoteTab } from 'lib-components/employee/notes/StickyNoteTab'
@@ -22,7 +23,6 @@ import { ContentArea } from 'lib-components/layout/Container'
 import { PlainModal } from 'lib-components/molecules/modals/BaseModal'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faTimes } from 'lib-icons'
 
 import type { Translations } from '../../../../state/i18n'
@@ -79,12 +79,12 @@ const Tab = styled.div<{ $active?: boolean }>`
 
   border-bottom-width: 2px;
   border-bottom-style: solid;
-  border-bottom-color: ${({ $active, theme }) =>
-    $active ? theme.colors.main.m2 : 'transparent'};
+  border-bottom-color: ${({ $active }) =>
+    $active ? colors.main.m2 : 'transparent'};
 
   font-size: 15px;
   font-weight: ${fontWeights.bold};
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   text-transform: uppercase;
   cursor: pointer;
 `

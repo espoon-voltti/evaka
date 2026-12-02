@@ -8,6 +8,7 @@ import sortBy from 'lodash/sortBy'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useUniqueId } from 'lib-common/utils/useUniqueId'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import { fontWeights } from 'lib-components/typography'
@@ -19,22 +20,22 @@ import { useTranslations } from '../../i18n'
 import { IconOnlyButton } from '../buttons/IconOnlyButton'
 
 const DropdownContainer = styled.div`
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g70};
+  border: 1px solid ${colors.grayscale.g70};
   border-radius: 4px;
   padding: ${defaultMargins.xxs} ${defaultMargins.xs};
   display: flex;
   gap: ${defaultMargins.xs};
   justify-content: space-between;
   align-items: center;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 
   &:active {
-    box-shadow: 0 0 0 2px ${(p) => p.theme.colors.main.m2Focus};
+    box-shadow: 0 0 0 2px ${colors.main.m2Focus};
   }
 `
 
 const DropdownContainerContent = styled.div`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   display: flex;
   flex-wrap: wrap;
   gap: ${defaultMargins.xs};
@@ -45,8 +46,8 @@ const RelativeContainer = styled.div`
 `
 
 const DropdownTreeListContainer = styled.div`
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g35};
+  background-color: ${colors.grayscale.g0};
+  border: 1px solid ${colors.grayscale.g35};
   box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.15);
   border-radius: 4px;
   max-height: 300px;
@@ -75,28 +76,28 @@ const CheckboxInput = styled.input`
   width: ${diameter};
   height: ${diameter};
   border-radius: 4px;
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g70};
+  border: 1px solid ${colors.grayscale.g70};
   margin: 0;
 
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 
   &:checked {
-    border-color: ${(p) => p.theme.colors.main.m2};
-    background-color: ${(p) => p.theme.colors.main.m2};
+    border-color: ${colors.main.m2};
+    background-color: ${colors.main.m2};
 
     &:disabled {
-      background-color: ${(p) => p.theme.colors.grayscale.g35};
+      background-color: ${colors.grayscale.g35};
     }
   }
 
   &:focus-visible {
     box-shadow:
-      0 0 0 2px ${(p) => p.theme.colors.grayscale.g0},
-      0 0 0 4px ${(p) => p.theme.colors.main.m2Focus};
+      0 0 0 2px ${colors.grayscale.g0},
+      0 0 0 4px ${colors.main.m2Focus};
   }
 
   &:disabled {
-    border-color: ${(p) => p.theme.colors.grayscale.g35};
+    border-color: ${colors.grayscale.g35};
   }
 `
 
@@ -112,7 +113,7 @@ const IconWrapper = styled.div`
   height: ${diameter};
 
   font-size: 25px;
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  color: ${colors.grayscale.g0};
 
   pointer-events: none; // let click event go through icon to the checkbox
 `
@@ -126,11 +127,11 @@ const CheckboxRow = styled(FixedSpaceRow)`
 `
 
 const ValueChip = styled.div`
-  background-color: ${(p) => p.theme.colors.accents.a8lightBlue};
+  background-color: ${colors.accents.a8lightBlue};
   padding: ${defaultMargins.xxs} ${defaultMargins.xs};
   font-weight: ${fontWeights.semibold};
   border-radius: 9999px;
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
   display: flex;
   flex-wrap: wrap;
   gap: ${defaultMargins.xs};

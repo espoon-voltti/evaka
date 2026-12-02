@@ -7,6 +7,7 @@ import classNames from 'classnames'
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faCheck } from 'lib-icons'
 
 import type { BaseProps } from '../../utils'
@@ -18,7 +19,7 @@ const StyledButton = styled.button`
   width: 34px;
   height: 34px;
   font-size: 24px;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   border: none;
   background: none;
   outline: none;
@@ -27,8 +28,8 @@ const StyledButton = styled.button`
   cursor: pointer;
 
   &.active {
-    color: ${(p) => p.theme.colors.grayscale.g0};
-    background-color: ${(p) => p.theme.colors.status.success};
+    color: ${colors.grayscale.g0};
+    background-color: ${colors.status.success};
     border-radius: 100%;
   }
 `

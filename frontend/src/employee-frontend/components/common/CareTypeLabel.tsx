@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import type { PlacementType } from 'lib-common/generated/api-types/placement'
+import { careTypeColors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
-import { careTypeColors } from 'lib-customizations/common'
 
 import { useTranslation } from '../../state/i18n'
 

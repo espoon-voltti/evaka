@@ -11,6 +11,7 @@ import type {
   DailyServiceTimesValue
 } from 'lib-common/generated/api-types/dailyservicetimes'
 import LocalDate from 'lib-common/local-date'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import { Table, Tbody, Td, Th, Thead, Tr } from 'lib-components/layout/Table'
 import {
@@ -22,7 +23,6 @@ import {
   MobileOnly,
   TabletAndDesktop
 } from 'lib-components/layout/responsive-layout'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../../../localization'
 

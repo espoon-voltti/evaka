@@ -8,6 +8,7 @@ import styled from 'styled-components'
 import { swapElements } from 'lib-common/array'
 import type { BoundForm } from 'lib-common/form/hooks'
 import { useFormElems, useFormFields } from 'lib-common/form/hooks'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import {
   FixedSpaceColumn,
@@ -16,7 +17,6 @@ import {
 import ExpandingInfo from 'lib-components/molecules/ExpandingInfo'
 import { H2 } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faArrowDown, faArrowUp, faPen, faPlus, faTrash } from 'lib-icons'
 
 import { useTranslation } from '../../../state/i18n'

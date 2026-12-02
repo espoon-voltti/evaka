@@ -6,8 +6,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import classNames from 'classnames'
 import type { ReactNode } from 'react'
 import React from 'react'
-import styled, { css, useTheme } from 'styled-components'
+import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faChevronDown, faChevronUp } from 'lib-icons'
 
 import RoundIcon from '../atoms/RoundIcon'
@@ -111,13 +112,11 @@ export const ContentArea = styled.section<ContentAreaProps>`
   }
 
   background-color: ${(p) =>
-    p.$opaque ? 'white' : p.$blue ? p.theme.colors.main.m4 : 'transparent'};
+    p.$opaque ? colors.grayscale.g0 : p.$blue ? colors.main.m4 : 'transparent'};
   position: relative;
   ${(p) => (p.$fullHeight ? `min-height: 100vh` : '')}
   ${(p) =>
-    p.$shadow
-      ? `box-shadow: 0px 4px 4px 0px ${p.theme.colors.grayscale.g15}`
-      : ''}
+    p.$shadow ? `box-shadow: 0px 4px 4px 0px ${colors.grayscale.g15}` : ''}
 `
 
 export type CollapsibleContentAreaProps = ContentAreaProps & {
@@ -154,8 +153,6 @@ export const CollapsibleContentArea = React.memo(
     $slim,
     ...props
   }: CollapsibleContentAreaProps) {
-    const { colors } = useTheme()
-
     const showCountIndicator =
       typeof countIndicator === 'number'
         ? countIndicator > 0
@@ -230,7 +227,7 @@ export const TitleContainer = styled.button`
   width: calc(100% + 2 * ${defaultMargins.xs});
 
   &:focus-visible {
-    border-color: ${(p) => p.theme.colors.main.m2Focus};
+    border-color: ${colors.main.m2Focus};
   }
 
   & > * {
@@ -240,7 +237,7 @@ export const TitleContainer = styled.button`
 
 export const TitleIcon = styled(FontAwesomeIcon)<{ $small?: boolean }>`
   cursor: pointer;
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
   height: ${(p) => (p.$small ? '20px' : '24px')} !important;
   width: ${(p) => (p.$small ? '20px' : '24px')} !important;
   font-size: ${(p) => (p.$small ? '16px' : '20px')};

@@ -4,5 +4,6 @@
     "composite": true,
     "outDir": "../../dist/lib-common",
     "types": ["node"]
-  }
+  },
+  "references": [{ "path": "../lib-icons" }]
 }

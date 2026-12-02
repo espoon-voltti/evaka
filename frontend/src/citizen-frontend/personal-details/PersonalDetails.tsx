@@ -10,6 +10,7 @@ import { Redirect } from 'wouter'
 
 import { combine } from 'lib-common/api'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { scrollRefIntoView } from 'lib-common/utils/scrolling'
 import Main from 'lib-components/atoms/Main'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
@@ -18,7 +19,6 @@ import { ContentArea, NarrowContainer } from 'lib-components/layout/Container'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
 import { H1 } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faChevronRight, fasInfo } from 'lib-icons'
 
 import Footer from '../Footer'
@@ -62,7 +62,7 @@ const TaskBox = styled.button`
   gap: ${defaultMargins.s};
   width: 100%;
   padding: ${defaultMargins.s};
-  background: ${(p) => p.theme.colors.main.m4};
+  background: ${colors.main.m4};
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -80,19 +80,19 @@ const TaskTexts = styled.div`
 `
 
 const TaskTitle = styled.div`
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
   font-weight: 600;
 `
 
 const TaskDescription = styled.div`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-size: 14px;
   font-weight: 600;
 `
 
 const TaskChevron = styled(FontAwesomeIcon)`
   align-self: center;
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
 `
 
 const Task = React.memo(function Task({

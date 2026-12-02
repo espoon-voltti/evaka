@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faExclamationTriangle } from 'lib-icons'
 
 import { fontWeights, H3, P } from '../../typography'
@@ -18,15 +19,15 @@ const Card = styled.div`
   align-items: center;
   text-align: center;
 
-  border: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  border: 1px solid ${colors.grayscale.g15};
   border-radius: 4px;
-  background: ${(p) => p.theme.colors.grayscale.g0};
+  background: ${colors.grayscale.g0};
 
   padding: ${defaultMargins.m} ${defaultMargins.L};
 `
 
 const IconContainer = styled.div<{ $color?: string }>`
-  color: ${(p) => p.$color ?? p.theme.colors.grayscale.g70};
+  color: ${(p) => p.$color ?? colors.grayscale.g70};
   font-size: 40px;
   line-height: 1;
 `

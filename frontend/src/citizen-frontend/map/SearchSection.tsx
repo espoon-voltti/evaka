@@ -11,6 +11,7 @@ import type {
   ProviderType,
   PublicUnit
 } from 'lib-common/generated/api-types/daycare'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { SelectionChip } from 'lib-components/atoms/Chip'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { InlineInternalLinkButton } from 'lib-components/atoms/buttons/InlineLinkButton'
@@ -26,7 +27,6 @@ import LanguageFilterChips from 'lib-components/molecules/LanguageFilterChips'
 import { fontWeights, H1, Label, P } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
 import { mapConfig } from 'lib-customizations/citizen'
-import colors from 'lib-customizations/common'
 import { faAngleDown, faAngleUp, faArrowLeft } from 'lib-icons'
 
 import { useTranslation } from '../localization'

@@ -7,11 +7,11 @@ import React from 'react'
 import styled from 'styled-components'
 
 import type { OccupancyResponse } from 'lib-common/generated/api-types/occupancy'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { formatPercentage } from 'lib-common/utils/number'
 import Title from 'lib-components/atoms/Title'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import { fontWeights } from 'lib-components/typography'
-import colors from 'lib-customizations/common'
 import { faArrowDown, faArrowUp, faEye, faEyeSlash } from 'lib-icons'
 
 import { useTranslation } from '../../../../state/i18n'

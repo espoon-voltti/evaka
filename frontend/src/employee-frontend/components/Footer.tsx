@@ -5,10 +5,10 @@
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { EvakaLogo } from 'lib-components/atoms/EvakaLogo'
 import Container from 'lib-components/layout/Container'
 import { defaultMargins } from 'lib-components/white-space'
-import { colors } from 'lib-customizations/common'
 import { cityLogo } from 'lib-customizations/employee'
 
 import { useTranslation } from '../state/i18n'

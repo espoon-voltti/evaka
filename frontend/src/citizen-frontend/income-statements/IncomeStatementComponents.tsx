@@ -4,8 +4,9 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { tabletMin } from 'lib-components/breakpoints'
 import ListGrid from 'lib-components/layout/ListGrid'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
@@ -42,7 +43,7 @@ export const ActionContainer = styled.div`
   justify-content: space-between;
   flex-wrap: wrap;
   padding: ${defaultMargins.s} 0;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
 
   > * {
     margin: 0 ${defaultMargins.m};
@@ -71,7 +72,6 @@ export const LabelError = styled(
     text: string
     className?: string
   }) {
-    const { colors } = useTheme()
     return (
       <span className={className}>
         <FontAwesomeIcon
@@ -85,7 +85,7 @@ export const LabelError = styled(
 )`
   font-size: 14px;
   font-weight: ${fontWeights.semibold};
-  color: ${(p) => p.theme.colors.accents.a2orangeDark};
+  color: ${colors.accents.a2orangeDark};
 
   > :first-child {
     margin-right: ${defaultMargins.xs};

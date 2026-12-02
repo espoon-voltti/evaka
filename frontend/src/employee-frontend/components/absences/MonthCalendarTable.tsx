@@ -5,7 +5,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import range from 'lodash/range'
 import React, { useMemo } from 'react'
-import styled, { css, useTheme } from 'styled-components'
+import styled, { css } from 'styled-components'
 import { Link } from 'wouter'
 
 import type {
@@ -16,6 +16,7 @@ import type {
 } from 'lib-common/generated/api-types/absence'
 import type { GroupId } from 'lib-common/generated/api-types/shared'
 import type LocalDate from 'lib-common/local-date'
+import { absenceColors, colors } from 'lib-common/themes/evaka-theme'
 import type TimeRange from 'lib-common/time-range'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import { Td, Thead } from 'lib-components/layout/Table'
@@ -23,7 +24,6 @@ import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import { PersonName } from 'lib-components/molecules/PersonNames'
 import { fontWeights } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import colors, { absenceColors } from 'lib-customizations/common'
 import { featureFlags } from 'lib-customizations/employee'
 import { fasExclamationTriangle } from 'lib-icons'
 
@@ -64,7 +64,6 @@ const MonthCalendarRow = React.memo(function MonthCalendarRow({
   reservationEnabled
 }: MonthCalendarRow) {
   const { lang } = useTranslation()
-  const theme = useTheme()
   const contractDayServiceNeeds = child.actualServiceNeeds.filter(
     (c) => c.hasContractDays
   )
@@ -195,7 +194,7 @@ const MonthCalendarRow = React.memo(function MonthCalendarRow({
                 <FontAwesomeIcon
                   icon={fasExclamationTriangle}
                   size="1x"
-                  color={theme.colors.status.warning}
+                  color={colors.status.warning}
                   data-qa="reserved-hours-warning"
                 />
               ) : (
@@ -211,7 +210,7 @@ const MonthCalendarRow = React.memo(function MonthCalendarRow({
                 <FontAwesomeIcon
                   icon={fasExclamationTriangle}
                   size="1x"
-                  color={theme.colors.status.warning}
+                  color={colors.status.warning}
                   data-qa="used-hours-warning"
                 />
               ) : (
@@ -257,10 +256,10 @@ const NumbersColumn = styled.div<{ $warning?: boolean }>`
   flex-direction: row;
   justify-content: flex-end;
   flex-wrap: nowrap;
-  ${({ theme, $warning }) =>
+  ${({ $warning }) =>
     $warning &&
     css`
-      color: ${theme.colors.accents.a2orangeDark};
+      color: ${colors.accents.a2orangeDark};
       font-weight: ${fontWeights.semibold};
     `};
 `

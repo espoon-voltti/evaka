@@ -6,12 +6,12 @@ import React, { useEffect, useRef } from 'react'
 import styled from 'styled-components'
 
 import type { ChildAndPermittedActions } from 'lib-common/generated/api-types/children'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { RoundImage } from 'lib-components/atoms/RoundImage'
 import { desktopMin } from 'lib-components/breakpoints'
 import { PersonName } from 'lib-components/molecules/PersonNames'
 import { H1, Title } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { farUser } from 'lib-icons'
 
 import { getImageCitizen } from '../generated/api-clients/childimages'

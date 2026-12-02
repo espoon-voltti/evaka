@@ -6,6 +6,8 @@ import React from 'react'
 import ReactDOM from 'react-dom'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 import { buttonBorderRadius, defaultButtonTextStyle } from './button-commons'
 
 const SkipToContentLink = styled.a`
@@ -20,9 +22,9 @@ const SkipToContentLink = styled.a`
   display: block;
   text-align: center;
 
-  border: 1px solid ${(p) => p.theme.colors.main.m2};
+  border: 1px solid ${colors.main.m2};
   border-radius: ${buttonBorderRadius};
-  background: ${(p) => p.theme.colors.grayscale.g0};
+  background: ${colors.grayscale.g0};
 
   cursor: pointer;
 

@@ -10,6 +10,7 @@ import { useLocation } from 'wouter'
 import { combine } from 'lib-common/api'
 import type { DaycareId } from 'lib-common/generated/api-types/shared'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { SelectionChip, ChipWrapper } from 'lib-components/atoms/Chip'
 import { ContentArea } from 'lib-components/layout/Container'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
@@ -33,7 +34,7 @@ import { NotificationSettings } from './NotificationSettings'
 
 const SectionIcon = styled(FontAwesomeIcon)`
   font-size: 20px;
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
 `
 
 export const SettingsPage = React.memo(function SettingsPage({

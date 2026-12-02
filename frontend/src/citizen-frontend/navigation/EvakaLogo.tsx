@@ -6,9 +6,9 @@ import React from 'react'
 import styled from 'styled-components'
 import { Link } from 'wouter'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { EvakaLogo } from 'lib-components/atoms/EvakaLogo'
 import { desktopMin } from 'lib-components/breakpoints'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../localization'
 

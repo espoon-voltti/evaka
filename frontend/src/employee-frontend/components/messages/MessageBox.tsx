@@ -7,10 +7,10 @@ import { useCallback, useContext } from 'react'
 import styled, { css } from 'styled-components'
 
 import type { MessageAccount } from 'lib-common/generated/api-types/messaging'
+import { colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../../state/i18n'
 

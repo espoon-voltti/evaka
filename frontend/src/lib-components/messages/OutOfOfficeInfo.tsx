@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React, { Fragment } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import type FiniteDateRange from 'lib-common/finite-date-range'
 import type { MessageAccountWithPresence } from 'lib-common/generated/api-types/messaging'
 import type { MessageAccountId } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
+import { colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { defaultMargins } from 'lib-components/white-space'
 import { faExclamation } from 'lib-icons'
@@ -29,7 +30,6 @@ export default React.memo(function OutOfOfficeInfo({
   accounts
 }: OutOfOfficeInfoProps) {
   const i18n = useTranslations()
-  const { colors } = useTheme()
 
   const today = LocalDate.todayInSystemTz()
   const outOfOfficeAccounts = accounts.filter(
@@ -66,7 +66,7 @@ export default React.memo(function OutOfOfficeInfo({
 })
 
 const OutOfOfficeInfoArea = styled.div`
-  border: 1px solid ${(p) => p.theme.colors.main.m2};
+  border: 1px solid ${colors.main.m2};
   border-radius: 4px;
   padding: ${defaultMargins.s};
   display: flex;

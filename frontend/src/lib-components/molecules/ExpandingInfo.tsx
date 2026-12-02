@@ -11,8 +11,9 @@ import React, {
   useMemo,
   useState
 } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import Container, { ContentArea } from 'lib-components/layout/Container'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import { fasInfo, faTimes } from 'lib-icons'
@@ -43,7 +44,7 @@ const InfoBoxContainer = styled(Container)<{
     }
   }
 
-  background-color: ${(p) => p.theme.colors.main.m4};
+  background-color: ${colors.main.m4};
   overflow: hidden;
   ${({ $width }) =>
     $width === 'full'
@@ -74,7 +75,7 @@ const InfoBoxContentArea = styled(ContentArea)`
 
 const InfoContainer = styled.div`
   flex-grow: 1;
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
   padding: 0 ${defaultMargins.s};
   white-space: pre-wrap;
   @media (max-width: ${zoomedMobileMax}) {
@@ -92,8 +93,8 @@ const RoundIconButton = styled.button<{ $margin: SpacingSize }>`
   margin: 0;
   margin-top: ${({ $margin }) => defaultMargins[$margin]};
   cursor: pointer;
-  background-color: ${(p) => p.theme.colors.main.m2};
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.main.m2};
+  color: ${colors.grayscale.g0};
   border-radius: 100%;
   border: none;
   width: 20px;
@@ -107,14 +108,14 @@ const RoundIconButton = styled.button<{ $margin: SpacingSize }>`
 
   @media (hover: hover) {
     &:hover {
-      background-color: ${(p) => p.theme.colors.main.m2Hover};
+      background-color: ${colors.main.m2Hover};
     }
   }
 
   &:focus-visible {
     box-shadow:
-      0 0 0 2px ${(p) => p.theme.colors.grayscale.g0},
-      0 0 0 4px ${(p) => p.theme.colors.main.m2Focus};
+      0 0 0 2px ${colors.grayscale.g0},
+      0 0 0 4px ${colors.main.m2Focus};
   }
 `
 
@@ -280,8 +281,6 @@ export const InfoButton = React.memo(function InfoButton({
   'data-qa'?: string
   open?: boolean
 }) {
-  const { colors } = useTheme()
-
   return (
     <RoundIconButton
       className={className}
@@ -317,7 +316,6 @@ export const ExpandingInfoBox = React.memo(function ExpandingInfoBox({
   'data-qa'?: string
 }) {
   const i18n = useTranslations()
-  const { colors } = useTheme()
 
   return (
     <InfoBoxContainer className={className} $width={width}>

@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React, { useMemo } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import type { Failure, Result } from 'lib-common/api'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { FailureMessage } from 'lib-components/atoms/state/ErrorSegment'
 import ErrorSegment from 'lib-components/atoms/state/ErrorSegment'
 import {
@@ -35,7 +36,6 @@ export interface FailureMessages {
 }
 
 function OfflineSegment({ title, info }: FailureMessage) {
-  const { colors } = useTheme()
   return (
     <ErrorSegment
       title={title}
@@ -58,7 +58,6 @@ function FailureSegment({
   result: Failure<unknown>
   messages: FailureMessages
 }) {
-  const { colors } = useTheme()
   const online = useIsOnline()
 
   if (!online) {

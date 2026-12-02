@@ -12,6 +12,7 @@ import type { Child } from 'lib-common/generated/api-types/reservations'
 import type { DaycareId } from 'lib-common/generated/api-types/shared'
 import type LocalDate from 'lib-common/local-date'
 import { useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import {
@@ -20,7 +21,6 @@ import {
 } from 'lib-components/layout/flex-helpers'
 import LabelValueList from 'lib-components/molecules/LabelValueList'
 import { fontWeights, Label } from 'lib-components/typography'
-import colors from 'lib-customizations/common'
 import { featureFlags } from 'lib-customizations/employee'
 import { faChevronDown, faChevronUp } from 'lib-icons'
 

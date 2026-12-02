@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import React from 'react'
 import styled from 'styled-components'
 
-import colors from 'lib-customizations/common'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 type Position = {
   x: number
@@ -134,7 +134,7 @@ const Caret = styled.span<{ $pos: Position; $opacity: number }>`
 
 const TooltipBody = styled.div`
   background: ${colors.grayscale.g70};
-  color: white;
+  color: ${colors.grayscale.g0};
   border-radius: 4px;
   padding: 8px;
   font-weight: bold;

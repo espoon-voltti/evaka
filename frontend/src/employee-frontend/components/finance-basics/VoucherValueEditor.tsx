@@ -15,12 +15,12 @@ import type {
 import type { ServiceNeedOptionVoucherValueId } from 'lib-common/generated/api-types/shared'
 import { isValidCents, parseCentsOrThrow } from 'lib-common/money'
 import { useMutationResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { AsyncButton } from 'lib-components/atoms/buttons/AsyncButton'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import InputField from 'lib-components/atoms/form/InputField'
 import { Td, Tr } from 'lib-components/layout/Table'
 import DatePicker from 'lib-components/molecules/date-picker/DatePicker'
-import colors from 'lib-customizations/common'
 import type { Translations } from 'lib-customizations/employee'
 
 import { useTranslation } from '../../state/i18n'

@@ -7,7 +7,7 @@ import styled from 'styled-components'
 
 import type { CalendarEvent } from 'lib-common/generated/api-types/calendarevent'
 import LocalDate from 'lib-common/local-date'
-import theme from 'lib-common/themes/evaka-theme'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { StaticChip } from 'lib-components/atoms/Chip'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import { H3 } from 'lib-components/typography'
@@ -15,7 +15,7 @@ import { H3 } from 'lib-components/typography'
 import { useTranslation } from '../../../../state/i18n'
 
 const SurveyItemContainer = styled(FixedSpaceRow)`
-  border-bottom: 1px dashed ${(p) => p.theme.colors.grayscale.g35};
+  border-bottom: 1px dashed ${colors.grayscale.g35};
   padding: 10px;
   margin: 0px;
 `
@@ -40,8 +40,8 @@ export default React.memo(function DiscussionReservationSurveyListItem({
   )
 
   const statusColor = {
-    SENT: theme.colors.accents.a3emerald,
-    ENDED: theme.colors.grayscale.g15
+    SENT: colors.accents.a3emerald,
+    ENDED: colors.grayscale.g15
   }
   return (
     <SurveyItemContainer

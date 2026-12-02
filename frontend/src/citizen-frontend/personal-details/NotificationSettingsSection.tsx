@@ -17,6 +17,7 @@ import type {
 } from 'lib-common/generated/api-types/person'
 import { notificationCategories } from 'lib-common/generated/api-types/person'
 import { constantQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { CheckboxF } from 'lib-components/atoms/form/Checkbox'
 import { AlertBox } from 'lib-components/molecules/MessageBoxes'
 import { defaultMargins, Gap } from 'lib-components/white-space'
@@ -114,7 +115,7 @@ const TableHeaderRow = styled.div`
   align-items: end;
   font-weight: 600;
   padding-bottom: ${defaultMargins.xs};
-  border-bottom: 2px solid ${(p) => p.theme.colors.grayscale.g15};
+  border-bottom: 2px solid ${colors.grayscale.g15};
 `
 
 const ChannelHeader = styled.div`
@@ -125,7 +126,7 @@ const ChannelHeader = styled.div`
   gap: ${defaultMargins.xxs};
   text-align: center;
   hyphens: auto;
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
 `
 
 const SettingRow = styled.div`
@@ -134,7 +135,7 @@ const SettingRow = styled.div`
   column-gap: ${defaultMargins.s};
   align-items: start;
   padding: ${defaultMargins.s} 0;
-  border-bottom: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  border-bottom: 1px solid ${colors.grayscale.g15};
 
   &:last-child {
     border-bottom: none;
@@ -326,8 +327,7 @@ export default React.memo(function NotificationSettingsSection({
 
 const InfoToggleContainer = styled.div<{ $open: boolean }>`
   margin-top: ${defaultMargins.s};
-  border-left: 4px solid
-    ${(p) => (p.$open ? p.theme.colors.main.m2 : 'transparent')};
+  border-left: 4px solid ${(p) => (p.$open ? colors.main.m2 : 'transparent')};
   padding-left: ${defaultMargins.s};
 `
 
@@ -348,7 +348,7 @@ const InfoToggleButton = styled.button`
   font-family: inherit;
   font-size: 1rem;
   font-weight: 600;
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
 `
 
 const RowInfo = React.memo(function RowInfo({

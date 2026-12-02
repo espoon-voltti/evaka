@@ -4,7 +4,7 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import type {
   InvoiceDaycare,
@@ -12,6 +12,7 @@ import type {
 } from 'lib-common/generated/api-types/invoicing'
 import type LocalDate from 'lib-common/local-date'
 import { formatCents } from 'lib-common/money'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import { Td, Tr } from 'lib-components/layout/Table'
@@ -53,8 +54,6 @@ export default React.memo(function InvoiceRowSectionRow({
   products,
   unitDetails
 }: Props) {
-  const theme = useTheme()
-
   const unit = unitId ? unitDetails[unitId] : null
 
   return (
@@ -96,7 +95,7 @@ export default React.memo(function InvoiceRowSectionRow({
               <IconButtonWrapper $margin={false}>
                 <FontAwesomeIcon
                   icon={note ? fasCommentAltLines : faCommentAlt}
-                  color={theme.colors.main.m2}
+                  color={colors.main.m2}
                   data-qa="note-icon"
                 />
               </IconButtonWrapper>
@@ -114,6 +113,6 @@ const IconButtonWrapper = styled.div<{ $margin: boolean }>`
 
 const UnitCostCenter = styled.span`
   font-style: italic;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   padding-left: 8px;
 `

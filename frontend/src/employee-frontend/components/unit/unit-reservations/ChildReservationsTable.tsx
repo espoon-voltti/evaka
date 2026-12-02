@@ -17,11 +17,11 @@ import type {
   UnitDateInfo
 } from 'lib-common/generated/api-types/reservations'
 import type LocalDate from 'lib-common/local-date'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import { Table, Tbody, Td, Tr } from 'lib-components/layout/Table'
 import { PersonName } from 'lib-components/molecules/PersonNames'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import type { Translations } from '../../../state/i18n'
 import { useTranslation } from '../../../state/i18n'

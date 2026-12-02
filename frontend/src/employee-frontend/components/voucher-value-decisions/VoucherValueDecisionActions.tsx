@@ -7,6 +7,7 @@ import styled from 'styled-components'
 
 import type { VoucherValueDecisionStatus } from 'lib-common/generated/api-types/invoicing'
 import type { VoucherValueDecisionId } from 'lib-common/generated/api-types/shared'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
 import { featureFlags } from 'lib-customizations/employee'
@@ -23,7 +24,7 @@ import {
 } from './voucher-value-decision-queries'
 
 const ErrorMessage = styled.div`
-  color: ${(p) => p.theme.colors.accents.a2orangeDark};
+  color: ${colors.accents.a2orangeDark};
   margin: 0 20px;
 `
 

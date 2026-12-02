@@ -50,6 +50,7 @@ import {
   useChainedQuery,
   useQueryResult
 } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import { useIdRouteParam } from 'lib-common/useRouteParams'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
@@ -84,7 +85,6 @@ import { DateRangePickerF } from 'lib-components/molecules/date-picker/DateRange
 import { MutateFormModal } from 'lib-components/molecules/modals/FormModal'
 import { H1, Label, P } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { featureFlags } from 'lib-customizations/employee'
 import {
   faBoxArchive,

@@ -5,6 +5,8 @@
 import React from 'react'
 import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 interface Props {
   toggled: boolean
   position: 'top' | 'bottom'
@@ -55,5 +57,5 @@ const Indicator = styled.div<{
         `}
   right: ${({ $closerToText }) => ($closerToText ? '4px' : '-6px')};
   border-radius: 6px;
-  background: ${(p) => p.theme.colors.status.warning};
+  background: ${colors.status.warning};
 `

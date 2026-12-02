@@ -5,9 +5,9 @@
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { stickyElementZIndex } from 'lib-components/layout/z-helpers'
 import { fontWeights } from 'lib-components/typography'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../localization'
 import { headerHeightMobile } from '../navigation/const'

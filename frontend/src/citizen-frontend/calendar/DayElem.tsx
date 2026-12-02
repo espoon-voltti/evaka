@@ -4,17 +4,17 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React, { useCallback, useEffect, useMemo, useRef } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import type { CitizenCalendarEvent } from 'lib-common/generated/api-types/calendarevent'
 import type { ReservationResponseDay } from 'lib-common/generated/api-types/reservations'
 import LocalDate from 'lib-common/local-date'
 import { capitalizeFirstLetter } from 'lib-common/string'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { scrollToElementTop } from 'lib-common/utils/scrolling'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
 import { fontWeights } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faCalendar } from 'lib-icons'
 
 import { useLang, useTranslation } from '../localization'
@@ -107,7 +107,6 @@ export default React.memo(function DayElem({
   )
 
   const i18n = useTranslation()
-  const theme = useTheme()
 
   return (
     <Day
@@ -142,7 +141,7 @@ export default React.memo(function DayElem({
         <CalendarEventCountContainer
           aria-label={`${eventCount} ${i18n.calendar.eventsCount}`}
         >
-          <FontAwesomeIcon color={theme.colors.main.m2} icon={faCalendar} />
+          <FontAwesomeIcon color={colors.main.m2} icon={faCalendar} />
           <CalendarEventCount data-qa="event-count">
             {eventCount}
           </CalendarEventCount>
@@ -174,7 +173,7 @@ const Day = styled.button<{
     ${(p) => (p.$today ? colors.status.success : 'transparent')};
   cursor: pointer;
   text-align: left;
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
 
   ${(p) =>
     p.$highlight === 'nonEditableAbsence'
@@ -184,7 +183,7 @@ const Day = styled.button<{
         : undefined};
 
   &:focus-visible {
-    outline: 2px solid ${(p) => p.theme.colors.main.m2Focus};
+    outline: 2px solid ${colors.main.m2Focus};
     z-index: 1;
   }
 `

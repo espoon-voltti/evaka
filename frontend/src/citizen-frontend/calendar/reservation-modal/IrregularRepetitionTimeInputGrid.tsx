@@ -7,6 +7,7 @@ import styled from 'styled-components'
 
 import type { BoundForm } from 'lib-common/form/hooks'
 import { useFormElems, useFormField } from 'lib-common/form/hooks'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { scrollIntoViewSoftKeyboard } from 'lib-common/utils/scrolling'
 import { fontWeights, Label } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
@@ -86,14 +87,14 @@ const IrregularDay = React.memo(function IrregularDay({
 })
 
 const Week = styled.div`
-  color: ${(p) => p.theme.colors.main.m1};
+  color: ${colors.main.m1};
   font-weight: ${fontWeights.semibold};
   grid-column-start: 1;
   grid-column-end: 4;
 `
 
 const Separator = styled.div`
-  border-top: 2px dotted ${(p) => p.theme.colors.grayscale.g15};
+  border-top: 2px dotted ${colors.grayscale.g15};
   margin: ${defaultMargins.s} 0;
   grid-column-start: 1;
   grid-column-end: 4;

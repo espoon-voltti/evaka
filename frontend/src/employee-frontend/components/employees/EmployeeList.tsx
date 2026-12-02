@@ -7,13 +7,13 @@ import styled from 'styled-components'
 import { Link, useLocation } from 'wouter'
 
 import type { EmployeeWithDaycareRoles } from 'lib-common/generated/api-types/employee'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { ExpandableList } from 'lib-components/atoms/ExpandableList'
 import { Table, Tbody, Td, Th, Thead, Tr } from 'lib-components/layout/Table'
 import { ConfirmedMutation } from 'lib-components/molecules/ConfirmedMutation'
 import { AlertBox } from 'lib-components/molecules/MessageBoxes'
 import { PersonName } from 'lib-components/molecules/PersonNames'
 import { fontWeights } from 'lib-components/typography'
-import colors from 'lib-customizations/common'
 
 import { useTranslation } from '../../state/i18n'
 

@@ -20,6 +20,7 @@ import type {
 import type { ChildBasics } from 'lib-common/generated/api-types/placement'
 import LocalDate from 'lib-common/local-date'
 import { useMutation } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -30,7 +31,6 @@ import {
 } from 'lib-components/layout/flex-helpers'
 import { fontWeights, H3 } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faPlus, faTrash } from 'lib-icons'
 
 import { useTranslation } from '../../../../../state/i18n'
@@ -750,9 +750,7 @@ const DayCell = styled.div<{
   min-height: 150px;
   padding: ${defaultMargins.s} 0px ${defaultMargins.s} 0px;
   background-color: ${(p) =>
-    p.$holiday || p.$weekend
-      ? p.theme.colors.grayscale.g4
-      : p.theme.colors.grayscale.g0};
+    p.$holiday || p.$weekend ? colors.grayscale.g4 : colors.grayscale.g0};
   border: none;
   outline: 1px solid ${colors.grayscale.g15};
   user-select: none;
@@ -802,10 +800,10 @@ const ButtonContainer = styled.div`
   margin-left: 10px;
 `
 const OtherEventRow = styled(FixedSpaceColumn)`
-  color: ${(p) => p.theme.colors.main.m1};
+  color: ${colors.main.m1};
   border-left: 6px solid transparent;
   padding: ${defaultMargins.xxs} calc(${defaultMargins.s} - 6px);
-  border-color: ${(p) => p.theme.colors.accents.a9pink};
+  border-color: ${colors.accents.a9pink};
   margin-top: ${defaultMargins.xs};
 `
 const TooltipList = styled.ul`

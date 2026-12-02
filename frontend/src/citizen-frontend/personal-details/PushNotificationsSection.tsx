@@ -10,6 +10,7 @@ import type { DeviceClass } from 'lib-common/generated/api-types/user'
 import type { CitizenPushDevice } from 'lib-common/generated/api-types/webpush'
 import { maxOf } from 'lib-common/ordered'
 import { useMutationResult, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import TextOnlyChip from 'lib-components/atoms/TextOnlyChip'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
@@ -233,7 +234,7 @@ const TestSendStrip = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: ${defaultMargins.s};
-  background-color: ${(p) => p.theme.colors.grayscale.g4};
+  background-color: ${colors.grayscale.g4};
   border-radius: 4px;
   padding: ${defaultMargins.s};
 `
@@ -243,7 +244,7 @@ const DeviceCard = styled.div<{ $current: boolean }>`
   align-items: flex-start;
   gap: ${defaultMargins.s};
   border: 1px solid
-    ${(p) => (p.$current ? p.theme.colors.main.m2 : p.theme.colors.grayscale.g15)};
+    ${(p) => (p.$current ? colors.main.m2 : colors.grayscale.g15)};
   border-radius: 4px;
   padding: ${defaultMargins.s};
 `
@@ -256,7 +257,7 @@ const CardIcon = styled.div`
   width: 24px;
   height: 24px;
   font-size: 20px;
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
 `
 
 const CardContent = styled.div`

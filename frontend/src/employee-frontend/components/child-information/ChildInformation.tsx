@@ -14,6 +14,7 @@ import type { ChildId } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
 import { formatPersonName } from 'lib-common/names'
 import { constantQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useIdRouteParam } from 'lib-common/useRouteParams'
 import { getAge } from 'lib-common/utils/local-date'
 import Title from 'lib-components/atoms/Title'
@@ -288,7 +289,7 @@ const ChildInformation = React.memo(function ChildInformation({
                     person.value.dateOfDeath?.format() ?? ''
                   }`}
                   background="black"
-                  color="white"
+                  color={colors.grayscale.g0}
                   data-qa="deceased-label"
                 />
               )}

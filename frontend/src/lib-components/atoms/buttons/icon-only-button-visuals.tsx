@@ -7,7 +7,7 @@ import classNames from 'classnames'
 import React from 'react'
 import styled from 'styled-components'
 
-import type { Theme } from 'lib-common/theme'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 import type { BaseProps } from '../../utils'
 import type { IconSize } from '../icon-size'
@@ -89,35 +89,35 @@ type CssColors = {
   focus: string
 }
 
-const cssColors = (theme: Theme, color: PredefinedColor): CssColors => {
+const cssColors = (color: PredefinedColor): CssColors => {
   switch (color) {
     case 'default':
       return {
-        base: theme.colors.main.m2,
-        hover: theme.colors.main.m2Hover,
-        active: theme.colors.main.m2Active,
-        focus: theme.colors.main.m2Focus
+        base: colors.main.m2,
+        hover: colors.main.m2Hover,
+        active: colors.main.m2Active,
+        focus: colors.main.m2Focus
       }
     case 'gray':
       return {
-        base: theme.colors.grayscale.g70,
-        hover: theme.colors.grayscale.g70,
-        active: theme.colors.grayscale.g100,
-        focus: theme.colors.main.m2Focus
+        base: colors.grayscale.g70,
+        hover: colors.grayscale.g70,
+        active: colors.grayscale.g100,
+        focus: colors.main.m2Focus
       }
     case 'white':
       return {
-        base: theme.colors.grayscale.g0,
-        hover: theme.colors.grayscale.g0,
-        active: theme.colors.main.m2Active,
-        focus: theme.colors.main.m2Focus
+        base: colors.grayscale.g0,
+        hover: colors.grayscale.g0,
+        active: colors.main.m2Active,
+        focus: colors.main.m2Focus
       }
     case 'warning':
       return {
-        base: theme.colors.status.warning,
-        hover: theme.colors.status.warning,
-        active: theme.colors.status.warning,
-        focus: theme.colors.status.warning
+        base: colors.status.warning,
+        hover: colors.status.warning,
+        active: colors.status.warning,
+        focus: colors.status.warning
       }
   }
 }
@@ -133,7 +133,7 @@ const StyledButton = styled.button<{
   width: calc(12px + ${(p) => diameterByIconSize(p.$size)}px);
   height: calc(12px + ${(p) => diameterByIconSize(p.$size)}px);
   font-size: ${(p) => diameterByIconSize(p.$size)}px;
-  color: ${(p) => cssColors(p.theme, p.$color).base};
+  color: ${(p) => cssColors(p.$color).base};
   border: none;
   border-radius: 100%;
   background: none;
@@ -144,21 +144,21 @@ const StyledButton = styled.button<{
   -webkit-tap-highlight-color: transparent;
 
   &:focus-visible {
-    box-shadow: 0 0 0 2px ${(p) => cssColors(p.theme, p.$color).focus};
+    box-shadow: 0 0 0 2px ${(p) => cssColors(p.$color).focus};
   }
 
   &:hover {
-    color: ${(p) => cssColors(p.theme, p.$color).hover};
+    color: ${(p) => cssColors(p.$color).hover};
   }
 
   &:active {
-    color: ${(p) => cssColors(p.theme, p.$color).active};
+    color: ${(p) => cssColors(p.$color).active};
   }
 
   &.disabled,
   &:disabled {
     cursor: not-allowed;
 
-    color: ${(p) => p.theme.colors.grayscale.g35};
+    color: ${colors.grayscale.g35};
   }
 `

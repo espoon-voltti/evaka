@@ -10,6 +10,7 @@ import React, { useState } from 'react'
 import styled, { css } from 'styled-components'
 
 import type { BoundFormState } from 'lib-common/form/hooks'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faTimes } from 'lib-icons'
 
 import { tabletMin } from '../../breakpoints'
@@ -75,13 +76,13 @@ export const StyledInput = styled.input<StyledInputProps>`
   margin: 0;
   border: none;
   border-top: 2px solid transparent;
-  border-bottom: 1px solid ${(p) => p.theme.colors.grayscale.g70};
+  border-bottom: 1px solid ${colors.grayscale.g70};
   border-radius: 0;
   outline: none;
   text-align: ${(p) => p.$align ?? 'left'};
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   font-size: 1rem;
-  color: ${(p) => p.theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
   padding: 6px 10px;
 
   ${({ $icon }) =>
@@ -91,7 +92,7 @@ export const StyledInput = styled.input<StyledInputProps>`
         `
       : ''}
   &::placeholder {
-    color: ${(p) => p.theme.colors.grayscale.g70};
+    color: ${colors.grayscale.g70};
     font-family: 'Open Sans', 'Arial', sans-serif;
   }
 
@@ -103,7 +104,7 @@ export const StyledInput = styled.input<StyledInputProps>`
   }
 
   &:focus {
-    border: 2px solid ${(p) => p.theme.colors.main.m2Focus};
+    border: 2px solid ${colors.main.m2Focus};
     border-radius: 2px;
     padding-left: 8px;
     padding-right: 8px;
@@ -116,24 +117,24 @@ export const StyledInput = styled.input<StyledInputProps>`
   }
 
   &.success {
-    border-bottom-color: ${(p) => p.theme.colors.status.success};
+    border-bottom-color: ${colors.status.success};
 
     &:focus {
-      border-color: ${(p) => p.theme.colors.status.success};
+      border-color: ${colors.status.success};
     }
   }
 
   &.warning {
-    border-bottom-color: ${(p) => p.theme.colors.status.warning};
+    border-bottom-color: ${colors.status.warning};
 
     &:focus {
-      border-color: ${(p) => p.theme.colors.status.warning};
+      border-color: ${colors.status.warning};
     }
   }
 
   &:read-only {
     border-bottom-style: dashed;
-    color: ${(p) => p.theme.colors.grayscale.g70};
+    color: ${colors.grayscale.g70};
     background: none;
   }
 `
@@ -157,10 +158,10 @@ const IconContainer = styled.div<{ $clickable: boolean }>`
 `
 
 const StyledIconButton = styled(IconOnlyButton)`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 
   &:hover {
-    color: ${(p) => p.theme.colors.grayscale.g100};
+    color: ${colors.grayscale.g100};
   }
 `
 
@@ -172,14 +173,14 @@ export const InputFieldUnderRow = styled.div`
   line-height: 1rem;
   margin-top: ${defaultMargins.xxs};
 
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
 
   &.success {
-    color: ${(p) => p.theme.colors.accents.a1greenDark};
+    color: ${colors.accents.a1greenDark};
   }
 
   &.warning {
-    color: ${(p) => p.theme.colors.accents.a2orangeDark};
+    color: ${colors.accents.a2orangeDark};
   }
 `
 

@@ -6,6 +6,7 @@ import React from 'react'
 import styled from 'styled-components'
 
 import { useBoolean } from 'lib-common/form/hooks'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useCloseOnOutsideEvent } from 'lib-common/utils/useCloseOnOutsideEvent'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
@@ -93,7 +94,7 @@ const Menu = styled.div`
   top: 0;
   right: 40px;
   z-index: 2;
-  background: ${({ theme }) => theme.colors.grayscale.g0};
+  background: ${colors.grayscale.g0};
   box-shadow: 0 2px 6px 2px rgba(0, 0, 0, 0.1);
   display: flex;
   flex-direction: column;
@@ -103,7 +104,7 @@ const Menu = styled.div`
 `
 
 const MenuItem = styled(Button)`
-  color: ${({ theme }) => theme.colors.grayscale.g100};
+  color: ${colors.grayscale.g100};
   font-weight: 400;
   margin: ${defaultMargins.xs};
   cursor: pointer;
@@ -113,6 +114,6 @@ const MenuItem = styled(Button)`
   }
 
   &:hover {
-    color: ${({ theme }) => theme.colors.grayscale.g70};
+    color: ${colors.grayscale.g70};
   }
 `

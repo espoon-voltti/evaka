@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { featureFlags } from 'lib-customizations/citizen'
 
 import { optIn } from './enabled'
@@ -25,7 +26,7 @@ const buildManifest = (origin: string) => ({
   display: 'standalone',
   scope: `${origin}/`,
   start_url: `${origin}/${optIn}`,
-  background_color: '#ffffff',
+  background_color: colors.grayscale.g0,
   theme_color: themeColor,
   icons: [512, 192, 180].map((size) => ({
     // Absolute, because a blob URL is a poor base for resolving a relative one.

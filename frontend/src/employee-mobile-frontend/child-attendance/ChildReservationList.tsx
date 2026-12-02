@@ -16,7 +16,7 @@ import type LocalDate from 'lib-common/local-date'
 import type LocalTime from 'lib-common/local-time'
 import { useQueryResult } from 'lib-common/query'
 import { reservationHasTimes } from 'lib-common/reservations'
-import theme from 'lib-common/themes/evaka-theme'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 import { renderResult } from '../async-rendering'
 import { getServiceTimeRangeOrNullForDate } from '../common/dailyServiceTimes'
@@ -44,7 +44,7 @@ export type CategorizedReservationInfo = ReservationChildInfo &
 
 const ChildSubList = styled.div`
   & > .present ~ .absent:not(.absent ~ .absent) {
-    border-top: 1px dashed ${theme.colors.grayscale.g35};
+    border-top: 1px dashed ${colors.grayscale.g35};
   }
 
   margin-top: 5px;

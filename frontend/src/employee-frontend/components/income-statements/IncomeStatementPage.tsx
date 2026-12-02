@@ -32,6 +32,7 @@ import {
   fromIncomeStatement
 } from 'lib-common/income-statements/form'
 import { useMutationResult, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useIdRouteParam } from 'lib-common/useRouteParams'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
 import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
@@ -499,7 +500,7 @@ function UploadedFiles({ files }: { files: Attachment[] }) {
 }
 
 const FileIcon = styled(FontAwesomeIcon)`
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
   margin-right: ${defaultMargins.s};
 `
 

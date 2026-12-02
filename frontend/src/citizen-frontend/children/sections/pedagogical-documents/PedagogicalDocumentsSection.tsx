@@ -9,6 +9,7 @@ import type { Attachment } from 'lib-common/generated/api-types/attachment'
 import type { PedagogicalDocumentCitizen } from 'lib-common/generated/api-types/pedagogicaldocument'
 import type { ChildId } from 'lib-common/generated/api-types/shared'
 import { useMutation, useQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useUniqueId } from 'lib-common/utils/useUniqueId'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
@@ -443,7 +444,7 @@ const ItemTr = styled(Tr)<{ $documentIsRead: boolean }>`
 `
 
 const UnreadIndicator = styled.div`
-  background-color: ${(p) => p.theme.colors.status.success};
+  background-color: ${colors.status.success};
   width: 6px;
   position: absolute;
   left: 0.5px;
@@ -480,9 +481,9 @@ const ListItem = styled(FixedSpaceColumn)<{ $documentIsRead: boolean }>`
   padding: ${defaultMargins.s};
   ${(p) =>
     !p.$documentIsRead && `padding-left: calc(${defaultMargins.s} - 6px)`};
-  border-top: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+  border-top: 1px solid ${colors.grayscale.g15};
   border-left: ${(p) =>
-    p.$documentIsRead ? 'none' : `6px solid ${p.theme.colors.status.success}`};
+    p.$documentIsRead ? 'none' : `6px solid ${colors.status.success}`};
   font-weight: ${fontWeights.semibold};
 
   & > div {

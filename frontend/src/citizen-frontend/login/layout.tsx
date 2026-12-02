@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
 import styled, { css } from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { AsyncButton } from 'lib-components/atoms/buttons/AsyncButton'
 import LinkButton from 'lib-components/atoms/buttons/LinkButton'
 import { buttonBorderRadius } from 'lib-components/atoms/buttons/button-commons'
@@ -64,7 +65,7 @@ export const LoginColumns = styled.div`
 
     > :last-child {
       padding-left: ${defaultMargins.XXL};
-      border-left: 1px solid ${(p) => p.theme.colors.grayscale.g15};
+      border-left: 1px solid ${colors.grayscale.g15};
     }
   }
 `
@@ -134,8 +135,8 @@ export const WideAsyncButton = styled(AsyncButton)`
 
 export const UsedLastChip = styled.div`
   align-self: flex-start;
-  background-color: ${(p) => p.theme.colors.main.m4};
-  color: ${(p) => p.theme.colors.main.m1};
+  background-color: ${colors.main.m4};
+  color: ${colors.main.m1};
   font-family: 'Open Sans', sans-serif;
   font-size: 0.875rem;
   line-height: 1.25rem;
@@ -157,7 +158,7 @@ const TwoLineButtonRoot = styled.button<{ $primary: boolean }>`
   width: 100%;
   min-height: 80px;
   padding: ${defaultMargins.s} ${defaultMargins.m};
-  border: 1px solid ${(p) => p.theme.colors.main.m2};
+  border: 1px solid ${colors.main.m2};
   border-radius: ${buttonBorderRadius};
   cursor: pointer;
   outline: none;
@@ -165,22 +166,20 @@ const TwoLineButtonRoot = styled.button<{ $primary: boolean }>`
   font-family: 'Open Sans', sans-serif;
   letter-spacing: 0.2px;
   background-color: ${(p) =>
-    p.$primary ? p.theme.colors.main.m2 : p.theme.colors.grayscale.g0};
-  color: ${(p) =>
-    p.$primary ? p.theme.colors.grayscale.g0 : p.theme.colors.main.m2};
+    p.$primary ? colors.main.m2 : colors.grayscale.g0};
+  color: ${(p) => (p.$primary ? colors.grayscale.g0 : colors.main.m2)};
 
   &:hover {
-    border-color: ${(p) => p.theme.colors.main.m2Hover};
+    border-color: ${colors.main.m2Hover};
     background-color: ${(p) =>
-      p.$primary ? p.theme.colors.main.m2Hover : p.theme.colors.grayscale.g0};
-    color: ${(p) =>
-      p.$primary ? p.theme.colors.grayscale.g0 : p.theme.colors.main.m2Hover};
+      p.$primary ? colors.main.m2Hover : colors.grayscale.g0};
+    color: ${(p) => (p.$primary ? colors.grayscale.g0 : colors.main.m2Hover)};
   }
 
   &:focus-visible {
     box-shadow:
-      0 0 0 2px ${(p) => p.theme.colors.grayscale.g0},
-      0 0 0 4px ${(p) => p.theme.colors.main.m2Focus};
+      0 0 0 2px ${colors.grayscale.g0},
+      0 0 0 4px ${colors.main.m2Focus};
   }
 `
 

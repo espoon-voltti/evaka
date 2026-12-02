@@ -32,6 +32,7 @@ import type {
 import type { ApplicationId } from 'lib-common/generated/api-types/shared'
 import type LocalDate from 'lib-common/local-date'
 import { useMutation, useQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useIdRouteParam } from 'lib-common/useRouteParams'
 import { scrollToTop } from 'lib-common/utils/scrolling'
 import ApplicationFormClub from 'lib-components/application-editor/ApplicationFormClub'
@@ -77,7 +78,7 @@ type ApplicationEditorContentProps = {
 const StickyContainer = styled(Container)`
   position: sticky;
   bottom: 0;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   box-shadow: 0 -2px 4px 0 rgba(0, 0, 0, 0.15);
   padding: ${defaultMargins.s} 0;
 

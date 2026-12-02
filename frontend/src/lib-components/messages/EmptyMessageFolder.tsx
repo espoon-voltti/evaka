@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import Loader from 'lib-components/atoms/Loader'
 import { H3 } from 'lib-components/typography'
 
@@ -38,6 +39,6 @@ export default React.memo(function EmptyMessagesFolder({
 const EmptyThreadViewContainer = styled.div`
   text-align: center;
   width: 100%;
-  background: ${(p) => p.theme.colors.grayscale.g0};
+  background: ${colors.grayscale.g0};
   padding-top: 10%;
 `

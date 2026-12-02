@@ -16,6 +16,7 @@ import type {
 import type { IncomeStatementAttachments } from 'lib-common/income-statements/attachments'
 import { numAttachments } from 'lib-common/income-statements/attachments'
 import { useMutationResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import UnorderedList from 'lib-components/atoms/UnorderedList'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { ContentArea } from 'lib-components/layout/Container'
@@ -26,7 +27,6 @@ import FileDownloadButton from 'lib-components/molecules/FileDownloadButton'
 import FileUpload, { fileIcon } from 'lib-components/molecules/FileUpload'
 import { H2, H3, P } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faCheck } from 'lib-icons'
 
 import {
@@ -266,7 +266,7 @@ const UploadedFiles = React.memo(function UploadedFiles({
 })
 
 const FileIcon = styled(FontAwesomeIcon)`
-  color: ${(p) => p.theme.colors.main.m2};
+  color: ${colors.main.m2};
   margin-right: ${defaultMargins.s};
 `
 

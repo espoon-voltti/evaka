@@ -13,12 +13,12 @@ import type {
 } from 'lib-common/generated/api-types/attendance'
 import LocalDate from 'lib-common/local-date'
 import { constantQuery, useQuery, useQueryResult } from 'lib-common/query'
+import { attendanceColors, colors } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import { PersonName } from 'lib-components/molecules/PersonNames'
 import { Bold, InformationText } from 'lib-components/typography'
 import { defaultMargins } from 'lib-components/white-space'
-import colors, { attendanceColors } from 'lib-customizations/common'
 import { fasExclamation } from 'lib-icons'
 import { farStickyNote, farUser, farUsers } from 'lib-icons'
 import { faCheck } from 'lib-icons'
@@ -129,11 +129,11 @@ const CheckCircleOff = styled.div`
   height: 40px;
   width: 40px;
   border-radius: 100%;
-  border: 1px solid ${(p) => p.theme.colors.main.m1};
+  border: 1px solid ${colors.main.m1};
 `
 
 const CheckCircleOn = styled(CheckCircleOff)`
-  background-color: ${(p) => p.theme.colors.main.m1};
+  background-color: ${colors.main.m1};
   display: flex;
   align-items: center;
   justify-content: center;

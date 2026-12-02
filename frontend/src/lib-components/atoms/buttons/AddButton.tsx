@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
 import { faPlus } from 'lib-icons'
 
 import { fontWeights } from '../../typography'
@@ -32,19 +33,19 @@ const StyledButton = styled.button`
   cursor: pointer;
 
   &.disabled {
-    color: ${(p) => p.theme.colors.grayscale.g70};
+    color: ${colors.grayscale.g70};
     cursor: not-allowed;
 
     .icon-wrapper-inner {
-      background: ${(p) => p.theme.colors.grayscale.g70};
+      background: ${colors.grayscale.g70};
     }
   }
 
   &.darker:not(.disabled) {
-    color: ${(p) => p.theme.colors.main.m2Active};
+    color: ${colors.main.m2Active};
 
     .icon-wrapper-inner {
-      background: ${(p) => p.theme.colors.main.m2Active};
+      background: ${colors.main.m2Active};
     }
   }
 
@@ -59,7 +60,7 @@ const StyledButton = styled.button`
   }
 
   &:focus-visible .icon-wrapper-outer {
-    border: 2px solid ${(p) => p.theme.colors.main.m2Focus};
+    border: 2px solid ${colors.main.m2Focus};
     border-radius: 100%;
   }
 
@@ -71,9 +72,9 @@ const StyledButton = styled.button`
     align-items: center;
 
     font-size: 18px;
-    color: ${(p) => p.theme.colors.grayscale.g0};
+    color: ${colors.grayscale.g0};
     font-weight: ${fontWeights.normal};
-    background: ${(p) => p.theme.colors.main.m2};
+    background: ${colors.main.m2};
     border-radius: 100%;
   }
 

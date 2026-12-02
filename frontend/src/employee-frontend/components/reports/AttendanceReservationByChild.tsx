@@ -6,7 +6,6 @@ import { groupBy } from 'lodash/fp'
 import sortBy from 'lodash/sortBy'
 import unzip from 'lodash/unzip'
 import React, { useContext, useMemo, useState } from 'react'
-import { useTheme } from 'styled-components'
 import { Link } from 'wouter'
 
 import FiniteDateRange from 'lib-common/finite-date-range'
@@ -20,6 +19,7 @@ import LocalDate from 'lib-common/local-date'
 import LocalTime from 'lib-common/local-time'
 import { formatPersonName } from 'lib-common/names'
 import { constantQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import TimeRange from 'lib-common/time-range'
 import { useUniqueId } from 'lib-common/utils/useUniqueId'
 import { StaticChip } from 'lib-components/atoms/Chip'
@@ -532,7 +532,6 @@ const Row = React.memo(function Row({
   isFirstRow: boolean
 }) {
   const { i18n } = useTranslation()
-  const theme = useTheme()
   const today = LocalDate.todayInHelsinkiTz()
 
   return (
@@ -564,7 +563,7 @@ const Row = React.memo(function Row({
               isFuture={isFuture}
             >
               {item.backupCare && (
-                <StaticChip $color={theme.colors.main.m1}>v</StaticChip>
+                <StaticChip $color={colors.main.m1}>v</StaticChip>
               )}
               <Link
                 to={`/child-information/${item.childId}`}

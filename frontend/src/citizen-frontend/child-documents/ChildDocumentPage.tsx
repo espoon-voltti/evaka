@@ -12,6 +12,7 @@ import type { ChildDocumentCitizenDetails } from 'lib-common/generated/api-types
 import type { ChildDocumentId } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
 import { useMutation, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { useIdRouteParam } from 'lib-common/useRouteParams'
 import { NotificationsContext } from 'lib-components/Notifications'
 import { Button } from 'lib-components/atoms/buttons/Button'
@@ -44,7 +45,6 @@ import { PersonName } from 'lib-components/molecules/PersonNames'
 import { H1, H2, Label } from 'lib-components/typography'
 import { useOpenFile } from 'lib-components/utils/openFile'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 import { faArrowDownToLine, faCheck, faPrint } from 'lib-icons'
 
 import Footer from '../Footer'
@@ -77,7 +77,7 @@ const TopButtonRow = styled(FixedSpaceRow)`
 const StickyContainer = styled(Container)`
   position: sticky;
   bottom: 0;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   box-shadow: 0 -2px 4px 0 rgba(0, 0, 0, 0.15);
   padding: ${defaultMargins.s} 0;
 

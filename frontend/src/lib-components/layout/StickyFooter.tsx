@@ -5,6 +5,8 @@
 import React from 'react'
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 import type { BaseProps } from '../utils'
 import { defaultMargins } from '../white-space'
 
@@ -29,7 +31,7 @@ export default React.memo(function StickyFooter({
 const Footer = styled.footer`
   position: sticky;
   bottom: 0;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   box-shadow: 0 -2px 4px 0 rgba(0, 0, 0, 0.1);
 
   @media print {

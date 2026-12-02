@@ -10,13 +10,13 @@ import type { ApplicationType } from 'lib-common/generated/api-types/application
 import type { EmailVerification } from 'lib-common/generated/api-types/person'
 import type LocalDate from 'lib-common/local-date'
 import { formatPersonName } from 'lib-common/names'
+import { colors } from 'lib-common/themes/evaka-theme'
 import ExternalLink from 'lib-components/atoms/ExternalLink'
 import UnorderedList from 'lib-components/atoms/UnorderedList'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import type { Translations as ComponentTranslations } from 'lib-components/i18n'
 import { H1, H2, P } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import colors from 'lib-customizations/common'
 
 import components from '../../components/i18n/fi'
 

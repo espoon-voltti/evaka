@@ -31,6 +31,7 @@ import type {
 } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
 import { useMutationResult, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { UUID } from 'lib-common/types'
 import { useDebounce } from 'lib-common/utils/useDebounce'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
@@ -1015,7 +1016,7 @@ const Container = styled.div`
   box-shadow: 0 8px 8px 8px rgba(15, 15, 15, 0.15);
   display: flex;
   flex-direction: column;
-  background-color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.grayscale.g0};
   overflow: auto;
 
   &.fullscreen {
@@ -1026,8 +1027,8 @@ const Container = styled.div`
 const TopBar = styled.div`
   width: 100%;
   height: 60px;
-  background-color: ${(p) => p.theme.colors.main.m2};
-  color: ${(p) => p.theme.colors.grayscale.g0};
+  background-color: ${colors.main.m2};
+  color: ${colors.grayscale.g0};
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1068,7 +1069,7 @@ const StyledTextArea = styled.textarea`
 
 const BottomBar = styled.div`
   width: 100%;
-  border-top: 1px solid ${(p) => p.theme.colors.grayscale.g35};
+  border-top: 1px solid ${colors.grayscale.g35};
   display: flex;
   justify-content: space-between;
   align-items: center;

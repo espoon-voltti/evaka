@@ -17,6 +17,7 @@ import type { ChildBasics } from 'lib-common/generated/api-types/placement'
 import type { ChildId } from 'lib-common/generated/api-types/shared'
 import { formatPersonName } from 'lib-common/names'
 import { useMutation } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
 import Select from 'lib-components/atoms/dropdowns/Select'
@@ -41,16 +42,16 @@ import {
 const ReservationRow = styled(FixedSpaceColumn)`
   border-left: 6px solid transparent;
   padding: ${defaultMargins.xxs} calc(${defaultMargins.s} - 6px);
-  border-color: ${(p) => p.theme.colors.accents.a6turquoise};
+  border-color: ${colors.accents.a6turquoise};
   margin-top: ${defaultMargins.xs};
 
   &.unreserved {
-    border-color: ${(p) => p.theme.colors.accents.a6turquoise};
+    border-color: ${colors.accents.a6turquoise};
   }
 
   &.reserved {
-    background-color: ${(p) => p.theme.colors.main.m4};
-    border-color: ${(p) => p.theme.colors.main.m3};
+    background-color: ${colors.main.m4};
+    border-color: ${colors.main.m3};
   }
 `
 const TimeSpan = styled.span`

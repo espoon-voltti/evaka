@@ -28,6 +28,7 @@ import type { GroupId } from 'lib-common/generated/api-types/shared'
 import HelsinkiDateTime from 'lib-common/helsinki-date-time'
 import LocalDate from 'lib-common/local-date'
 import { constantQuery, useQueryResult } from 'lib-common/query'
+import { colors } from 'lib-common/themes/evaka-theme'
 import type { Arg0 } from 'lib-common/types'
 import { formatDecimal } from 'lib-common/utils/number'
 import { scrollRefIntoView } from 'lib-common/utils/scrolling'
@@ -419,27 +420,20 @@ export const AttendanceReservationReportTd = styled(
   ${(props) =>
     props.borderEdge.includes('top')
       ? `border-top: ${props.isToday ? '2px' : '1px'} solid ${
-          props.isToday
-            ? props.theme.colors.status.success
-            : props.theme.colors.grayscale.g15
+          props.isToday ? colors.status.success : colors.grayscale.g15
         };`
       : ''}
   ${(props) =>
     props.borderEdge.includes('right')
       ? `border-right: ${props.isToday ? '2px' : '1px'} solid ${
-          props.isToday
-            ? props.theme.colors.status.success
-            : props.theme.colors.grayscale.g15
+          props.isToday ? colors.status.success : colors.grayscale.g15
         };`
       : ''}
   ${(props) =>
     props.borderEdge.includes('left')
       ? `border-left: ${props.isToday ? '2px' : '1px'} solid ${
-          props.isToday
-            ? props.theme.colors.status.success
-            : props.theme.colors.grayscale.g15
+          props.isToday ? colors.status.success : colors.grayscale.g15
         };`
       : ''}
-  ${(props) =>
-    props.isFuture ? `color: ${props.theme.colors.grayscale.g70};` : ''}
+  ${(props) => (props.isFuture ? `color: ${colors.grayscale.g70};` : '')}
 `

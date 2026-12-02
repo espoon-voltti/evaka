@@ -6,6 +6,8 @@ import React from 'react'
 import styled from 'styled-components'
 import { Link } from 'wouter'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 import { fontWeights } from '../typography'
 
 type HTMLLinkAttributes = Omit<
@@ -32,15 +34,15 @@ const StyledLink = styled(Link)`
   flex-wrap: nowrap;
 
   &:hover {
-    color: ${(p) => p.theme.colors.main.m2Hover};
+    color: ${colors.main.m2Hover};
   }
   &:active {
-    color: ${(p) => p.theme.colors.main.m2Active};
+    color: ${colors.main.m2Active};
   }
 `
 
 const StyledSpan = styled.span`
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-weight: ${fontWeights.semibold};
   svg {
     font-size: 1.25em;
@@ -52,10 +54,10 @@ const StyledSpan = styled.span`
   cursor: not-allowed;
 
   &:hover {
-    color: ${(p) => p.theme.colors.grayscale.g70};
+    color: ${colors.grayscale.g70};
   }
   &:active {
-    color: ${(p) => p.theme.colors.grayscale.g70};
+    color: ${colors.grayscale.g70};
   }
 `
 

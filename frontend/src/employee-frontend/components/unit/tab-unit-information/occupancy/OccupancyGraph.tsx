@@ -9,7 +9,7 @@ import { Line } from 'react-chartjs-2'
 
 import type { OccupancyResponse } from 'lib-common/generated/api-types/occupancy'
 import HelsinkiDateTime from 'lib-common/helsinki-date-time'
-import colors from 'lib-customizations/common'
+import { colors } from 'lib-common/themes/evaka-theme'
 
 import { useTranslation } from '../../../../state/i18n'
 

@@ -4,6 +4,8 @@
 
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+
 import type { SpacingSize } from '../white-space'
 import { defaultMargins, isSpacingSize } from '../white-space'
 
@@ -14,7 +16,7 @@ export default styled.ul<{ $spacing?: SpacingSize | string }>`
 
   li {
     &::marker {
-      color: ${(p) => p.theme.colors.main.m3};
+      color: ${colors.main.m3};
     }
     margin-bottom: ${(p) =>
       p.$spacing

@@ -7,10 +7,10 @@ import styled from 'styled-components'
 
 import type { AbsenceCategory } from 'lib-common/generated/api-types/absence'
 import type { AbsenceTypeResponse } from 'lib-common/generated/api-types/reservations'
+import { absenceColors, absenceIcons } from 'lib-common/themes/evaka-theme'
 import RoundIcon from 'lib-components/atoms/RoundIcon'
 import Tooltip from 'lib-components/atoms/Tooltip'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
-import { absenceColors, absenceIcons } from 'lib-customizations/common'
 
 import { useTranslation } from '../../../state/i18n'
 import { AbsencesTooltipContent } from '../../absences/UnitCalendarDayCellTooltip'

@@ -15,6 +15,7 @@ import type {
 } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
 import { formatPersonName } from 'lib-common/names'
+import { colors } from 'lib-common/themes/evaka-theme'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
 import { cancelMutation } from 'lib-components/atoms/buttons/MutateButton'
 import Combobox from 'lib-components/atoms/dropdowns/Combobox'
@@ -255,7 +256,7 @@ export default React.memo(function AddAclModal({
 
 const ExtraSpan = styled.span`
   font-size: 14px;
-  color: ${(p) => p.theme.colors.grayscale.g70};
+  color: ${colors.grayscale.g70};
   font-weight: 600;
 `
 
