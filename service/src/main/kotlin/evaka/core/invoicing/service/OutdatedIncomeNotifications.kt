@@ -51,6 +51,9 @@ class OutdatedIncomeNotifications(
             setOf(AsyncJobType(AsyncJob.SendOutdatedIncomeNotificationEmail::class)),
         )
 
+        // The 4-week window contains the 2-week window. expiringIncomes skips a guardian who got
+        // the same notification type within a month, so after the initial notification the
+        // guardian drops out of this list and can get the reminder instead.
         val guardiansForInitialNotification =
             tx.expiringIncomes(
                 clock.now().toLocalDate(),

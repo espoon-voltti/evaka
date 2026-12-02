@@ -128,6 +128,9 @@ WITH previously_placed_children AS (
     JOIN fridge_child fc ON pl.child_id = fc.child_id AND ${bind(today)} BETWEEN fc.start_date AND fc.end_date
     WHERE
         pl.start_date < ${bind(currentMonth.start)} AND
+        -- A placement entered within the last month does not make its child an earlier child.
+        -- Otherwise siblings whose placements are entered retroactively at the same time would
+        -- cancel each other's notification.
         pl.created_at < ${bind(today)} - INTERVAL '1 month' AND
         pl.type = ANY(${bind(PlacementType.invoiced)})
 ), fridge_parents AS (
@@ -154,6 +157,8 @@ WITH previously_placed_children AS (
     WHERE
         (
             (pl.start_date BETWEEN ${bind(currentMonth.start)} AND ${bind(currentMonth.end)}) OR
+            -- A placement entered retroactively never starts in the current month, so it is
+            -- caught by when it was entered instead.
             (
                 pl.created_at >= ${bind(today)} - INTERVAL '1 month' AND
                 pl.start_date < ${bind(currentMonth.start)} AND

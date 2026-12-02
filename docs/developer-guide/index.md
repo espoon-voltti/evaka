@@ -8,6 +8,8 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 This guide helps developers to discover and understand the custom frameworks, utilities, and conventions built into eVaka.
 
+The feature documents explain how a feature works across the frontend, the service and the database, and why. Before you change a feature, check whether it has a document under [Features](#features). The functional rules for product owners and admins are in the [eVaka wiki](https://github.com/espoon-voltti/evaka/wiki); the feature documents link to it instead of repeating it.
+
 ## Cross-Cutting Concerns
 
 - **[Design Philosophy](design-philosophy.md)** - Core principles guiding technical decisions
@@ -34,3 +36,7 @@ This guide helps developers to discover and understand the custom frameworks, ut
 - **[Security Events](service/security-events.md)** - When an audit event is a security event, and at what level
 - **[Async & Scheduled Jobs](service/async-jobs.md)** - Background task execution
 - **[MCP Server](mcp-server.md)** - AI-assistant test data generation in non-production environments
+
+## Features
+
+- **[Finance Decisions](features/finance-decisions.md)** - Generating fee and voucher value decisions, resolving conflicts between them, and how invoices build on them
