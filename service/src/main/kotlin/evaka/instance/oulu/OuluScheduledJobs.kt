@@ -67,7 +67,8 @@ class OuluScheduledJobs(
                 tx,
                 biTables.asSequence().map(OuluAsyncJob::SendBiTable),
                 runAt = clock.now(),
-                retryCount = 1,
+                retryCount = 5,
+                retryInterval = Duration.ofMinutes(15),
             )
         }
     }
