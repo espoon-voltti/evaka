@@ -940,6 +940,7 @@ class CalendarEventController(
                                     language = Language.fi,
                                     calendarEventTime = finalEventTime,
                                     recipientId = it.id,
+                                    reservedByCitizen = true,
                                 )
                             } +
                                 groupDevices.map {
