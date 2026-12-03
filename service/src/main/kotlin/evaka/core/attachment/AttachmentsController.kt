@@ -5,6 +5,7 @@
 package evaka.core.attachment
 
 import evaka.core.Audit
+import evaka.core.AuditContext
 import evaka.core.AuditId
 import evaka.core.EvakaEnv
 import evaka.core.application.ApplicationAttachmentType
@@ -638,12 +639,14 @@ class AttachmentsController(
         @PathVariable attachmentId: AttachmentId,
         @PathVariable requestedFilename: String,
     ): ResponseEntity<Any> {
+        val audit = AuditContext().add(attachmentId)
         var senderViewOfDeletedMessage = false
         val attachment = db.connect { dbc ->
             dbc.read {
                 val (attachment, attachedTo) =
                     it.getAttachment(attachmentId)
                         ?: throw NotFound("Attachment $attachmentId not found")
+                audit.add(attachedTo)
                 when (attachedTo) {
                     is AttachmentParent.Application -> {
                         accessControl.requirePermissionFor(
@@ -757,6 +760,7 @@ class AttachmentsController(
                         )
                     }
                 }.exhaust()
+                it.getAttachmentPersonIds(attachment.id).also { personIds -> audit.add(personIds) }
                 attachment
             }
         }
@@ -766,7 +770,7 @@ class AttachmentsController(
 
         val documentLocation = documentClient.locate(DocumentKey.Attachment(attachmentId))
         return documentClient.responseInline(documentLocation, attachment.name).also {
-            Audit.AttachmentsRead.log(targetId = AuditId(attachmentId))
+            audit.log(Audit.AttachmentsRead, clock)
             if (senderViewOfDeletedMessage) {
                 Audit.MessagingViewDeletedContent.log(targetId = AuditId(attachmentId))
             }

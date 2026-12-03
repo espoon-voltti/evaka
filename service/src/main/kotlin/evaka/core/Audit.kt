@@ -54,7 +54,6 @@ enum class Audit(
 ) {
     // AssistanceBasisOptionsRead,
     AttachmentsDelete,
-    AttachmentsRead,
     AttachmentsUploadForApplication,
     AttachmentsUploadForFeeAlteration,
     AttachmentsUploadForIncome,
@@ -452,6 +451,7 @@ enum class Audit(
     AssistanceFactorUpdate,
     AssistanceNeedsReportByChildRead,
     AssistanceNeedsReportRead,
+    AttachmentsRead,
     AttendanceReservationCitizenCreate,
     AttendanceReservationDelete,
     AttendanceReservationEmployeeCreate,
