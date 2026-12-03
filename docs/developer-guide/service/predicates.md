@@ -242,7 +242,7 @@ val bound = myPredicate.forTable("u")
 // WRONG - reusing bound predicate for different table
 sql("""
     SELECT * FROM users u WHERE ${predicate(bound)}
-    UNION
+    UNION ALL
     SELECT * FROM admins a WHERE ${predicate(bound)}  -- Still uses "u" alias!
 """)
 ```
@@ -251,7 +251,7 @@ sql("""
 // CORRECT - bind separately for each table
 sql("""
     SELECT * FROM users u WHERE ${predicate(myPredicate.forTable("u"))}
-    UNION
+    UNION ALL
     SELECT * FROM admins a WHERE ${predicate(myPredicate.forTable("a"))}
 """)
 ```

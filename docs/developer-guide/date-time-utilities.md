@@ -32,6 +32,8 @@ Time of day (hour:minute:second.nanosecond) without date or timezone. Frontend u
 - Frontend: `frontend/src/lib-common/local-time.ts`
 - Backend: `java.time.LocalTime`
 
+In the frontend, keep a time of day as `LocalTime`, not as an `"HH:mm"` string. In forms, use the `localTime()` and `localTimeRange()` fields of the form framework. Elsewhere, parse input with `LocalTime.tryParse()`.
+
 ### YearMonth
 
 Year and month without day component. Frontend uses a TypeScript class, backend uses `java.time.YearMonth`.
