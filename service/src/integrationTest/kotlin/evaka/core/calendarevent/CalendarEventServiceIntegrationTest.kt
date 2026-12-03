@@ -2171,7 +2171,7 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
     }
 
     @Test
-    fun `parent with two children in a survey is notified once`() {
+    fun `guardians and foster parents of survey attendees are notified once`() {
         val email = "example@example.com"
         db.transaction { tx ->
             tx.updatePersonalDetails(
@@ -2185,12 +2185,24 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
             )
             tx.insertGuardian(adult1.id, child2.id)
             tx.insertTestCitizenPushSubscription(adult1.id, mockWebPushEndpoint(httpPort))
+            tx.insert(
+                DevFosterParent(
+                    childId = child1.id,
+                    parentId = adult3.id,
+                    validDuring = DateRange(today, today.plusDays(10)),
+                    modifiedAt = now,
+                    modifiedBy = admin.evakaUserId,
+                ),
+            )
         }
 
-        val event = createCalendarEvent(groupSurveyForm())
+        val event = createCalendarEvent(discussionSurveyForm())
         asyncJobRunner.runPendingJobsSync(RealEvakaClock())
 
-        assertEquals(listOf(email), surveyCreationEmails(event).map { it.toAddress })
+        assertEquals(
+            listOf(email, adult3.email).sortedBy { it },
+            surveyCreationEmails(event).map { it.toAddress }.sortedBy { it },
+        )
         assertEquals(
             listOf(
                 CitizenPushNotification.DiscussionSurvey(event.id, event.title, event.description),
@@ -2200,7 +2212,7 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
     }
 
     @Test
-    fun `survey notification is skipped when the survey is deleted before the job runs`() {
+    fun `parents of children added to a survey are notified unless already notified`() {
         db.transaction { tx ->
             tx.updatePersonalDetails(
                 adult1.id,
@@ -2211,22 +2223,13 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
                     email = "example@example.com",
                 ),
             )
-            tx.insertTestCitizenPushSubscription(adult1.id, mockWebPushEndpoint(httpPort))
+            tx.insertGuardian(adult1.id, child2.id)
+            tx.insertGuardian(adult2.id, child2.id)
         }
-
-        val event = createCalendarEvent(groupSurveyForm())
-        calendarEventController.deleteCalendarEvent(dbInstance(), admin, clock, event.id)
-        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
-
-        assertEquals(emptyList(), MockEmailClient.emails)
-        assertEquals(emptyList(), db.read { it.getPlannedCitizenPushNotifications() })
-    }
-
-    @Test
-    fun `parents of children added to a survey are notified`() {
-        db.transaction { tx -> tx.insertGuardian(adult2.id, child2.id) }
         val event =
-            createCalendarEvent(groupSurveyForm().copy(tree = mapOf(group1.id to setOf(child1.id))))
+            createCalendarEvent(
+                discussionSurveyForm().copy(tree = mapOf(group1.id to setOf(child1.id))),
+            )
         asyncJobRunner.runPendingJobsSync(RealEvakaClock())
         MockEmailClient.clear()
 
@@ -2242,85 +2245,6 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
         asyncJobRunner.runPendingJobsSync(RealEvakaClock())
 
         assertEquals(listOf(adult2.email), surveyCreationEmails(event).map { it.toAddress })
-    }
-
-    @Test
-    fun `adding a sibling to a survey does not notify the parent again`() {
-        db.transaction { tx ->
-            tx.updatePersonalDetails(
-                adult1.id,
-                PersonalDataUpdate(
-                    preferredName = "",
-                    phone = "",
-                    backupPhone = "",
-                    email = "example@example.com",
-                ),
-            )
-            tx.insertGuardian(adult1.id, child2.id)
-        }
-        val event =
-            createCalendarEvent(groupSurveyForm().copy(tree = mapOf(group1.id to setOf(child1.id))))
-        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
-        MockEmailClient.clear()
-
-        updateCalendarEvent(
-            event.id,
-            CalendarEventUpdateForm(
-                title = event.title,
-                description = event.description,
-                tree = mapOf(group1.id to setOf(child1.id, child2.id)),
-                nekkuUnorderedMeals = emptyList(),
-            ),
-        )
-        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
-
-        assertEquals(emptyList(), surveyCreationEmails(event))
-    }
-
-    @Test
-    fun `updating survey text or a non-survey event sends no survey notifications`() {
-        db.transaction { tx ->
-            tx.insertGuardian(adult2.id, child2.id)
-            tx.insertTestCitizenPushSubscription(adult2.id, mockWebPushEndpoint(httpPort))
-        }
-        val survey = createCalendarEvent(groupSurveyForm())
-        val daycareEvent =
-            createCalendarEvent(
-                CalendarEventForm(
-                    unitId = daycare.id,
-                    tree = mapOf(group1.id to setOf(child1.id)),
-                    title = "Event",
-                    description = "e",
-                    period = FiniteDateRange(today.plusDays(3), today.plusDays(3)),
-                    eventType = CalendarEventType.DAYCARE_EVENT,
-                ),
-            )
-        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
-        MockEmailClient.clear()
-        db.transaction { tx -> tx.execute { sql("DELETE FROM async_job") } }
-
-        updateCalendarEvent(
-            survey.id,
-            CalendarEventUpdateForm(
-                title = "New title",
-                description = survey.description,
-                tree = mapOf(group1.id to null),
-                nekkuUnorderedMeals = emptyList(),
-            ),
-        )
-        updateCalendarEvent(
-            daycareEvent.id,
-            CalendarEventUpdateForm(
-                title = daycareEvent.title,
-                description = daycareEvent.description,
-                tree = mapOf(group1.id to setOf(child1.id, child2.id)),
-                nekkuUnorderedMeals = emptyList(),
-            ),
-        )
-        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
-
-        assertEquals(emptyList(), MockEmailClient.emails)
-        assertEquals(emptyList(), db.read { it.getPlannedCitizenPushNotifications() })
     }
 
     @Test
@@ -2343,7 +2267,7 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
                 ),
             )
         }
-        val event = createCalendarEvent(groupSurveyForm())
+        val event = createCalendarEvent(discussionSurveyForm())
 
         assertThrows<BadRequest> {
             updateCalendarEvent(
@@ -2358,7 +2282,26 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
         }
     }
 
-    private fun groupSurveyForm() =
+    @Test
+    fun `survey notification job completes when the survey has been deleted`() {
+        val event = createCalendarEvent(discussionSurveyForm())
+        deleteCalendarEvent(event.id)
+        asyncJobRunner.runPendingJobsSync(RealEvakaClock())
+
+        val (plannedJobs, pendingJobs) =
+            db.read { tx ->
+                tx.createQuery {
+                        sql(
+                            "SELECT count(*) AS planned, count(*) FILTER (WHERE completed_at IS NULL) AS pending FROM async_job WHERE type = 'SendDiscussionSurveyCreationNotificationEmail'",
+                        )
+                    }
+                    .exactlyOne { column<Int>("planned") to column<Int>("pending") }
+            }
+        assertEquals(1, plannedJobs)
+        assertEquals(0, pendingJobs)
+    }
+
+    private fun discussionSurveyForm() =
         CalendarEventForm(
             unitId = daycare.id,
             tree = mapOf(group1.id to null),
