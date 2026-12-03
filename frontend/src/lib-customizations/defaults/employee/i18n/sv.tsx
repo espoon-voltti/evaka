@@ -976,14 +976,33 @@ export const sv: typeof fi = {
         external: 'Skapa dokument som ska fyllas i av vårdnadshavare'
       },
       select: 'Välj dokument',
-      selectCase: 'Välj ärende',
-      newCase: 'Inled ett nytt ärende',
-      closeCase: 'Avsluta ärendet',
-      closeCaseConfirmation:
-        'Vill du verkligen avsluta ärendet? Därefter kan inget beslut längre fogas till det.',
-      caseIdentifier: 'Ärendets identifikation',
-      caseOpen: 'Öppet',
-      caseClosed: 'Avslutat',
+      cases: {
+        title: 'Ärenden',
+        openNew: 'Öppna nytt ärende',
+        selectProcess: 'Välj ärende',
+        document: 'Dokument',
+        noCases: 'Inga ärenden',
+        step: (step: number) => `Steg ${step}`,
+        phases: {
+          INITIAL: 'Anhängiggörande',
+          PREPARATION: 'Beredning',
+          DECIDING: 'Beslutsfattande',
+          COMPLETED: 'Verkställande'
+        },
+        startStep: (documentShortName: string) => `Skapa ${documentShortName}`,
+        repeatStep: (documentShortName: string) =>
+          `Skapa ny ${documentShortName}`,
+        selectTemplate: 'Välj dokumentmall',
+        close: 'Avsluta ärendet',
+        closeConfirmTitle: 'Avsluta ärendet?',
+        closeConfirmText:
+          'Ärendet avslutas utan det sista steget. Inga dokument kan längre läggas till i ett avslutat ärende.'
+      },
+      plainDocuments: {
+        title: 'Övriga dokument',
+        noDocuments: 'Inga dokument',
+        addNew: 'Skapa nytt dokument'
+      },
       removeConfirmation: 'Vill du verkligen radera dokumentet?',
       confirmation:
         'Är du säker på att du vill öppna detta dokument för barnet? Alla dokument publiceras för vårdnadshavare och arkiveras automatiskt vid slutet av verksamhetsperioden',
@@ -1026,6 +1045,7 @@ export const sv: typeof fi = {
         }
       },
       editor: {
+        caseIdentifier: 'Ärendenummer',
         lockedErrorTitle: 'Dokumentet är tillfälligt låst',
         lockedError:
           'En annan användare redigerar dokumentet. Försök igen senare.',
@@ -5119,8 +5139,64 @@ export const sv: typeof fi = {
       SV: 'Svenskspråkig',
       EN: 'Engelskspråkig'
     },
+    processes: {
+      addStepTitle: 'Nytt steg',
+      editStepTitle: 'Redigera steget',
+      stepType: 'Dokumenttyp',
+      documentShortName: 'Dokumentets korta namn',
+      documentShortNamePlaceholder: 't.ex. ansökan eller beslut',
+      editStep: 'Redigera steget',
+      deleteStep: 'Radera steget',
+      deleteStepConfirmTitle: 'Radera steget?',
+      importTemplate: 'Importera dokumentmall',
+      noTemplatesInStep: 'Steget har inga dokumentmallar ännu.',
+      title: 'Processer för ärendehantering',
+      plainTemplatesTitle: 'Övriga dokumentmallar',
+      newProcess: 'Ny process',
+      newProcessTitle: 'Ny process',
+      editProcess: 'Redigera processen',
+      noProcesses: 'Inga processer',
+      noTemplates: 'Inga dokumentmallar',
+      stepCount: (count: number) => (count === 1 ? '1 steg' : `${count} steg`),
+      step: (step: number) => `Steg ${step}`,
+      newStep: (step: number) => `Steg ${step} (nytt steg)`,
+      status: {
+        DRAFT: 'Utkast',
+        ACTIVE: 'I bruk',
+        FUTURE: 'Kommer i bruk',
+        ENDED: 'Upphört',
+        NOT_VALID: 'Inte giltig'
+      },
+      validity: 'Giltig',
+      settings: 'Processens inställningar',
+      name: 'Processens namn',
+      language: 'Språk',
+      processDefinitionNumber: 'Uppgiftsklass',
+      archiveDurationMonths: 'Arkiveringstid (månader)',
+      placementTypes: 'I bruk vid placeringar',
+      archiveExternally: 'Ska överföras till externt arkiv före radering',
+      steps: 'Steg',
+      addStep: 'Lägg till steg',
+      addTemplate: 'Lägg till dokumentmall',
+      noSteps: 'Processen har inga steg ännu.',
+      publish: 'Publicera processen',
+      publishConfirmTitle: 'Publicera processen?',
+      publishConfirmText:
+        'Efter publiceringen kan steg inte läggas till, tas bort eller ordnas om. Om strukturen ändras skapas en ny process. Dokumentmallar kan fortfarande läggas till i stegen.',
+      delete: 'Radera processen',
+      deleteConfirmTitle: 'Radera processen?',
+      warnings: {
+        neverValid:
+          'Processen är inte giltig, eftersom alla steg inte har en publicerad dokumentmall som är giltig samtidigt.',
+        incomplete: (typeName: string) =>
+          `Processen är ofullständig: det sista steget kan inte vara av typen ${typeName}. Processen kan inte publiceras.`,
+        emptyStep: (step: number) => `Steg ${step} har ingen dokumentmall.`,
+        gap: (step: number, range: string) =>
+          `Lucka: steg ${step} har ingen publicerad dokumentmall under perioden ${range}. Under denna period kan ärenden inte gå vidare till detta steg.`
+      }
+    },
     templatesPage: {
-      add: 'Skapa ny',
+      add: 'Ny dokumentmall',
       name: 'Namn',
       type: 'Typ',
       language: 'Språk',
@@ -5130,7 +5206,7 @@ export const sv: typeof fi = {
       published: 'Publicerad',
       draft: 'Utkast',
       export: 'Exportera till fil',
-      import: 'Importera från fil',
+      import: 'Importera dokumentmall från fil',
       filters: {
         validity: 'Giltighet',
         active: 'I bruk',
@@ -5144,6 +5220,13 @@ export const sv: typeof fi = {
     },
     templateModal: {
       title: 'Ny dokumentmall',
+      process: 'Process',
+      processStep: 'Steg',
+      processSettingsFromProcess: 'Processens inställningar',
+      requiresProcess:
+        'Denna typ av dokumentmall hör alltid till en process. Importera den till rätt steg på processens sida.',
+      typeMismatch: (fileType: string, stepType: string) =>
+        `Dokumentmallen i filen är av typen ${fileType}, men stegets dokument är av typen ${stepType}.`,
       name: 'Namn',
       type: 'Dokumenttyp',
       placementTypes: 'I bruk vid placeringar',
@@ -5167,6 +5250,7 @@ export const sv: typeof fi = {
       }
     },
     templateEditor: {
+      editBasics: 'Redigera blankettens grunduppgifter',
       confidential: 'Sekretessbelagt',
       addSection: 'Nytt avsnitt',
       titleNewSection: 'Nytt avsnitt',

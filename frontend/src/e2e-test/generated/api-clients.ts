@@ -54,6 +54,7 @@ import type { DevDaycareGroupAcl } from './api-types'
 import type { DevDaycareGroupPlacement } from './api-types'
 import type { DevDecisionReasoningGeneric } from './api-types'
 import type { DevDecisionReasoningIndividual } from './api-types'
+import type { DevDocumentProcess } from './api-types'
 import type { DevDocumentTemplate } from './api-types'
 import type { DevEmployee } from './api-types'
 import type { DevEmployeePin } from './api-types'
@@ -84,6 +85,7 @@ import type { DevStaffAttendance } from './api-types'
 import type { DevStaffAttendancePlan } from './api-types'
 import type { DevTerminatePlacementRequest } from './api-types'
 import type { DevUpsertStaffOccupancyCoefficient } from './api-types'
+import type { DocumentProcessId } from 'lib-common/generated/api-types/shared'
 import type { DocumentTemplateId } from 'lib-common/generated/api-types/shared'
 import type { Email } from './api-types'
 import type { EmployeeId } from 'lib-common/generated/api-types/shared'
@@ -928,6 +930,29 @@ export async function createDefaultServiceNeedOptions(): Promise<void> {
     const { data: json } = await devClient.request<JsonOf<void>>({
       url: uri`/service-need-options`.toString(),
       method: 'POST'
+    })
+    return json
+  } catch (e) {
+    throw new DevApiError(e)
+  }
+}
+
+
+/**
+* Generated from evaka.core.shared.dev.DevApi.createDocumentProcess
+*/
+export async function createDocumentProcess(
+  request: {
+    body: DevDocumentProcess
+  },
+  options?: { mockedTime?: HelsinkiDateTime }
+): Promise<DocumentProcessId> {
+  try {
+    const { data: json } = await devClient.request<JsonOf<DocumentProcessId>>({
+      url: uri`/document-processes`.toString(),
+      method: 'POST',
+      headers: { EvakaMockedTime: options?.mockedTime?.formatIso() },
+      data: request.body satisfies JsonCompatible<DevDocumentProcess>
     })
     return json
   } catch (e) {

@@ -46,7 +46,8 @@ val notWhileChildDocumentAwaitingArchival =
 SELECT cd.id
 FROM child_document cd
 JOIN document_template dt ON dt.id = cd.template_id
-WHERE cd.id = ANY(${bind(ids)}) AND cd.status <> 'DRAFT' AND dt.archive_externally AND cd.archived_at IS NULL
+JOIN document_process dp ON dp.id = dt.process_id
+WHERE cd.id = ANY(${bind(ids)}) AND cd.status <> 'DRAFT' AND dp.archive_externally AND cd.archived_at IS NULL
 """,
                 )
             }

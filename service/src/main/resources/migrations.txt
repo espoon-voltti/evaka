@@ -630,3 +630,4 @@ V631__child_attendance_modified.sql
 V632__child_attendance_modified_indexes.sql
 V633__hearing_invitation_document_type.sql
 V634__hearing_invitation_constraints.sql
+V635__document_process.sql

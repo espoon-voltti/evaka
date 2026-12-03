@@ -4,14 +4,15 @@
 
 package evaka.core.caseprocess
 
-import evaka.core.document.ChildDocumentType
 import evaka.core.document.childdocument.ChildDocumentDetails
 import evaka.core.document.childdocument.DocumentStatus
+import evaka.core.document.isLastStep
+import evaka.core.document.isMultiStep
 import evaka.core.shared.ApplicationId
 import evaka.core.shared.ArchiveProcessType
 import evaka.core.shared.CaseProcessId
 import evaka.core.shared.ChildDocumentId
-import evaka.core.shared.ChildId
+import evaka.core.shared.DocumentProcessId
 import evaka.core.shared.EvakaUserId
 import evaka.core.shared.FeatureConfig
 import evaka.core.shared.FeeDecisionId
@@ -89,6 +90,7 @@ fun Database.Transaction.insertCaseProcess(
     organization: String,
     archiveDurationMonths: Int,
     migrated: Boolean = false,
+    documentProcessId: DocumentProcessId? = null,
 ): CaseProcess {
     execute {
         sql(
@@ -98,7 +100,7 @@ fun Database.Transaction.insertCaseProcess(
     return createQuery {
         sql(
             """
-    INSERT INTO case_process (process_definition_number, year, number, organization, archive_duration_months, migrated)
+    INSERT INTO case_process (process_definition_number, year, number, organization, archive_duration_months, migrated, document_process_id)
     VALUES (
         ${bind(processDefinitionNumber)}, 
         ${bind(year)},
@@ -109,7 +111,8 @@ fun Database.Transaction.insertCaseProcess(
         ), 0) + 1,
         ${bind(organization)},
         ${bind(archiveDurationMonths)},
-        ${bind(migrated)}
+        ${bind(migrated)},
+        ${bind(documentProcessId)}
     )
     RETURNING id, case_identifier, process_definition_number, year, number, organization, archive_duration_months, migrated, '[]'::jsonb AS history
 """,
@@ -165,89 +168,9 @@ fun Database.Read.getCaseProcessByChildDocumentId(documentId: ChildDocumentId): 
 fun Database.Read.getCaseProcessDocuments(processId: CaseProcessId): List<ChildDocumentId> =
     createQuery {
         sql(
-            "SELECT id FROM child_document WHERE process_id = ${bind(processId)} ORDER BY created_at"
+            "SELECT id FROM child_document WHERE process_id = ${bind(processId)} ORDER BY created_at",
         )
     }
-    .toList()
-
-fun Database.Read.caseProcessHasDecisionDocument(processId: CaseProcessId): Boolean = createQuery {
-    sql(
-        """
-    SELECT EXISTS (
-        SELECT 1 FROM child_document
-        WHERE process_id = ${bind(processId)}
-            AND type = ANY(${bind(ChildDocumentType.entries.filter { it.decision })})
-    )
-"""
-    )
-}
-    .exactlyOne()
-
-data class JoinableCaseProcessDocument(
-    val id: ChildDocumentId,
-    val name: String,
-    val createdAt: HelsinkiDateTime,
-)
-
-data class JoinableCaseProcess(
-    val id: CaseProcessId,
-    val caseIdentifier: String,
-    @Json val documents: List<JoinableCaseProcessDocument>,
-)
-
-/**
- * Case processes that a new decision document may be added to: opened by a hearing invitation that
- * has already been sent to this child's guardians, filed under the same process definition number,
- * and not yet advanced past the initial state or given a decision.
- */
-fun Database.Read.getJoinableCaseProcesses(
-    childId: ChildId,
-    processDefinitionNumber: String,
-): List<JoinableCaseProcess> = createQuery {
-    sql(
-        """
-    SELECT
-        cp.id,
-        cp.case_identifier,
-        (
-            SELECT coalesce(jsonb_agg(jsonb_build_object(
-                'id', cd.id,
-                'name', dt.name,
-                'createdAt', cd.created_at
-            ) ORDER BY cd.created_at), '[]'::jsonb)
-            FROM child_document cd
-            JOIN document_template dt ON dt.id = cd.template_id
-            WHERE cd.process_id = cp.id
-        ) AS documents
-    FROM case_process cp
-    WHERE cp.process_definition_number = ${bind(processDefinitionNumber)}
-        AND (
-            SELECT h.state
-            FROM case_process_history h
-            WHERE h.process_id = cp.id
-            ORDER BY h.row_index DESC
-            LIMIT 1
-        ) = 'INITIAL'
-        AND EXISTS (
-            SELECT 1 FROM child_document cd
-            WHERE cd.process_id = cp.id
-                AND cd.child_id = ${bind(childId)}
-                AND cd.type = 'HEARING_INVITATION'
-                AND cd.status = 'COMPLETED'
-        )
-        AND NOT EXISTS (
-            SELECT 1 FROM child_document cd
-            WHERE cd.process_id = cp.id AND cd.child_id <> ${bind(childId)}
-        )
-        AND NOT EXISTS (
-            SELECT 1 FROM child_document cd
-            WHERE cd.process_id = cp.id
-                AND cd.type = ANY(${bind(ChildDocumentType.entries.filter { it.decision })})
-        )
-    ORDER BY cp.created_at DESC
-"""
-    )
-}
     .toList()
 
 fun Database.Read.getCaseProcessByApplicationId(applicationId: ApplicationId): CaseProcess? {
@@ -302,7 +225,7 @@ fun Database.Transaction.deleteOrphanedCaseProcesses(processIds: List<CaseProces
     DELETE FROM case_process cp
     WHERE cp.id = ANY(${bind(processIds)})
         AND NOT EXISTS (SELECT 1 FROM child_document cd WHERE cd.process_id = cp.id)
-"""
+""",
         )
     }
 }
@@ -339,9 +262,13 @@ fun updateDocumentCaseProcessHistory(
     now: HelsinkiDateTime,
     userId: EvakaUserId,
 ) {
-    // A hearing invitation opens the case but never advances it: the decision that follows is what
-    // drives the case forward, and completing the invitation must not close the case.
-    if (document.template.type == ChildDocumentType.HEARING_INVITATION) return
+    // In a multi-step process the earlier steps only gather input for the case: the last step's
+    // document drives the phases, and it keeps the case at least in preparation while it exists
+    val step = document.template.process
+    if (step != null && !step.isLastStep) return
+    val minimumState =
+        if (step != null && step.isMultiStep) CaseProcessState.PREPARATION
+        else CaseProcessState.INITIAL
 
     val process = tx.getCaseProcessByChildDocumentId(document.id) ?: return
 
@@ -372,14 +299,14 @@ fun updateDocumentCaseProcessHistory(
                 else CaseProcessState.COMPLETED
             }
         }
-    val newStateIndex = CaseProcessState.entries.indexOf(newProcessState)
+    val newStateIndex = CaseProcessState.entries.indexOf(maxOf(newProcessState, minimumState))
 
     when {
         newStateIndex > currentStateIndex -> {
             // moving forwards
             tx.insertCaseProcessHistoryRow(
                 processId = process.id,
-                state = newProcessState,
+                state = CaseProcessState.entries[newStateIndex],
                 now = now,
                 userId = userId,
             )

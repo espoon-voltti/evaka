@@ -24,6 +24,7 @@ import ChildInformation from './components/child-information/ChildInformation'
 import DataRetentionGraphPage from './components/data-retention-graph/DataRetentionGraphPage'
 import DecisionPage from './components/decision-draft/DecisionDraft'
 import DecisionReasoningsPage from './components/decision-reasonings/DecisionReasoningsPage'
+import ProcessPage from './components/document-templates/processes/ProcessPage'
 import DocumentTemplatesPage from './components/document-templates/template-editor/DocumentTemplatesPage'
 import TemplateEditorPage from './components/document-templates/template-editor/TemplateEditorPage'
 import EmployeePinCodePage from './components/employee-pin-code/EmployeePinCodePage'
@@ -444,6 +445,11 @@ const routes: EmployeeRoute[] = [
   {
     path: '/document-templates',
     component: DocumentTemplatesPage,
+    title: 'documentTemplates'
+  },
+  {
+    path: '/document-templates/processes/:processId',
+    component: ProcessPage,
     title: 'documentTemplates'
   },
   {

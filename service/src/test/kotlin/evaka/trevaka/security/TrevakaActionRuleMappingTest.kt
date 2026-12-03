@@ -343,6 +343,8 @@ private fun translate(action: Global) =
             Global.PIN_CODE_PAGE -> "eVaka mobiilin PIN-koodi -sivu"
             Global.CREATE_DOCUMENT_TEMPLATE -> "Asiakirjapohjan luonti"
             Global.READ_DOCUMENT_TEMPLATE -> "Asiakirjapohjien luku"
+            Global.CREATE_DOCUMENT_PROCESS -> "Asiakirjaprosessin luonti"
+            Global.READ_DOCUMENT_PROCESSES -> "Asiakirjaprosessien luku"
             Global.FETCH_INCOME_STATEMENTS_AWAITING_HANDLER ->
                 "Tuloselvitysten luku (odottaa käsittelyä)"
             Global.CREATE_PAPER_APPLICATION -> "Hakemuksen luonti"
@@ -729,6 +731,7 @@ private fun translate(entry: Enum<*>) =
             "UPDATE_PLACEMENT_DRAFT" -> "Sijoitushahmotelman muokkaus"
             "READ_SERVICE_WORKER_ACCOUNT_MESSAGES" -> "Palveluohjauksen viestien luku"
             "CREATE_CHILD_DECISION_DOCUMENT" -> "Muun päätöksen luonti"
+            "CLOSE_CHILD_DOCUMENT_CASE" -> "Asian päättäminen ilman viimeistä vaihetta"
             "READ_TITANIA_ERRORS" -> "Titania-virheet -raportti"
             "READ_SERVICE_NEEDS" -> "Palvelutarpeiden luku"
             else -> throw error("Unsupported entry ${entry.name}")

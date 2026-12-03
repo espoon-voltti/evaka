@@ -194,6 +194,8 @@ data class ChildDocumentSummary(
     val type: ChildDocumentType,
     val templateId: DocumentTemplateId,
     val templateName: String,
+    val caseProcessId: CaseProcessId? = null,
+    val processStep: Int? = null,
     val childFirstName: String,
     val childLastName: String,
     val modifiedAt: HelsinkiDateTime,
@@ -239,13 +241,6 @@ data class ChildDocumentWithPermittedActions(
 )
 
 data class ChildDocumentCreateRequest(val childId: PersonId, val templateId: DocumentTemplateId)
-
-data class ChildDocumentDecisionCreateRequest(
-    val childId: PersonId,
-    val templateId: DocumentTemplateId,
-    /** Existing case process to add the decision to, or null to start a new one. */
-    val caseProcessId: CaseProcessId?,
-)
 
 data class ChildDocumentsCreateRequest(
     val childIds: Set<ChildId>,

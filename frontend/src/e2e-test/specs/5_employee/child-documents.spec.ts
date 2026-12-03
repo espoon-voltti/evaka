@@ -94,18 +94,23 @@ test.describe('Employee - Child documents', () => {
     await nav.openAndClickDropdownMenuItem('document-templates')
 
     const documentTemplatesPage = new DocumentTemplatesListPage(page)
-    const modal = await documentTemplatesPage.openCreateModal()
     const documentName = 'HOJKS 2022-2023'
+    const processPage = await documentTemplatesPage.createProcess({
+      name: 'HOJKS',
+      processDefinitionNumber: '12.06.01.SL1.RT34',
+      placementType: 'Esiopetus'
+    })
+    await processPage.addStep('HOJKS', 'HOJKS')
+    const modal = await processPage.openAddTemplateModal(1)
     await modal.nameInput.fill(documentName)
-    await modal.typeSelect.selectOption('HOJKS')
-    await modal.placementTypesSelect.fillAndSelectFirst('Esiopetus')
     await modal.validityStartInput.fill('01.08.2022')
     await modal.confidentialityDurationYearsInput.fill('100')
     await modal.confidentialityBasisInput.fill('Joku laki §300')
-    await modal.processDefinitionNumberInput.fill('12.06.01.SL1.RT34')
     await modal.deletionRetentionDaysInput.fill('1825')
     await modal.deletionRetentionBasisPlacementEnd.check()
     await modal.confirmCreateButton.click()
+    await expect(modal).toBeHidden()
+    await processPage.publish()
     await documentTemplatesPage.openTemplate(documentName)
 
     const templateEditor = new DocumentTemplateEditorPage(page)
@@ -133,8 +138,8 @@ test.describe('Employee - Child documents', () => {
     let childInformationPage = new ChildInformationPage(page)
     let childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createInternalDocumentButton.click()
-    await expect(childDocumentsSection.createModalTemplateSelect).toHaveText(
+    await childDocumentsSection.openNewCaseButton.click()
+    await expect(childDocumentsSection.createModalCaseTemplateName).toHaveText(
       'HOJKS 2022-2023'
     )
     await childDocumentsSection.modalConfirm.check()
@@ -154,8 +159,8 @@ test.describe('Employee - Child documents', () => {
     // Assert status draft and unpublished, open the document again
     childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await expect(childDocumentsSection.internalChildDocumentRows).toHaveCount(1)
-    let row = childDocumentsSection.internalChildDocuments(0)
+    await expect(childDocumentsSection.caseDocumentRows).toHaveCount(1)
+    let row = childDocumentsSection.caseDocuments(0)
     await expect(row.status).toHaveText('Luonnos')
     await expect(row.published).toHaveText('-')
     await row.openLink.click()
@@ -174,8 +179,8 @@ test.describe('Employee - Child documents', () => {
     await childDocument.returnButton.click()
     childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await expect(childDocumentsSection.internalChildDocumentRows).toHaveCount(1)
-    row = childDocumentsSection.internalChildDocuments(0)
+    await expect(childDocumentsSection.caseDocumentRows).toHaveCount(1)
+    row = childDocumentsSection.caseDocuments(0)
     await expect(row.status).toHaveText('Luonnos')
     await expect(row.published).toHaveText(now.format())
 
@@ -195,8 +200,9 @@ test.describe('Employee - Child documents', () => {
     childInformationPage = new ChildInformationPage(page)
     childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await expect(childDocumentsSection.internalChildDocumentRows).toHaveCount(1)
-    row = childDocumentsSection.internalChildDocuments(0)
+    // a completed document closes its case
+    await expect(childDocumentsSection.caseDocumentRows).toHaveCount(1)
+    row = childDocumentsSection.caseDocuments(0)
     await expect(row.status).toHaveText('Valmis')
     await expect(row.modified).toHaveText(later.format())
     // Content has not changed since last publishing so published time remains the same
@@ -216,7 +222,7 @@ test.describe('Employee - Child documents', () => {
     const childInformationPage = new ChildInformationPage(page)
     const childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createInternalDocumentButton.click()
+    await childDocumentsSection.createPlainDocumentButton.click()
     await childDocumentsSection.modalConfirm.check()
     await childDocumentsSection.modalOk.click()
 
@@ -345,9 +351,9 @@ test.describe('Employee - Child documents', () => {
     const childDocumentsSection = await new ChildInformationPage(
       page
     ).openCollapsible('childDocuments')
-    await expect(
-      childDocumentsSection.internalChildDocuments(0).modified
-    ).toHaveText(modifiedAt.format())
+    await expect(childDocumentsSection.plainDocuments(0).modified).toHaveText(
+      modifiedAt.format()
+    )
   })
 
   test('Leaving the edit view after a failed save asks for confirmation', async ({
@@ -485,72 +491,6 @@ test.describe('Employee - Child documents', () => {
     await expect(childDocument.templateValidityEndedInfo).toBeHidden()
   })
 
-  test('A decision is filed under the case opened by the hearing invitation', async ({
-    newEvakaPage
-  }) => {
-    // both templates must be filed under the same process definition number
-    const processDefinitionNumber = '12.06.01.SL1.RT34'
-    await Fixture.documentTemplate({
-      type: 'HEARING_INVITATION',
-      name: 'Kuulemiskirje',
-      published: true,
-      processDefinitionNumber,
-      archiveDurationMonths: 120
-    }).save()
-    await Fixture.documentTemplate({
-      type: 'OTHER_DECISION',
-      name: 'Tuen päätös',
-      published: true,
-      endDecisionWhenUnitChanges: true,
-      processDefinitionNumber,
-      archiveDurationMonths: 120
-    }).save()
-
-    const page = await newEvakaPage()
-    await employeeLogin(page, unitSupervisor)
-    await page.goto(`${config.employeeUrl}/child-information/${testChild2.id}`)
-    const childInformationPage = new ChildInformationPage(page)
-    const childDocumentsSection =
-      await childInformationPage.openCollapsible('childDocuments')
-
-    // hearing invitations are offered alongside decisions
-    await childDocumentsSection.createDecisionDocumentButton.click()
-    await childDocumentsSection.createModalTemplateSelect.selectOption({
-      label: 'Kuulemiskirje'
-    })
-    // no case exists yet, so there is nothing to join
-    await expect(childDocumentsSection.createModalCaseSelect).toBeHidden()
-    await childDocumentsSection.modalOk.click()
-
-    // completing the invitation sends it to the guardians
-    const invitation = new ChildDocumentPage(page)
-    await expect(invitation.status).toHaveText('Luonnos')
-    await invitation.goToCompletedStatus()
-    await expect(invitation.status).toHaveText('Valmis')
-    await runJobs({ mockedTime: now })
-    await invitation.returnButton.click()
-
-    // the decision can now be added to the invitation's case
-    const documentsSection =
-      await childInformationPage.openCollapsible('childDocuments')
-    await documentsSection.createDecisionDocumentButton.click()
-    await documentsSection.createModalTemplateSelect.selectOption({
-      label: 'Tuen päätös'
-    })
-    await expect(documentsSection.createModalCaseSelect).toBeVisible()
-    await documentsSection.selectExistingCase(0)
-    await documentsSection.modalOk.click()
-
-    const decision = new ChildDocumentPage(page)
-    await expect(decision.status).toHaveText('Luonnos')
-    await decision.returnButton.click()
-
-    // both documents are listed together
-    const finalSection =
-      await childInformationPage.openCollapsible('childDocuments')
-    await expect(finalSection.decisionChildDocumentRows).toHaveCount(2)
-  })
-
   test('Accepting, editing validity, and annulling decision', async ({
     newEvakaPage
   }) => {
@@ -567,7 +507,7 @@ test.describe('Employee - Child documents', () => {
     let childInformationPage = new ChildInformationPage(page)
     let childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createDecisionDocumentButton.click()
+    await childDocumentsSection.createPlainDocumentButton.click()
     await childDocumentsSection.modalOk.click()
 
     let childDocument = new ChildDocumentPage(page)
@@ -613,8 +553,8 @@ test.describe('Employee - Child documents', () => {
     childInformationPage = new ChildInformationPage(page)
     childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await expect(childDocumentsSection.decisionChildDocumentRows).toHaveCount(1)
-    const row = childDocumentsSection.decisionChildDocuments(0)
+    await expect(childDocumentsSection.plainDocumentRows).toHaveCount(1)
+    const row = childDocumentsSection.plainDocuments(0)
     const newStart = now.toLocalDate().addDays(3)
     const newEnd = now.toLocalDate().addDays(10)
     await row.setDecisionValidity(newStart, newEnd)
@@ -644,7 +584,7 @@ test.describe('Employee - Child documents', () => {
     const childInformationPage = new ChildInformationPage(page)
     const childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createDecisionDocumentButton.click()
+    await childDocumentsSection.createPlainDocumentButton.click()
     await childDocumentsSection.modalOk.click()
 
     let childDocument = new ChildDocumentPage(page)
@@ -693,10 +633,8 @@ test.describe('Employee - Child documents', () => {
       await childInformationPage.openCollapsible('childDocuments')
 
     // Verify the create decision document button is not present
-    await expect(childDocumentsSection.decisionHeader).toBeVisible()
-    await expect(
-      childDocumentsSection.createDecisionDocumentButton
-    ).toBeHidden()
+    await expect(childDocumentsSection.plainHeader).toBeVisible()
+    await expect(childDocumentsSection.createPlainDocumentButton).toBeDisabled()
   })
 
   test('Staff can create CITIZEN_BASIC document for child with placement starting in less than 60 days', async ({
@@ -757,13 +695,11 @@ test.describe('Employee - Child documents', () => {
       await childInformationPage.openCollapsible('childDocuments')
 
     // Verify the create external document button is visible and enabled
-    await expect(childDocumentsSection.externalHeader).toBeVisible()
-    await expect(
-      childDocumentsSection.createExternalDocumentButton
-    ).toBeVisible()
+    await expect(childDocumentsSection.plainHeader).toBeVisible()
+    await expect(childDocumentsSection.createPlainDocumentButton).toBeVisible()
 
     // Create the document
-    await childDocumentsSection.createExternalDocumentButton.click()
+    await childDocumentsSection.createPlainDocumentButton.click()
 
     await expect(childDocumentsSection.createModalTemplateSelect).toHaveText(
       documentName
@@ -912,9 +848,7 @@ test.describe('Employee - Child documents', () => {
 
     const childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await expect(
-      childDocumentsSection.createInternalDocumentButton
-    ).toBeVisible()
+    await expect(childDocumentsSection.createPlainDocumentButton).toBeVisible()
   })
 
   test('Edit mode cannot be entered for 15 minutes after another use has edited the document content', async ({
@@ -932,7 +866,7 @@ test.describe('Employee - Child documents', () => {
     let childInformationPage = new ChildInformationPage(page)
     let childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createInternalDocumentButton.click()
+    await childDocumentsSection.createPlainDocumentButton.click()
     await childDocumentsSection.modalConfirm.check()
     await childDocumentsSection.modalOk.click()
     let childDocument = new ChildDocumentPage(page)
@@ -947,8 +881,8 @@ test.describe('Employee - Child documents', () => {
     childInformationPage = new ChildInformationPage(page)
     childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await expect(childDocumentsSection.internalChildDocumentRows).toHaveCount(1)
-    await childDocumentsSection.internalChildDocuments(0).openLink.click()
+    await expect(childDocumentsSection.plainDocumentRows).toHaveCount(1)
+    await childDocumentsSection.plainDocuments(0).openLink.click()
     childDocument = new ChildDocumentPage(page)
     await childDocument.editButton.click()
     await childDocument.closeConcurrentEditErrorModal()
@@ -962,8 +896,8 @@ test.describe('Employee - Child documents', () => {
     childInformationPage = new ChildInformationPage(page)
     childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await expect(childDocumentsSection.internalChildDocumentRows).toHaveCount(1)
-    await childDocumentsSection.internalChildDocuments(0).openLink.click()
+    await expect(childDocumentsSection.plainDocumentRows).toHaveCount(1)
+    await childDocumentsSection.plainDocuments(0).openLink.click()
     childDocument = new ChildDocumentPage(page)
     await childDocument.editButton.click()
     await childDocument.previewButton.click()
@@ -1283,20 +1217,25 @@ test.describe('Employee - Child documents', () => {
     await nav.openAndClickDropdownMenuItem('document-templates')
 
     const documentTemplatesPage = new DocumentTemplatesListPage(page)
-    const modal = await documentTemplatesPage.openCreateModal()
     const documentName = 'VASU 2022-2023'
+    const processPage = await documentTemplatesPage.createProcess({
+      name: 'VASU',
+      processDefinitionNumber: '12.06.01.SL1.RT34',
+      placementType: 'Esiopetus',
+      archiveDurationMonths: '1320',
+      archiveExternally: true
+    })
+    await processPage.addStep('VASU', 'VASU')
+    const modal = await processPage.openAddTemplateModal(1)
     await modal.nameInput.fill(documentName)
-    await modal.typeSelect.selectOption('VASU')
-    await modal.placementTypesSelect.fillAndSelectFirst('Esiopetus')
     await modal.validityStartInput.fill('01.08.2022')
     await modal.confidentialityDurationYearsInput.fill('100')
     await modal.confidentialityBasisInput.fill('Joku laki §300')
-    await modal.processDefinitionNumberInput.fill('12.06.01.SL1.RT34')
-    await modal.archiveDurationMonthsInput.fill('1320')
-    await modal.archiveExternallyCheckbox.check()
     await modal.deletionRetentionDaysInput.fill('1825')
     await modal.deletionRetentionBasisPlacementEnd.check()
     await modal.confirmCreateButton.click()
+    await expect(modal).toBeHidden()
+    await processPage.publish()
     await documentTemplatesPage.openTemplate(documentName)
 
     const templateEditor = new DocumentTemplateEditorPage(page)
@@ -1324,8 +1263,8 @@ test.describe('Employee - Child documents', () => {
     const childInformationPage = new ChildInformationPage(page)
     const childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createInternalDocumentButton.click()
-    await expect(childDocumentsSection.createModalTemplateSelect).toHaveText(
+    await childDocumentsSection.openNewCaseButton.click()
+    await expect(childDocumentsSection.createModalCaseTemplateName).toHaveText(
       'VASU 2022-2023'
     )
     await childDocumentsSection.modalConfirm.check()
@@ -1353,7 +1292,7 @@ test.describe('Employee - Child documents', () => {
     const childInformationPage2 = new ChildInformationPage(page)
     const childDocumentsSection2 =
       await childInformationPage2.openCollapsible('childDocuments')
-    const row2 = childDocumentsSection2.internalChildDocuments(0)
+    const row2 = childDocumentsSection2.caseDocuments(0)
     await row2.openLink.click()
     const childDocument2 = new ChildDocumentPage(page)
     await expect(childDocument2.prevStatusButton).toBeVisible()
@@ -1391,8 +1330,6 @@ test.describe('Employee - Child documents', () => {
     await modal.typeSelect.selectOption('Huoltajan kanssa täytettävä asiakirja')
     await modal.placementTypesSelect.fillAndSelectFirst('Esiopetus')
     await modal.validityStartInput.fill('01.08.2022')
-    await modal.confidentialityDurationYearsInput.fill('100')
-    await modal.confidentialityBasisInput.fill('Joku laki §300')
     await modal.deletionRetentionDaysInput.fill('1825')
     await modal.deletionRetentionBasisPlacementEnd.check()
     await modal.confirmCreateButton.click()
@@ -1426,7 +1363,7 @@ test.describe('Employee - Child documents', () => {
     const childInformationPage = new ChildInformationPage(page)
     const childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createExternalDocumentButton.click()
+    await childDocumentsSection.createPlainDocumentButton.click()
     await expect(childDocumentsSection.createModalTemplateSelect).toHaveText(
       documentName
     )
@@ -1437,9 +1374,8 @@ test.describe('Employee - Child documents', () => {
     await expect(childDocument.status).toHaveText('Täytettävänä huoltajalla')
     await childDocument.returnButton.click()
     await childInformationPage.openCollapsible('childDocuments')
-    await expect(childDocumentsSection.internalChildDocumentRows).toHaveCount(0)
-    await expect(childDocumentsSection.externalChildDocumentRows).toHaveCount(1)
-    const row = childDocumentsSection.externalChildDocuments(0)
+    await expect(childDocumentsSection.plainDocumentRows).toHaveCount(1)
+    const row = childDocumentsSection.plainDocuments(0)
     await expect(row.sent).toHaveText(now.toLocalDate().format())
     await expect(row.answered).toHaveText('Ei vastattu')
     await expect(row.status).toHaveText('Täytettävänä huoltajalla')
@@ -1505,8 +1441,8 @@ test.describe('Employee - Child documents', () => {
     const childInformationPage = new ChildInformationPage(page)
     const childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await expect(childDocumentsSection.externalChildDocumentRows).toHaveCount(1)
-    const row = childDocumentsSection.externalChildDocuments(0)
+    await expect(childDocumentsSection.plainDocumentRows).toHaveCount(1)
+    const row = childDocumentsSection.plainDocuments(0)
     await expect(row.sent).toHaveText(publishedAt.toLocalDate().format())
     await expect(row.answered).toHaveText(
       `${answeredAt.toLocalDate().format()}, ${guardian.lastName} ${guardian.firstName}`
@@ -1536,8 +1472,6 @@ test.describe('Employee - Child documents', () => {
     await modal.typeSelect.selectOption('Huoltajan kanssa täytettävä asiakirja')
     await modal.placementTypesSelect.fillAndSelectFirst('Esiopetus')
     await modal.validityStartInput.fill('01.08.2022')
-    await modal.confidentialityDurationYearsInput.fill('100')
-    await modal.confidentialityBasisInput.fill('Joku laki §300')
     await modal.deletionRetentionDaysInput.fill('1825')
     await modal.deletionRetentionBasisPlacementEnd.check()
     await modal.confirmCreateButton.click()
@@ -1571,7 +1505,7 @@ test.describe('Employee - Child documents', () => {
     const childInformationPage = new ChildInformationPage(page)
     const childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createExternalDocumentButton.click()
+    await childDocumentsSection.createPlainDocumentButton.click()
     await expect(childDocumentsSection.createModalTemplateSelect).toHaveText(
       documentName
     )
@@ -1590,9 +1524,8 @@ test.describe('Employee - Child documents', () => {
     await expect(childDocument.status).toHaveText('Valmis')
     await childDocument.returnButton.click()
     await childInformationPage.openCollapsible('childDocuments')
-    await expect(childDocumentsSection.internalChildDocumentRows).toHaveCount(0)
-    await expect(childDocumentsSection.externalChildDocumentRows).toHaveCount(1)
-    const row = childDocumentsSection.externalChildDocuments(0)
+    await expect(childDocumentsSection.plainDocumentRows).toHaveCount(1)
+    const row = childDocumentsSection.plainDocuments(0)
     await expect(row.sent).toHaveText(now.toLocalDate().format())
     await expect(row.answered).toHaveText(
       `${now.toLocalDate().format()}, ${fillerRole.lastName} ${fillerRole.firstName}`
@@ -1703,7 +1636,7 @@ test.describe('Employee - Child documents', () => {
     await childInformationPage.navigateToChild(child1.id)
     const childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createExternalDocumentButton.click()
+    await childDocumentsSection.createPlainDocumentButton.click()
     await expect(childDocumentsSection.createModalTemplateSelect).toHaveText(
       templateName
     )
@@ -1711,7 +1644,7 @@ test.describe('Employee - Child documents', () => {
 
     await childInformationPage.navigateToChild(child2.id)
     await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createExternalDocumentButton.click()
+    await childDocumentsSection.createPlainDocumentButton.click()
     await expect(childDocumentsSection.createModalTemplateSelect).toHaveText(
       templateName
     )
@@ -2008,7 +1941,7 @@ test.describe('Employee - Child documents', () => {
     await childInformationPage.navigateToChild(testChild2.id)
     let childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createDecisionDocumentButton.click()
+    await childDocumentsSection.createPlainDocumentButton.click()
     await childDocumentsSection.createModalTemplateSelect.selectOption(
       'Päätösasiakirja 3'
     )
@@ -2057,17 +1990,17 @@ test.describe('Employee - Child documents', () => {
     await childInformationPage.navigateToChild(testChild2.id)
     childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await expect(childDocumentsSection.decisionChildDocumentRows).toHaveCount(3)
+    await expect(childDocumentsSection.plainDocumentRows).toHaveCount(3)
     // First decision is moved to the second row when its end date was updated
-    await expect(
-      childDocumentsSection.decisionChildDocuments(0).validity
-    ).toHaveText('01.02.2023 - 08.02.2023')
-    await expect(
-      childDocumentsSection.decisionChildDocuments(1).validity
-    ).toHaveText('01.02.2023 - 01.02.2023')
-    await expect(
-      childDocumentsSection.decisionChildDocuments(2).validity
-    ).toHaveText('02.02.2023 - 08.02.2023')
+    await expect(childDocumentsSection.plainDocuments(0).validity).toHaveText(
+      '01.02.2023 - 08.02.2023'
+    )
+    await expect(childDocumentsSection.plainDocuments(1).validity).toHaveText(
+      '01.02.2023 - 01.02.2023'
+    )
+    await expect(childDocumentsSection.plainDocuments(2).validity).toHaveText(
+      '02.02.2023 - 08.02.2023'
+    )
   })
 
   test('Other decisions made with the same template are ended automatically when accepting a new decision', async ({
@@ -2112,7 +2045,7 @@ test.describe('Employee - Child documents', () => {
     await childInformationPage.navigateToChild(testChild2.id)
     let childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createDecisionDocumentButton.click()
+    await childDocumentsSection.createPlainDocumentButton.click()
     await childDocumentsSection.createModalTemplateSelect.selectOption(
       'Päätösasiakirja'
     )
@@ -2157,13 +2090,13 @@ test.describe('Employee - Child documents', () => {
     await childInformationPage.navigateToChild(testChild2.id)
     childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await expect(childDocumentsSection.decisionChildDocumentRows).toHaveCount(2)
-    await expect(
-      childDocumentsSection.decisionChildDocuments(0).validity
-    ).toHaveText('01.02.2023 - 01.02.2023')
-    await expect(
-      childDocumentsSection.decisionChildDocuments(1).validity
-    ).toHaveText('02.02.2023 - 08.02.2023')
+    await expect(childDocumentsSection.plainDocumentRows).toHaveCount(2)
+    await expect(childDocumentsSection.plainDocuments(0).validity).toHaveText(
+      '01.02.2023 - 01.02.2023'
+    )
+    await expect(childDocumentsSection.plainDocuments(1).validity).toHaveText(
+      '02.02.2023 - 08.02.2023'
+    )
   })
 
   test('Error is shown when accepting decision with conflicting validity period', async ({
@@ -2208,7 +2141,7 @@ test.describe('Employee - Child documents', () => {
     const childInformationPage = new ChildInformationPage(page)
     const childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createDecisionDocumentButton.click()
+    await childDocumentsSection.createPlainDocumentButton.click()
     await childDocumentsSection.modalOk.click()
 
     let childDocument = new ChildDocumentPage(page)
@@ -2547,10 +2480,11 @@ test.describe('Employee - Child documents - unit groups page', () => {
     const childInformationPage = new ChildInformationPage(page)
     const childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.createExternalDocumentButton.click()
-    await expect(childDocumentsSection.createModalTemplateSelect).toHaveText(
-      template.name
-    )
+    await childDocumentsSection.createPlainDocumentButton.click()
+    // plain documents of every type are created from the same dialog
+    await childDocumentsSection.createModalTemplateSelect.selectOption({
+      label: template.name
+    })
     await childDocumentsSection.modalOk.click()
     const childDocument = new ChildDocumentPage(page)
     await expect(childDocument.status).toHaveText('Luonnos')
@@ -2585,9 +2519,8 @@ test.describe('Employee - Child documents - unit groups page', () => {
 
     await childDocument.returnButton.click()
     await childInformationPage.openCollapsible('childDocuments')
-    await expect(childDocumentsSection.internalChildDocumentRows).toHaveCount(0)
-    await expect(childDocumentsSection.externalChildDocumentRows).toHaveCount(1)
-    const row = childDocumentsSection.externalChildDocuments(0)
+    await expect(childDocumentsSection.plainDocumentRows).toHaveCount(1)
+    const row = childDocumentsSection.plainDocuments(0)
     await expect(row.sent).toHaveText(now.toLocalDate().format())
     await expect(row.answered).toHaveText(
       `${now.toLocalDate().format()}, ${user.lastName} ${user.firstName}`

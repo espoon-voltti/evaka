@@ -6,10 +6,13 @@
 
 import type { Action } from '../action'
 import type { CaseProcessId } from './shared'
+import type { CaseProcessState } from './caseprocess'
 import type { ChildDocumentDecisionId } from './shared'
 import type { ChildDocumentId } from './shared'
 import DateRange from '../../date-range'
 import type { DocumentConfidentiality } from './caseprocess'
+import type { DocumentProcessId } from './shared'
+import type { DocumentProcessStepId } from './shared'
 import type { DocumentTemplateId } from './shared'
 import type { EmployeeId } from './shared'
 import type { EvakaUser } from './user'
@@ -119,6 +122,24 @@ export type AnsweredQuestion = AnsweredQuestion.CheckboxAnswer | AnsweredQuestio
 
 
 /**
+* Generated from evaka.core.document.childdocument.CaseStepAction
+*/
+export interface CaseStepAction {
+  documentShortName: string
+  step: number
+  templates: CaseStepTemplate[]
+  type: ChildDocumentType
+}
+
+/**
+* Generated from evaka.core.document.childdocument.CaseStepTemplate
+*/
+export interface CaseStepTemplate {
+  id: DocumentTemplateId
+  name: string
+}
+
+/**
 * Generated from evaka.core.document.childdocument.CheckboxGroupAnswerContent
 */
 export interface CheckboxGroupAnswerContent {
@@ -146,11 +167,35 @@ export interface ChildBasics {
 }
 
 /**
+* Generated from evaka.core.document.childdocument.ChildDocumentCase
+*/
+export interface ChildDocumentCase {
+  canClose: boolean
+  caseIdentifier: string
+  childId: PersonId
+  closed: boolean
+  id: CaseProcessId
+  nextStep: CaseStepAction | null
+  processId: DocumentProcessId | null
+  processName: string | null
+  repeatStep: CaseStepAction | null
+  state: CaseProcessState
+  stepCount: number
+}
+
+/**
 * Generated from evaka.core.document.childdocument.ChildDocumentCaseProcess
 */
 export interface ChildDocumentCaseProcess {
   caseIdentifier: string
   closed: boolean
+}
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentCaseRequest
+*/
+export interface ChildDocumentCaseRequest {
+  templateId: DocumentTemplateId
 }
 
 /**
@@ -205,15 +250,6 @@ export interface ChildDocumentDecision {
 }
 
 /**
-* Generated from evaka.core.document.childdocument.ChildDocumentDecisionCreateRequest
-*/
-export interface ChildDocumentDecisionCreateRequest {
-  caseProcessId: CaseProcessId | null
-  childId: PersonId
-  templateId: DocumentTemplateId
-}
-
-/**
 * Generated from evaka.core.document.childdocument.ChildDocumentDecisionStatus
 */
 export type ChildDocumentDecisionStatus =
@@ -259,6 +295,7 @@ export type ChildDocumentOrDecisionStatus =
 export interface ChildDocumentSummary {
   answeredAt: HelsinkiDateTime | null
   answeredBy: EvakaUser | null
+  caseProcessId: CaseProcessId | null
   childFirstName: string
   childLastName: string
   decision: ChildDocumentDecision | null
@@ -266,6 +303,7 @@ export interface ChildDocumentSummary {
   id: ChildDocumentId
   modifiedAt: HelsinkiDateTime
   modifiedBy: string
+  processStep: number | null
   publishedAt: HelsinkiDateTime | null
   publishedBy: string | null
   status: DocumentStatus
@@ -354,6 +392,51 @@ export interface DocumentLockResponse {
 }
 
 /**
+* Generated from evaka.core.document.DocumentProcess
+*/
+export interface DocumentProcess {
+  archiveDurationMonths: number
+  archiveExternally: boolean
+  id: DocumentProcessId
+  language: UiLanguage
+  name: string
+  placementTypes: PlacementType[]
+  processDefinitionNumber: string
+  published: boolean
+  steps: DocumentProcessStep[]
+}
+
+/**
+* Generated from evaka.core.document.DocumentProcessRequest
+*/
+export interface DocumentProcessRequest {
+  archiveDurationMonths: number
+  archiveExternally: boolean
+  language: UiLanguage
+  name: string
+  placementTypes: PlacementType[]
+  processDefinitionNumber: string
+}
+
+/**
+* Generated from evaka.core.document.DocumentProcessStep
+*/
+export interface DocumentProcessStep {
+  documentShortName: string
+  id: DocumentProcessStepId
+  stepNumber: number
+  type: ChildDocumentType
+}
+
+/**
+* Generated from evaka.core.document.DocumentProcessStepRequest
+*/
+export interface DocumentProcessStepRequest {
+  documentShortName: string
+  type: ChildDocumentType
+}
+
+/**
 * Generated from evaka.core.document.childdocument.DocumentStatus
 */
 export type DocumentStatus =
@@ -369,6 +452,7 @@ export type DocumentStatus =
 export interface DocumentTemplate {
   archiveDurationMonths: number | null
   archiveExternally: boolean
+  confidential: boolean
   confidentiality: DocumentConfidentiality | null
   content: DocumentTemplateContent
   deletionRetentionBasis: DocumentDeletionBasis
@@ -379,66 +463,55 @@ export interface DocumentTemplate {
   legalBasis: string
   name: string
   placementTypes: PlacementType[]
+  process: DocumentTemplateProcess | null
   processDefinitionNumber: string | null
   published: boolean
   type: ChildDocumentType
   validity: DateRange
 }
 
-
-export namespace DocumentTemplateBasicsRequest {
-  /**
-  * Generated from evaka.core.document.DocumentTemplateBasicsRequest.ArchivedExternally
-  */
-  export interface ArchivedExternally {
-    templateType: 'ARCHIVED_EXTERNALLY'
-    archiveDurationMonths: number
-    archiveExternally: boolean
-    confidentiality: DocumentConfidentiality | null
-    deletionRetentionBasis: DocumentDeletionBasis
-    deletionRetentionDays: number
-    endDecisionWhenUnitChanges: boolean | null
-    language: UiLanguage
-    legalBasis: string
-    name: string
-    placementTypes: PlacementType[]
-    processDefinitionNumber: string
-    type: ChildDocumentType
-    validity: DateRange
-  }
-
-  /**
-  * Generated from evaka.core.document.DocumentTemplateBasicsRequest.Regular
-  */
-  export interface Regular {
-    templateType: 'REGULAR'
-    archiveDurationMonths: number | null
-    archiveExternally: boolean
-    confidentiality: DocumentConfidentiality | null
-    deletionRetentionBasis: DocumentDeletionBasis
-    deletionRetentionDays: number
-    endDecisionWhenUnitChanges: boolean | null
-    language: UiLanguage
-    legalBasis: string
-    name: string
-    placementTypes: PlacementType[]
-    processDefinitionNumber: string | null
-    type: ChildDocumentType
-    validity: DateRange
-  }
-}
-
 /**
 * Generated from evaka.core.document.DocumentTemplateBasicsRequest
 */
-export type DocumentTemplateBasicsRequest = DocumentTemplateBasicsRequest.ArchivedExternally | DocumentTemplateBasicsRequest.Regular
-
+export interface DocumentTemplateBasicsRequest {
+  caseHandling: TemplateCaseHandling
+  confidential: boolean
+  confidentiality: DocumentConfidentiality | null
+  deletionRetentionBasis: DocumentDeletionBasis
+  deletionRetentionDays: number
+  endDecisionWhenUnitChanges: boolean | null
+  legalBasis: string
+  name: string
+  type: ChildDocumentType
+  validity: DateRange
+}
 
 /**
 * Generated from evaka.core.document.DocumentTemplateContent
 */
 export interface DocumentTemplateContent {
   sections: Section[]
+}
+
+/**
+* Generated from evaka.core.document.DocumentTemplateImportRequest
+*/
+export interface DocumentTemplateImportRequest {
+  basics: DocumentTemplateBasicsRequest
+  content: DocumentTemplateContent
+}
+
+/**
+* Generated from evaka.core.document.DocumentTemplateProcess
+*/
+export interface DocumentTemplateProcess {
+  documentShortName: string
+  id: DocumentProcessId
+  name: string
+  published: boolean
+  step: number
+  stepCount: number
+  stepId: DocumentProcessStepId
 }
 
 /**
@@ -450,6 +523,7 @@ export interface DocumentTemplateSummary {
   language: UiLanguage
   name: string
   placementTypes: PlacementType[]
+  process: DocumentTemplateProcess | null
   published: boolean
   type: ChildDocumentType
   validity: DateRange
@@ -470,6 +544,7 @@ export interface DocumentWriteLock {
 export interface ExportedDocumentTemplate {
   archiveDurationMonths: number | null
   archiveExternally: boolean
+  confidential: boolean
   confidentiality: DocumentConfidentiality | null
   content: DocumentTemplateContent
   deletionRetentionBasis: DocumentDeletionBasis
@@ -615,6 +690,32 @@ export interface Section {
 export interface StatusChangeRequest {
   newStatus: DocumentStatus
 }
+
+
+export namespace TemplateCaseHandling {
+  /**
+  * Generated from evaka.core.document.TemplateCaseHandling.InProcessStep
+  */
+  export interface InProcessStep {
+    type: 'IN_PROCESS_STEP'
+    stepId: DocumentProcessStepId
+  }
+
+  /**
+  * Generated from evaka.core.document.TemplateCaseHandling.NoCase
+  */
+  export interface NoCase {
+    type: 'NO_CASE'
+    language: UiLanguage
+    placementTypes: PlacementType[]
+  }
+}
+
+/**
+* Generated from evaka.core.document.TemplateCaseHandling
+*/
+export type TemplateCaseHandling = TemplateCaseHandling.InProcessStep | TemplateCaseHandling.NoCase
+
 
 /**
 * Generated from evaka.core.document.childdocument.ChildDocumentController.UpdateChildDocumentContentRequest
@@ -792,25 +893,18 @@ export function deserializeJsonDocumentTemplate(json: JsonOf<DocumentTemplate>):
 }
 
 
-
-export function deserializeJsonDocumentTemplateBasicsRequestArchivedExternally(json: JsonOf<DocumentTemplateBasicsRequest.ArchivedExternally>): DocumentTemplateBasicsRequest.ArchivedExternally {
-  return {
-    ...json,
-    validity: DateRange.parseJson(json.validity)
-  }
-}
-
-export function deserializeJsonDocumentTemplateBasicsRequestRegular(json: JsonOf<DocumentTemplateBasicsRequest.Regular>): DocumentTemplateBasicsRequest.Regular {
-  return {
-    ...json,
-    validity: DateRange.parseJson(json.validity)
-  }
-}
 export function deserializeJsonDocumentTemplateBasicsRequest(json: JsonOf<DocumentTemplateBasicsRequest>): DocumentTemplateBasicsRequest {
-  switch (json.templateType) {
-    case 'ARCHIVED_EXTERNALLY': return deserializeJsonDocumentTemplateBasicsRequestArchivedExternally(json)
-    case 'REGULAR': return deserializeJsonDocumentTemplateBasicsRequestRegular(json)
-    default: return json
+  return {
+    ...json,
+    validity: DateRange.parseJson(json.validity)
+  }
+}
+
+
+export function deserializeJsonDocumentTemplateImportRequest(json: JsonOf<DocumentTemplateImportRequest>): DocumentTemplateImportRequest {
+  return {
+    ...json,
+    basics: deserializeJsonDocumentTemplateBasicsRequest(json.basics)
   }
 }
 

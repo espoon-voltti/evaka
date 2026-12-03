@@ -59,7 +59,7 @@ class ProcessMetadataService(
                                         else Action.Decision.DOWNLOAD_PDF,
                                         decisionId,
                                     )
-                                }
+                                },
                         )
                     },
         )

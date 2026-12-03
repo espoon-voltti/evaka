@@ -1675,13 +1675,14 @@ CREATE FUNCTION public.trigger_prevent_unarchived_document_deletion() RETURNS tr
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    -- Check if the document template requires external archiving,
+    -- Check if the document's process requires external archiving,
     -- the document hasn't been archived yet, and the status is not DRAFT
     IF EXISTS (
-        SELECT 1 
-        FROM document_template dt 
-        WHERE dt.id = OLD.template_id 
-        AND dt.archive_externally = true 
+        SELECT 1
+        FROM document_template dt
+        JOIN document_process dp ON dp.id = dt.process_id
+        WHERE dt.id = OLD.template_id
+        AND dp.archive_externally = true
         AND OLD.archived_at IS NULL
         AND OLD.status != 'DRAFT'
     ) THEN
@@ -1973,7 +1974,8 @@ CREATE TABLE public.case_process (
     organization text CONSTRAINT archived_process_organization_not_null NOT NULL,
     archive_duration_months smallint CONSTRAINT archived_process_archive_duration_months_not_null NOT NULL,
     migrated boolean CONSTRAINT archived_process_migrated_not_null NOT NULL,
-    case_identifier text GENERATED ALWAYS AS (((((number || '/'::text) || process_definition_number) || '/'::text) || year)) STORED
+    case_identifier text GENERATED ALWAYS AS (((((number || '/'::text) || process_definition_number) || '/'::text) || year)) STORED,
+    document_process_id uuid
 );
 
 -- Name: archived_process; Type: VIEW; Schema: public
@@ -2757,6 +2759,37 @@ CREATE TABLE public.decision_reasoning_individual_selection (
     created_by uuid NOT NULL
 );
 
+-- Name: document_process; Type: TABLE; Schema: public
+
+CREATE TABLE public.document_process (
+    id uuid DEFAULT ext.uuid_generate_v1mc() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    name text NOT NULL,
+    language public.ui_language NOT NULL,
+    process_definition_number text NOT NULL,
+    archive_duration_months smallint NOT NULL,
+    placement_types public.placement_type[] NOT NULL,
+    archive_externally boolean NOT NULL,
+    published boolean NOT NULL,
+    CONSTRAINT "check$archive_duration_months_positive" CHECK ((archive_duration_months > 0)),
+    CONSTRAINT "check$process_definition_number_not_blank" CHECK ((TRIM(BOTH FROM process_definition_number) <> ''::text))
+);
+
+-- Name: document_process_step; Type: TABLE; Schema: public
+
+CREATE TABLE public.document_process_step (
+    id uuid DEFAULT ext.uuid_generate_v1mc() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    process_id uuid NOT NULL,
+    step_number smallint NOT NULL,
+    type public.document_template_type NOT NULL,
+    document_short_name text NOT NULL,
+    CONSTRAINT "check$document_short_name_not_blank" CHECK ((TRIM(BOTH FROM document_short_name) <> ''::text)),
+    CONSTRAINT "check$step_number_positive" CHECK ((step_number > 0))
+);
+
 -- Name: document_template; Type: TABLE; Schema: public
 
 CREATE TABLE public.document_template (
@@ -2765,31 +2798,28 @@ CREATE TABLE public.document_template (
     updated_at timestamp with time zone DEFAULT now() CONSTRAINT document_template_updated_not_null NOT NULL,
     name text NOT NULL,
     type public.document_template_type NOT NULL,
-    language public.ui_language NOT NULL,
+    language public.ui_language,
     confidential boolean NOT NULL,
     legal_basis text NOT NULL,
     validity daterange NOT NULL,
     published boolean DEFAULT false NOT NULL,
     content jsonb NOT NULL,
-    process_definition_number text,
-    archive_duration_months smallint,
-    placement_types public.placement_type[] NOT NULL,
+    placement_types public.placement_type[],
     confidentiality_duration_years smallint,
     confidentiality_basis text,
-    archive_externally boolean NOT NULL,
     end_decision_when_unit_changes boolean,
     created timestamp with time zone GENERATED ALWAYS AS (created_at) STORED,
     updated timestamp with time zone GENERATED ALWAYS AS (updated_at) STORED,
     deletion_retention_days integer NOT NULL,
     deletion_retention_basis public.document_deletion_basis NOT NULL,
-    CONSTRAINT "check$archive_duration_months_positive" CHECK (((archive_duration_months IS NULL) OR (archive_duration_months > 0))),
-    CONSTRAINT "check$archive_externally_requires_metadata" CHECK (((NOT archive_externally) OR ((process_definition_number IS NOT NULL) AND (archive_duration_months IS NOT NULL)))),
-    CONSTRAINT "check$archive_fields_nullability" CHECK (((process_definition_number IS NOT NULL) = (archive_duration_months IS NOT NULL))),
+    process_id uuid,
+    process_step_id uuid,
+    CONSTRAINT "check$confidentiality_metadata" CHECK (((NOT confidential) OR (process_id IS NULL) OR ((confidentiality_duration_years IS NOT NULL) AND (confidentiality_basis IS NOT NULL)))),
     CONSTRAINT "check$deletion_retention_days_positive" CHECK ((deletion_retention_days > 0)),
-    CONSTRAINT "check$process_definition_number_not_blank" CHECK ((process_definition_number <> ''::text)),
+    CONSTRAINT "check$plain_template_settings" CHECK ((((process_id IS NULL) = (language IS NOT NULL)) AND ((process_id IS NULL) = (placement_types IS NOT NULL)))),
+    CONSTRAINT "check$process_step_nullability" CHECK (((process_id IS NULL) = (process_step_id IS NULL))),
     CONSTRAINT "check$validity" CHECK ((NOT lower_inf(validity))),
-    CONSTRAINT decision_config CHECK (((type = ANY (ARRAY['OTHER_DECISION'::public.document_template_type, 'MIGRATED_DAYCARE_ASSISTANCE_NEED_DECISION'::public.document_template_type, 'MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION'::public.document_template_type])) = (end_decision_when_unit_changes IS NOT NULL))),
-    CONSTRAINT document_template_confidentiality_check CHECK (((confidential = false) OR ((confidentiality_duration_years IS NOT NULL) AND (confidentiality_basis IS NOT NULL))))
+    CONSTRAINT decision_config CHECK (((type = ANY (ARRAY['OTHER_DECISION'::public.document_template_type, 'MIGRATED_DAYCARE_ASSISTANCE_NEED_DECISION'::public.document_template_type, 'MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION'::public.document_template_type])) = (end_decision_when_unit_changes IS NOT NULL)))
 );
 
 -- Name: dvv_modification_token; Type: TABLE; Schema: public
@@ -4540,6 +4570,16 @@ ALTER TABLE ONLY public.decision_reasoning_individual
 ALTER TABLE ONLY public.decision_reasoning_individual_selection
     ADD CONSTRAINT decision_reasoning_individual_selection_pkey PRIMARY KEY (decision_id, reasoning_id);
 
+-- Name: document_process document_process_pkey; Type: CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.document_process
+    ADD CONSTRAINT document_process_pkey PRIMARY KEY (id);
+
+-- Name: document_process_step document_process_step_pkey; Type: CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.document_process_step
+    ADD CONSTRAINT document_process_step_pkey PRIMARY KEY (id);
+
 -- Name: document_template document_template_pkey; Type: CONSTRAINT; Schema: public
 
 ALTER TABLE ONLY public.document_template
@@ -5185,6 +5225,16 @@ ALTER TABLE ONLY public.citizen_push_subscription
 ALTER TABLE ONLY public.citizen_user
     ADD CONSTRAINT "uniq$citizen_user_username" UNIQUE (username);
 
+-- Name: document_process_step uniq$document_process_step_number; Type: CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.document_process_step
+    ADD CONSTRAINT "uniq$document_process_step_number" UNIQUE (process_id, step_number);
+
+-- Name: document_process_step uniq$document_process_step_process_type; Type: CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.document_process_step
+    ADD CONSTRAINT "uniq$document_process_step_process_type" UNIQUE (id, process_id, type);
+
 -- Name: employee uniq$employee_external_id; Type: CONSTRAINT; Schema: public
 
 ALTER TABLE ONLY public.employee
@@ -5408,6 +5458,10 @@ CREATE INDEX "fk$calendar_event_created_by" ON public.calendar_event USING btree
 
 CREATE INDEX "fk$calendar_event_modified_by" ON public.calendar_event USING btree (modified_by);
 
+-- Name: fk$case_process_document_process_id; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$case_process_document_process_id" ON public.case_process USING btree (document_process_id);
+
 -- Name: fk$child_attendance_arrived_added_by; Type: INDEX; Schema: public
 
 CREATE INDEX "fk$child_attendance_arrived_added_by" ON public.child_attendance USING btree (arrived_added_by) WHERE (arrived_added_by IS NOT NULL);
@@ -5499,6 +5553,14 @@ CREATE INDEX "fk$decision_reasoning_individual_selection_created_by" ON public.d
 -- Name: fk$decision_reasoning_individual_selection_reasoning_id; Type: INDEX; Schema: public
 
 CREATE INDEX "fk$decision_reasoning_individual_selection_reasoning_id" ON public.decision_reasoning_individual_selection USING btree (reasoning_id);
+
+-- Name: fk$document_template_process_id; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$document_template_process_id" ON public.document_template USING btree (process_id);
+
+-- Name: fk$document_template_process_step_id; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$document_template_process_step_id" ON public.document_template USING btree (process_step_id, process_id, type);
 
 -- Name: fk$fee_decision_process_id; Type: INDEX; Schema: public
 
@@ -6844,6 +6906,14 @@ CREATE TRIGGER set_timestamp BEFORE UPDATE ON public.decision_reasoning_generic 
 
 CREATE TRIGGER set_timestamp BEFORE UPDATE ON public.decision_reasoning_individual FOR EACH ROW EXECUTE FUNCTION public.trigger_refresh_updated_at();
 
+-- Name: document_process set_timestamp; Type: TRIGGER; Schema: public
+
+CREATE TRIGGER set_timestamp BEFORE UPDATE ON public.document_process FOR EACH ROW EXECUTE FUNCTION public.trigger_refresh_updated_at();
+
+-- Name: document_process_step set_timestamp; Type: TRIGGER; Schema: public
+
+CREATE TRIGGER set_timestamp BEFORE UPDATE ON public.document_process_step FOR EACH ROW EXECUTE FUNCTION public.trigger_refresh_updated_at();
+
 -- Name: document_template set_timestamp; Type: TRIGGER; Schema: public
 
 CREATE TRIGGER set_timestamp BEFORE UPDATE ON public.document_template FOR EACH ROW EXECUTE FUNCTION public.trigger_refresh_updated_at();
@@ -7263,6 +7333,11 @@ ALTER TABLE ONLY public.calendar_event_time
 ALTER TABLE ONLY public.calendar_event_time
     ADD CONSTRAINT calendar_event_time_modified_by_fkey FOREIGN KEY (modified_by) REFERENCES public.evaka_user(id);
 
+-- Name: case_process case_process_document_process_id_fkey; Type: FK CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.case_process
+    ADD CONSTRAINT case_process_document_process_id_fkey FOREIGN KEY (document_process_id) REFERENCES public.document_process(id);
+
 -- Name: child_attendance child_attendance_arrived_added_by_fkey; Type: FK CONSTRAINT; Schema: public
 
 ALTER TABLE ONLY public.child_attendance
@@ -7467,6 +7542,16 @@ ALTER TABLE ONLY public.decision_reasoning_individual_selection
 
 ALTER TABLE ONLY public.decision_reasoning_individual_selection
     ADD CONSTRAINT decision_reasoning_individual_selection_reasoning_id_fkey FOREIGN KEY (reasoning_id) REFERENCES public.decision_reasoning_individual(id);
+
+-- Name: document_process_step document_process_step_process_id_fkey; Type: FK CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.document_process_step
+    ADD CONSTRAINT document_process_step_process_id_fkey FOREIGN KEY (process_id) REFERENCES public.document_process(id);
+
+-- Name: document_template document_template_process_id_fkey; Type: FK CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.document_template
+    ADD CONSTRAINT document_template_process_id_fkey FOREIGN KEY (process_id) REFERENCES public.document_process(id);
 
 -- Name: employee_pin employee_pin_user_id_fkey; Type: FK CONSTRAINT; Schema: public
 
@@ -7732,6 +7817,11 @@ ALTER TABLE ONLY public.nekku_special_diet_choices
 
 ALTER TABLE ONLY public.child
     ADD CONSTRAINT "fk$diet_id_special_diet_id" FOREIGN KEY (diet_id) REFERENCES public.special_diet(id);
+
+-- Name: document_template fk$document_template_process_step; Type: FK CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.document_template
+    ADD CONSTRAINT "fk$document_template_process_step" FOREIGN KEY (process_step_id, process_id, type) REFERENCES public.document_process_step(id, process_id, type);
 
 -- Name: evaka_user fk$employee; Type: FK CONSTRAINT; Schema: public
 

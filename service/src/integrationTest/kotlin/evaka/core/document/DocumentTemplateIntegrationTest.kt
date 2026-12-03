@@ -10,11 +10,15 @@ import evaka.core.daycare.domain.Language
 import evaka.core.document.childdocument.ChildDocumentController
 import evaka.core.document.childdocument.ChildDocumentCreateRequest
 import evaka.core.placement.PlacementType
+import evaka.core.shared.DocumentTemplateId
+import evaka.core.shared.auth.AuthenticatedUser
 import evaka.core.shared.auth.UserRole
 import evaka.core.shared.config.testFeatureConfig
+import evaka.core.shared.db.Database
 import evaka.core.shared.dev.DevCareArea
 import evaka.core.shared.dev.DevDaycare
 import evaka.core.shared.dev.DevDaycareGroup
+import evaka.core.shared.dev.DevDocumentProcess
 import evaka.core.shared.dev.DevEmployee
 import evaka.core.shared.dev.DevPerson
 import evaka.core.shared.dev.DevPersonType
@@ -22,6 +26,7 @@ import evaka.core.shared.dev.DevPlacement
 import evaka.core.shared.dev.insert
 import evaka.core.shared.domain.BadRequest
 import evaka.core.shared.domain.DateRange
+import evaka.core.shared.domain.EvakaClock
 import evaka.core.shared.domain.MockEvakaClock
 import evaka.core.shared.domain.NotFound
 import evaka.core.shared.domain.UiLanguage
@@ -81,7 +86,7 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
         )
 
     val testCreationRequest =
-        DocumentTemplateBasicsRequest.Regular(
+        FlatTemplateRequest(
             name = "test",
             type = ChildDocumentType.PEDAGOGICAL_ASSESSMENT,
             placementTypes = PlacementType.entries.toSet(),
@@ -89,8 +94,6 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
             confidentiality = DocumentConfidentiality(100, "Laki § 100"),
             legalBasis = "§42",
             validity = DateRange(LocalDate.of(2022, 7, 1), null),
-            processDefinitionNumber = "123.456.789",
-            archiveDurationMonths = 120,
             endDecisionWhenUnitChanges = null,
             deletionRetentionDays = 10 * 365,
             deletionRetentionBasis = DocumentDeletionBasis.PLACEMENT_END,
@@ -125,8 +128,8 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
         assertEquals(testCreationRequest.confidentiality, created.confidentiality)
         assertEquals(testCreationRequest.legalBasis, created.legalBasis)
         assertEquals(testCreationRequest.validity, created.validity)
-        assertEquals(testCreationRequest.processDefinitionNumber, created.processDefinitionNumber)
-        assertEquals(testCreationRequest.archiveDurationMonths, created.archiveDurationMonths)
+        assertEquals(null, created.processDefinitionNumber)
+        assertEquals(null, created.process)
         assertEquals(DocumentTemplateContent(sections = emptyList()), created.content)
 
         val summaries = controller.getTemplates(dbInstance(), employee.user, now)
@@ -141,6 +144,7 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
                     validity = created.validity,
                     documentCount = 0,
                     published = false,
+                    process = created.process,
                 ),
             ),
             summaries,
@@ -157,8 +161,6 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
                 type = ChildDocumentType.PEDAGOGICAL_REPORT,
                 confidentiality = null,
                 legalBasis = "$42b",
-                processDefinitionNumber = "123.456.789b",
-                archiveDurationMonths = 132,
             ),
         )
 
@@ -182,8 +184,7 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
                 legalBasis = "$42b",
                 content = testContent,
                 validity = newValidity,
-                processDefinitionNumber = "123.456.789b",
-                archiveDurationMonths = 132,
+                confidential = false,
             ),
             fetched,
         )
@@ -357,7 +358,7 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
                 employee.user,
                 now,
                 created.id,
-                DocumentTemplateBasicsRequest.Regular(
+                FlatTemplateRequest(
                     name = "another",
                     type = ChildDocumentType.PEDAGOGICAL_REPORT,
                     placementTypes = PlacementType.entries.toSet(),
@@ -365,8 +366,6 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
                     DocumentConfidentiality(100, "Laki § 100"),
                     legalBasis = "",
                     validity = newValidity,
-                    processDefinitionNumber = "123.456.789b",
-                    archiveDurationMonths = 1200,
                     endDecisionWhenUnitChanges = null,
                     deletionRetentionDays = 10 * 365,
                     deletionRetentionBasis = DocumentDeletionBasis.PLACEMENT_END,
@@ -380,8 +379,6 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
         assertEquals(DocumentConfidentiality(100, "Laki § 100"), copy.confidentiality)
         assertEquals("", copy.legalBasis)
         assertEquals(newValidity, copy.validity)
-        assertEquals("123.456.789b", copy.processDefinitionNumber)
-        assertEquals(1200, copy.archiveDurationMonths)
         assertEquals(false, copy.published)
         assertEquals(testContent, copy.content)
         assertEquals(copy, controller.getTemplate(dbInstance(), employee.user, now, copy.id))
@@ -1145,22 +1142,164 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
         assertEquals(UiLanguage.EN, createdFlagOn.language)
         assertEquals(ChildDocumentType.CITIZEN_BASIC, createdFlagOn.type)
     }
+
+    @Test
+    fun `a process template takes the step's type and needs confidentiality metadata`() {
+        val processId = db.transaction { tx ->
+            tx.insert(
+                DevDocumentProcess(
+                    name = "Tuen päätös",
+                    language = UiLanguage.SV,
+                    published = false,
+                ),
+            )
+        }
+        val stepId = db.transaction { tx ->
+            tx.insertDocumentProcessStep(
+                processId,
+                DocumentProcessStepRequest(ChildDocumentType.HEARING_INVITATION, "kuulemiskirje"),
+            )
+        }
+        val request =
+            testCreationRequest
+                .toRequest()
+                .copy(
+                    type = ChildDocumentType.HEARING_INVITATION,
+                    caseHandling = TemplateCaseHandling.InProcessStep(stepId),
+                )
+
+        assertThrows<BadRequest> {
+            controller.createTemplate(
+                dbInstance(),
+                employee.user,
+                now,
+                request.copy(type = ChildDocumentType.PEDAGOGICAL_REPORT),
+            )
+        }
+        assertThrows<BadRequest> {
+            controller.createTemplate(
+                dbInstance(),
+                employee.user,
+                now,
+                request.copy(confidentiality = null),
+            )
+        }
+
+        val created = controller.createTemplate(dbInstance(), employee.user, now, request)
+        assertEquals(stepId, created.process?.stepId)
+        assertEquals("kuulemiskirje", created.process?.documentShortName)
+        assertEquals(UiLanguage.SV, created.language)
+    }
+
+    @Test
+    fun `a confidential plain template needs no confidentiality metadata`() {
+        val created =
+            controller.createTemplate(
+                dbInstance(),
+                employee.user,
+                now,
+                testCreationRequest.toRequest().copy(confidentiality = null),
+            )
+        assertEquals(true, created.confidential)
+        assertEquals(null, created.confidentiality)
+    }
 }
 
-private fun DocumentTemplateBasicsRequest.Regular.toExported(content: DocumentTemplateContent) =
-    ExportedDocumentTemplate(
-        name,
-        type,
-        placementTypes,
-        language,
-        confidentiality,
-        legalBasis,
-        validity,
-        processDefinitionNumber,
-        archiveDurationMonths,
-        archiveExternally,
-        endDecisionWhenUnitChanges,
-        deletionRetentionDays,
-        deletionRetentionBasis,
-        content,
+/** The basics of a plain template as one flat request, for brevity in tests */
+data class FlatTemplateRequest(
+    val name: String,
+    val type: ChildDocumentType,
+    val placementTypes: Set<PlacementType>,
+    val language: UiLanguage,
+    val confidentiality: DocumentConfidentiality?,
+    val legalBasis: String,
+    val validity: DateRange,
+    val endDecisionWhenUnitChanges: Boolean?,
+    val deletionRetentionDays: Int,
+    val deletionRetentionBasis: DocumentDeletionBasis,
+) {
+    fun toRequest() =
+        DocumentTemplateBasicsRequest(
+            name = name,
+            type = type,
+            confidential = confidentiality != null,
+            confidentiality = confidentiality,
+            legalBasis = legalBasis,
+            validity = validity,
+            endDecisionWhenUnitChanges = endDecisionWhenUnitChanges,
+            deletionRetentionDays = deletionRetentionDays,
+            deletionRetentionBasis = deletionRetentionBasis,
+            caseHandling = TemplateCaseHandling.NoCase(language, placementTypes),
+        )
+
+    fun toExported(content: DocumentTemplateContent) =
+        ExportedDocumentTemplate(
+            name,
+            type,
+            placementTypes,
+            language,
+            confidential = confidentiality != null,
+            confidentiality,
+            legalBasis,
+            validity,
+            processDefinitionNumber = null,
+            archiveDurationMonths = null,
+            archiveExternally = false,
+            endDecisionWhenUnitChanges,
+            deletionRetentionDays,
+            deletionRetentionBasis,
+            content,
+        )
+}
+
+private fun DocumentTemplateController.importTemplate(
+    db: Database,
+    user: AuthenticatedUser.Employee,
+    clock: EvakaClock,
+    body: ExportedDocumentTemplate,
+) =
+    importTemplate(
+        db,
+        user,
+        clock,
+        DocumentTemplateImportRequest(
+            basics =
+                FlatTemplateRequest(
+                        name = body.name,
+                        type = body.type,
+                        placementTypes = body.placementTypes,
+                        language = body.language,
+                        confidentiality = body.confidentiality,
+                        legalBasis = body.legalBasis,
+                        validity = body.validity,
+                        endDecisionWhenUnitChanges = body.endDecisionWhenUnitChanges,
+                        deletionRetentionDays = body.deletionRetentionDays,
+                        deletionRetentionBasis = body.deletionRetentionBasis,
+                    )
+                    .toRequest(),
+            content = body.content,
+        ),
     )
+
+private fun DocumentTemplateController.createTemplate(
+    db: Database,
+    user: AuthenticatedUser.Employee,
+    clock: EvakaClock,
+    body: FlatTemplateRequest,
+) = createTemplate(db, user, clock, body.toRequest())
+
+private fun DocumentTemplateController.duplicateTemplate(
+    db: Database,
+    user: AuthenticatedUser.Employee,
+    clock: EvakaClock,
+    templateId: DocumentTemplateId,
+    body: FlatTemplateRequest,
+) = duplicateTemplate(db, user, clock, templateId, body.toRequest())
+
+private fun DocumentTemplateController.updateDraftTemplateBasics(
+    db: Database,
+    user: AuthenticatedUser.Employee,
+    clock: EvakaClock,
+    templateId: DocumentTemplateId,
+    body: FlatTemplateRequest,
+) = updateDraftTemplateBasics(db, user, clock, templateId, body.toRequest())

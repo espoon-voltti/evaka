@@ -169,6 +169,7 @@ class PdfGeneratorTest {
                         placementTypes = PlacementType.entries.toSet(),
                         name = "Varhaiskasvatussuunnitelma 2023-2024",
                         language = UiLanguage.FI,
+                        confidential = true,
                         confidentiality = DocumentConfidentiality(100, "§ 999"),
                         legalBasis =
                             "§3.2b varhaiskasvatuslaki, varhaiskasvatuslautakunnan päätös ja määräys 11.3.2017",

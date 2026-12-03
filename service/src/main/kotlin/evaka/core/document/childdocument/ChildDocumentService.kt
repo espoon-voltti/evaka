@@ -13,6 +13,7 @@ import evaka.core.caseprocess.insertCaseProcessHistoryRow
 import evaka.core.daycare.domain.Language
 import evaka.core.decision.getSendAddress
 import evaka.core.document.ChildDocumentType
+import evaka.core.document.isLastStep
 import evaka.core.emailclient.Email
 import evaka.core.emailclient.EmailClient
 import evaka.core.emailclient.IEmailMessageProvider
@@ -136,9 +137,9 @@ class ChildDocumentService(
                     runAt = clock.now(),
                 )
 
-                // A hearing invitation is only the opening act of the case: the decision that
-                // follows is what completes it.
-                if (document.decision != null) {
+                // Only the last step's delivery completes the case: in a multi-step process the
+                // earlier steps, such as a hearing invitation, are followed by more documents.
+                if (document.template.process?.isLastStep != false) {
                     tx.getCaseProcessByChildDocumentId(documentId)?.also {
                         tx.insertCaseProcessHistoryRow(
                             processId = it.id,

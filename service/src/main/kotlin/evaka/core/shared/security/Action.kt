@@ -29,6 +29,7 @@ import evaka.core.shared.DailyServiceTimesId
 import evaka.core.shared.DaycareAssistanceId
 import evaka.core.shared.DaycareId
 import evaka.core.shared.DecisionId
+import evaka.core.shared.DocumentProcessId
 import evaka.core.shared.DocumentTemplateId
 import evaka.core.shared.EmployeeId
 import evaka.core.shared.FeeAlterationId
@@ -168,6 +169,8 @@ sealed interface Action {
                 .inAnyUnit(),
         ),
         CREATE_DOCUMENT_TEMPLATE(HasGlobalRole(ADMIN)),
+        CREATE_DOCUMENT_PROCESS(HasGlobalRole(ADMIN)),
+        READ_DOCUMENT_PROCESSES(HasGlobalRole(ADMIN)),
         READ_DOCUMENT_TEMPLATE(
             HasGlobalRole(ADMIN, DIRECTOR),
             HasUnitRole(UNIT_SUPERVISOR, SPECIAL_EDUCATION_TEACHER, STAFF).inAnyUnit(),
@@ -1190,6 +1193,10 @@ sealed interface Action {
             HasGlobalRole(ADMIN),
             HasUnitRole(UNIT_SUPERVISOR, SPECIAL_EDUCATION_TEACHER).inPlacementUnitOfChild(),
         ),
+        CLOSE_CHILD_DOCUMENT_CASE(
+            HasGlobalRole(ADMIN),
+            HasUnitRole(UNIT_SUPERVISOR, SPECIAL_EDUCATION_TEACHER).inPlacementUnitOfChild(),
+        ),
         READ_CHILD_DOCUMENT(
             HasGlobalRole(ADMIN),
             HasUnitRole(UNIT_SUPERVISOR, SPECIAL_EDUCATION_TEACHER).inPlacementUnitOfChild(),
@@ -1362,6 +1369,17 @@ sealed interface Action {
                 .inPlacementUnitOfChildOfDecision(),
         ),
         ARCHIVE(HasGlobalRole(ADMIN));
+
+        override fun toString(): String = "${javaClass.name}.$name"
+    }
+
+    enum class DocumentProcess(
+        override vararg val defaultRules: ScopedActionRule<in DocumentProcessId>,
+    ) : ScopedAction<DocumentProcessId> {
+        READ(HasGlobalRole(ADMIN)),
+        UPDATE(HasGlobalRole(ADMIN)),
+        PUBLISH(HasGlobalRole(ADMIN)),
+        DELETE(HasGlobalRole(ADMIN));
 
         override fun toString(): String = "${javaClass.name}.$name"
     }
@@ -2348,11 +2366,6 @@ sealed interface Action {
             IsEmployee.andIsDecisionMakerForChildDocumentDecision(),
         ),
         UPDATE_DECISION_VALIDITY(HasGlobalRole(ADMIN)),
-        CLOSE_CASE_PROCESS(
-            HasGlobalRole(ADMIN),
-            HasUnitRole(UNIT_SUPERVISOR, SPECIAL_EDUCATION_TEACHER)
-                .inPlacementUnitOfChildOfChildDocument(),
-        ),
         ARCHIVE(HasGlobalRole(ADMIN));
 
         override fun toString(): String = "${javaClass.name}.$name"

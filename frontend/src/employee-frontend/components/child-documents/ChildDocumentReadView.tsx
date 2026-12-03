@@ -108,7 +108,6 @@ import {
   childDocumentNextStatusMutation,
   childDocumentPrevStatusMutation,
   childDocumentQuery,
-  closeCaseProcessMutation,
   deleteChildDocumentMutation,
   planArchiveChildDocumentMutation,
   proposeChildDocumentDecisionMutation,
@@ -260,13 +259,6 @@ const ChildDocumentReadViewInner = React.memo(
       () => getDocumentCategory(document.template.type) === 'decision',
       [document.template.type]
     )
-    const canCloseCase =
-      document.template.type === 'HEARING_INVITATION' &&
-      document.status === 'COMPLETED' &&
-      caseProcess !== null &&
-      !caseProcess.closed &&
-      permittedActions.includes('CLOSE_CASE_PROCESS')
-
     const isDecidable = useMemo(
       () => isChildDocumentDecidable(document.template.type, document.status),
       [document.template.type, document.status]
@@ -451,6 +443,20 @@ const ChildDocumentReadViewInner = React.memo(
             )}
             <DocumentBasics document={document} />
             <OptionalLabelledValue
+              label={i18n.childInformation.childDocuments.editor.caseIdentifier}
+              value={
+                caseProcess
+                  ? `${caseProcess.caseIdentifier}${
+                      document.template.process &&
+                      document.template.process.stepCount > 1
+                        ? ` · ${i18n.childInformation.childDocuments.cases.step(document.template.process.step)} / ${document.template.process.stepCount}`
+                        : ''
+                    }`
+                  : undefined
+              }
+              data-qa="case-identifier"
+            />
+            <OptionalLabelledValue
               label={
                 i18n.childInformation.childDocuments.decisions.annulReasonLabel
               }
@@ -536,6 +542,7 @@ const ChildDocumentReadViewInner = React.memo(
                             i18n.childInformation.childDocuments.editor
                               .deleteDraftConfirmTitle
                           }
+                          data-qa="delete-draft-button"
                         />
                       )}
                     {permittedActions.includes('PREV_STATUS') &&
@@ -727,27 +734,6 @@ const ChildDocumentReadViewInner = React.memo(
                           data-qa="annul-decision-button"
                         />
                       )}
-
-                    {canCloseCase && (
-                      <ConfirmedMutation
-                        buttonText={
-                          i18n.childInformation.childDocuments.closeCase
-                        }
-                        mutation={closeCaseProcessMutation}
-                        onClick={() => ({
-                          documentId: document.id,
-                          childId: document.child.id
-                        })}
-                        confirmationTitle={
-                          i18n.childInformation.childDocuments.closeCase
-                        }
-                        confirmationText={
-                          i18n.childInformation.childDocuments
-                            .closeCaseConfirmation
-                        }
-                        data-qa="close-case-button"
-                      />
-                    )}
                   </FixedSpaceRow>
                 )}
 

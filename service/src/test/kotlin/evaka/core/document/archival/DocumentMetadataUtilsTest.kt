@@ -73,6 +73,7 @@ class DocumentMetadataUtilsTest {
                     type = documentType,
                     placementTypes = setOf(PlacementType.PRESCHOOL),
                     language = UiLanguage.FI,
+                    confidential = true,
                     confidentiality =
                         DocumentConfidentiality(durationYears = 10, basis = "Laki § 123"),
                     legalBasis = "",
