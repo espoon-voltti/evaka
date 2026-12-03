@@ -731,6 +731,7 @@ GROUP BY mp.parent_id, p.language
 
 fun Database.Read.getDiscussionSurveyRecipients(
     eventId: CalendarEventId,
+    parentId: PersonId? = null,
 ): List<DiscussionSurveyRecipient> = createQuery {
     sql(
         """
@@ -778,6 +779,7 @@ WITH matching_events AS (
 SELECT mp.parent_id, p.language
 FROM matching_parents mp
          JOIN person p ON p.id = mp.parent_id
+WHERE ${bind(parentId)}::uuid IS NULL OR mp.parent_id = ${bind(parentId)}
 """,
     )
 }
