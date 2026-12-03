@@ -76,6 +76,8 @@ class AttachmentsController(
         @RequestParam type: ApplicationAttachmentType,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit =
+            AuditContext().add(applicationId).addMeta("type", type).addMeta("size", file.size)
         return db.connect { dbc ->
                 dbc.read {
                     accessControl.requirePermissionFor(
@@ -92,18 +94,13 @@ class AttachmentsController(
                     clock,
                     AttachmentParent.Application(applicationId),
                     file,
+                    audit,
                     type,
                 ) { tx ->
                     stateService.reCalculateDueDate(tx, clock.today(), applicationId)
                 }
             }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForApplication.log(
-                    targetId = AuditId(applicationId),
-                    objectId = AuditId(attachmentId),
-                    meta = mapOf("type" to type.name, "size" to file.size),
-                )
-            }
+            .also { audit.log(Audit.AttachmentsUploadForApplication, clock) }
     }
 
     @PostMapping(
@@ -118,6 +115,7 @@ class AttachmentsController(
         @RequestParam attachmentType: IncomeStatementAttachmentType,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit = AuditContext().add(incomeStatementId).addMeta("size", file.size)
         return db.connect { dbc ->
                 dbc.read {
                     accessControl.requirePermissionFor(
@@ -134,16 +132,11 @@ class AttachmentsController(
                     clock,
                     AttachmentParent.IncomeStatement(incomeStatementId),
                     file,
+                    audit,
                     attachmentType,
                 )
             }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForIncomeStatement.log(
-                    targetId = AuditId(incomeStatementId),
-                    objectId = AuditId(attachmentId),
-                    meta = mapOf("size" to file.size),
-                )
-            }
+            .also { audit.log(Audit.AttachmentsUploadForIncomeStatement, clock) }
     }
 
     @PostMapping(
@@ -157,6 +150,7 @@ class AttachmentsController(
         @PathVariable invoiceId: InvoiceId,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit = AuditContext().add(invoiceId).addMeta("size", file.size)
         return db.connect { dbc ->
                 dbc.read {
                     accessControl.requirePermissionFor(
@@ -172,15 +166,9 @@ class AttachmentsController(
                         throw BadRequest("Wrong invoice status")
                     }
                 }
-                handleFileUpload(dbc, user, clock, AttachmentParent.Invoice(invoiceId), file)
+                handleFileUpload(dbc, user, clock, AttachmentParent.Invoice(invoiceId), file, audit)
             }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForInvoice.log(
-                    targetId = AuditId(invoiceId),
-                    objectId = AuditId(attachmentId),
-                    meta = mapOf("size" to file.size),
-                )
-            }
+            .also { audit.log(Audit.AttachmentsUploadForInvoice, clock) }
     }
 
     @PostMapping("/employee/attachments/income", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
@@ -190,17 +178,12 @@ class AttachmentsController(
         clock: EvakaClock,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit = AuditContext().addMeta("size", file.size)
         return db.connect { dbc ->
                 val attachTo = AttachmentParent.None
-                handleFileUpload(dbc, user, clock, attachTo, file)
+                handleFileUpload(dbc, user, clock, attachTo, file, audit)
             }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForIncome.log(
-                    targetId = null,
-                    objectId = AuditId(attachmentId),
-                    meta = mapOf("size" to file.size),
-                )
-            }
+            .also { audit.log(Audit.AttachmentsUploadForIncome, clock) }
     }
 
     @PostMapping(
@@ -214,6 +197,7 @@ class AttachmentsController(
         @PathVariable incomeId: IncomeId,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit = AuditContext().add(incomeId).addMeta("size", file.size)
         return db.connect { dbc ->
                 dbc.read {
                     accessControl.requirePermissionFor(
@@ -225,15 +209,9 @@ class AttachmentsController(
                     )
                 }
                 val attachTo = AttachmentParent.Income(incomeId)
-                handleFileUpload(dbc, user, clock, attachTo, file)
+                handleFileUpload(dbc, user, clock, attachTo, file, audit)
             }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForIncome.log(
-                    targetId = incomeId.let(AuditId::invoke),
-                    objectId = AuditId(attachmentId),
-                    meta = mapOf("size" to file.size),
-                )
-            }
+            .also { audit.log(Audit.AttachmentsUploadForIncome, clock) }
     }
 
     @PostMapping(
@@ -247,9 +225,11 @@ class AttachmentsController(
         @PathVariable draftId: MessageDraftId,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit = AuditContext().add(draftId).addMeta("size", file.size)
         return db.connect { dbc ->
                 dbc.read {
                     val accountId = it.findMessageAccountIdByDraftId(draftId) ?: throw NotFound()
+                    audit.add(accountId)
                     accessControl.requirePermissionFor(
                         it,
                         user,
@@ -258,15 +238,16 @@ class AttachmentsController(
                         accountId,
                     )
                 }
-                handleFileUpload(dbc, user, clock, AttachmentParent.MessageDraft(draftId), file)
-            }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForMessageDraft.log(
-                    targetId = AuditId(draftId),
-                    objectId = AuditId(attachmentId),
-                    meta = mapOf("size" to file.size),
+                handleFileUpload(
+                    dbc,
+                    user,
+                    clock,
+                    AttachmentParent.MessageDraft(draftId),
+                    file,
+                    audit,
                 )
             }
+            .also { audit.log(Audit.AttachmentsUploadForMessageDraft, clock) }
     }
 
     @PostMapping(
@@ -280,6 +261,7 @@ class AttachmentsController(
         @PathVariable documentId: PedagogicalDocumentId,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit = AuditContext().add(documentId).addMeta("size", file.size)
         return db.connect { dbc ->
                 dbc.read {
                     accessControl.requirePermissionFor(
@@ -296,6 +278,7 @@ class AttachmentsController(
                     clock,
                     AttachmentParent.PedagogicalDocument(documentId),
                     file,
+                    audit,
                 ) { tx ->
                     pedagogicalDocumentNotificationService.maybeScheduleEmailNotification(
                         tx,
@@ -303,13 +286,7 @@ class AttachmentsController(
                     )
                 }
             }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForPedagogicalDocument.log(
-                    targetId = AuditId(documentId),
-                    objectId = AuditId(attachmentId),
-                    meta = mapOf("size" to file.size),
-                )
-            }
+            .also { audit.log(Audit.AttachmentsUploadForPedagogicalDocument, clock) }
     }
 
     @PostMapping(
@@ -324,6 +301,8 @@ class AttachmentsController(
         @RequestParam type: ApplicationAttachmentType,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit =
+            AuditContext().add(applicationId).addMeta("type", type).addMeta("size", file.size)
         val attachTo = AttachmentParent.Application(applicationId)
         return db.connect { dbc ->
                 dbc.read {
@@ -336,17 +315,11 @@ class AttachmentsController(
                     )
                 }
 
-                handleFileUpload(dbc, user, clock, attachTo, file, type) { tx ->
+                handleFileUpload(dbc, user, clock, attachTo, file, audit, type) { tx ->
                     stateService.reCalculateDueDate(tx, clock.today(), applicationId)
                 }
             }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForApplication.log(
-                    targetId = AuditId(applicationId),
-                    objectId = AuditId(attachmentId),
-                    meta = mapOf("type" to type.name, "size" to file.size),
-                )
-            }
+            .also { audit.log(Audit.AttachmentsUploadForApplication, clock) }
     }
 
     @PostMapping(
@@ -360,21 +333,16 @@ class AttachmentsController(
         @RequestParam attachmentType: IncomeStatementAttachmentType?,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit = AuditContext().addMeta("size", file.size)
         // TODO: `attachmentType` is nullable for backwards compatibility. It can be made
         // non-nullable when all income statements with untyped attachments cannot be edited
         // anymore, i.e. they have been sent and marked as handled. At some point we could
         // delete all drafts that are old enough.
         return db.connect { dbc ->
                 val attachTo = AttachmentParent.None
-                handleFileUpload(dbc, user, clock, attachTo, file, attachmentType)
+                handleFileUpload(dbc, user, clock, attachTo, file, audit, attachmentType)
             }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForIncomeStatement.log(
-                    targetId = null,
-                    objectId = AuditId(attachmentId),
-                    meta = mapOf("size" to file.size),
-                )
-            }
+            .also { audit.log(Audit.AttachmentsUploadForIncomeStatement, clock) }
     }
 
     @PostMapping(
@@ -389,6 +357,7 @@ class AttachmentsController(
         @RequestParam attachmentType: IncomeStatementAttachmentType?,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit = AuditContext().add(incomeStatementId).addMeta("size", file.size)
         // TODO: `attachmentType` is nullable for backwards compatibility. It can be made
         // non-nullable when all income statements with untyped attachments cannot be edited
         // anymore, i.e. they have been sent and marked as handled. At some point we could
@@ -404,15 +373,9 @@ class AttachmentsController(
                     )
                 }
                 val attachTo = AttachmentParent.IncomeStatement(incomeStatementId)
-                handleFileUpload(dbc, user, clock, attachTo, file, attachmentType)
+                handleFileUpload(dbc, user, clock, attachTo, file, audit, attachmentType)
             }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForIncomeStatement.log(
-                    targetId = incomeStatementId.let(AuditId::invoke),
-                    objectId = AuditId(attachmentId),
-                    meta = mapOf("size" to file.size),
-                )
-            }
+            .also { audit.log(Audit.AttachmentsUploadForIncomeStatement, clock) }
     }
 
     @PostMapping("/citizen/attachments/messages", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
@@ -422,20 +385,16 @@ class AttachmentsController(
         clock: EvakaClock,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit = AuditContext().addMeta("size", file.size)
         return db.connect { dbc ->
                 dbc.read { tx ->
                     if (!tx.messageAttachmentsAllowedForCitizen(user.id, clock.today())) {
                         throw Forbidden("Message attachments not allowed")
                     }
                 }
-                handleFileUpload(dbc, user, clock, AttachmentParent.None, file)
+                handleFileUpload(dbc, user, clock, AttachmentParent.None, file, audit)
             }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForMessage.log(
-                    targetId = attachmentId.let(AuditId::invoke),
-                    meta = mapOf("size" to file.size),
-                )
-            }
+            .also { audit.log(Audit.AttachmentsUploadForMessage, clock) }
     }
 
     @PostMapping(
@@ -448,17 +407,12 @@ class AttachmentsController(
         clock: EvakaClock,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit = AuditContext().addMeta("size", file.size)
         return db.connect { dbc ->
                 val attachTo = AttachmentParent.None
-                handleFileUpload(dbc, user, clock, attachTo, file)
+                handleFileUpload(dbc, user, clock, attachTo, file, audit)
             }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForFeeAlteration.log(
-                    targetId = null,
-                    objectId = AuditId(attachmentId),
-                    meta = mapOf("size" to file.size),
-                )
-            }
+            .also { audit.log(Audit.AttachmentsUploadForFeeAlteration, clock) }
     }
 
     @PostMapping(
@@ -472,6 +426,7 @@ class AttachmentsController(
         @PathVariable feeAlterationId: FeeAlterationId,
         @RequestPart("file") file: MultipartFile,
     ): AttachmentId {
+        val audit = AuditContext().add(feeAlterationId).addMeta("size", file.size)
         return db.connect { dbc ->
                 dbc.read {
                     accessControl.requirePermissionFor(
@@ -483,15 +438,9 @@ class AttachmentsController(
                     )
                 }
                 val attachTo = AttachmentParent.FeeAlteration(feeAlterationId)
-                handleFileUpload(dbc, user, clock, attachTo, file)
+                handleFileUpload(dbc, user, clock, attachTo, file, audit)
             }
-            .also { attachmentId ->
-                Audit.AttachmentsUploadForFeeAlteration.log(
-                    targetId = feeAlterationId.let(AuditId::invoke),
-                    objectId = AuditId(attachmentId),
-                    meta = mapOf("size" to file.size),
-                )
-            }
+            .also { audit.log(Audit.AttachmentsUploadForFeeAlteration, clock) }
     }
 
     private fun checkAttachmentCount(
@@ -544,6 +493,7 @@ class AttachmentsController(
         clock: EvakaClock,
         attachTo: AttachmentParent,
         file: MultipartFile,
+        audit: AuditContext,
         type: T? = null,
         onSuccess: ((tx: Database.Transaction) -> Unit)? = null,
     ): AttachmentId {
@@ -598,8 +548,10 @@ class AttachmentsController(
                 contentType = contentType,
                 type = type,
             )
+        audit.add(id)
         dbc.transaction { tx ->
             tx.associateOrphanAttachments(user.evakaUserId, attachTo, listOf(id))
+            tx.getAttachmentPersonIds(id).also { personIds -> audit.add(personIds) }
             onSuccess?.invoke(tx)
         }
         return id
