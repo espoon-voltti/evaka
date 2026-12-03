@@ -207,42 +207,7 @@ class CalendarEventController(
                     body.unitId,
                 )
 
-                if (body.tree != null) {
-                    accessControl.requirePermissionFor(
-                        tx,
-                        user,
-                        clock,
-                        Action.Group.CREATE_CALENDAR_EVENT,
-                        body.tree.keys,
-                    )
-
-                    val unitGroupIds =
-                        tx.getDaycareGroups(body.unitId, body.period.start, body.period.end)
-
-                    if (
-                        body.tree.keys.any { groupId ->
-                            !unitGroupIds.any { unitGroup -> unitGroup.id == groupId }
-                        }
-                    ) {
-                        throw BadRequest("Group ID is not of the specified unit's")
-                    }
-
-                    body.tree.forEach { (groupId, childIds) ->
-                        if (childIds != null) {
-                            val groupChildIds = tx.getGroupPlacementChildren(groupId, body.period)
-                            val backupCareChildren =
-                                tx.getBackupCareChildrenInGroup(body.unitId, groupId, body.period)
-
-                            if (
-                                childIds.any {
-                                    !groupChildIds.contains(it) && !backupCareChildren.contains(it)
-                                }
-                            ) {
-                                throw BadRequest("Child is not placed into the selected group")
-                            }
-                        }
-                    }
-                }
+                validateAttendeeTree(tx, user, clock, body.unitId, body.tree, body.period)
 
                 tx.createCalendarEvent(body, clock.now(), user.evakaUserId).also { eventId ->
                     if (body.eventType == CalendarEventType.DISCUSSION_SURVEY) {
@@ -340,6 +305,7 @@ class CalendarEventController(
                         id,
                     )
                     val event = tx.getCalendarEventById(id) ?: throw NotFound()
+                    validateAttendeeTree(tx, user, clock, event.unitId, body.tree, event.period)
                     val isSurvey = event.eventType == CalendarEventType.DISCUSSION_SURVEY
                     val notifiedParents =
                         if (isSurvey)
@@ -1050,6 +1016,40 @@ class CalendarEventController(
                 },
             runAt = now,
         )
+    }
+
+    private fun validateAttendeeTree(
+        tx: Database.Read,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        unitId: DaycareId,
+        tree: Map<GroupId, Set<ChildId>?>?,
+        period: FiniteDateRange,
+    ) {
+        if (tree == null) return
+
+        accessControl.requirePermissionFor(
+            tx,
+            user,
+            clock,
+            Action.Group.CREATE_CALENDAR_EVENT,
+            tree.keys,
+        )
+
+        val unitGroupIds = tx.getDaycareGroups(unitId, period.start, period.end).map { it.id }
+        if (tree.keys.any { it !in unitGroupIds }) {
+            throw BadRequest("Group ID is not of the specified unit's")
+        }
+
+        tree.forEach { (groupId, childIds) ->
+            if (childIds != null) {
+                val groupChildIds = tx.getGroupPlacementChildren(groupId, period)
+                val backupCareChildren = tx.getBackupCareChildrenInGroup(unitId, groupId, period)
+                if (childIds.any { it !in groupChildIds && it !in backupCareChildren }) {
+                    throw BadRequest("Child is not placed into the selected group")
+                }
+            }
+        }
     }
 }
 

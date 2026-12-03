@@ -2323,6 +2323,41 @@ class CalendarEventServiceIntegrationTest : FullApplicationTest(resetDbBeforeEac
         assertEquals(emptyList(), db.read { it.getPlannedCitizenPushNotifications() })
     }
 
+    @Test
+    fun `survey attendees cannot be updated to children not placed in the group`() {
+        db.transaction { tx ->
+            tx.insert(
+                DevDaycareGroupPlacement(
+                    daycarePlacementId =
+                        tx.insert(
+                            DevPlacement(
+                                childId = child3.id,
+                                unitId = daycare2.id,
+                                startDate = placementStart,
+                                endDate = placementEnd,
+                            ),
+                        ),
+                    daycareGroupId = unit2Group.id,
+                    startDate = placementStart,
+                    endDate = placementEnd,
+                ),
+            )
+        }
+        val event = createCalendarEvent(groupSurveyForm())
+
+        assertThrows<BadRequest> {
+            updateCalendarEvent(
+                event.id,
+                CalendarEventUpdateForm(
+                    title = event.title,
+                    description = event.description,
+                    tree = mapOf(group1.id to setOf(child1.id, child3.id)),
+                    nekkuUnorderedMeals = emptyList(),
+                ),
+            )
+        }
+    }
+
     private fun groupSurveyForm() =
         CalendarEventForm(
             unitId = daycare.id,
