@@ -47,7 +47,7 @@ class CalendarEventNotificationService(
         asyncJobRunner.registerHandler(::runSendDiscussionSurveyReservationCancellationMessage)
         asyncJobRunner.registerHandler(::runSendCalendarEventDigestEmail)
         asyncJobRunner.registerHandler(::runSendDiscussionTimeReminder)
-        asyncJobRunner.registerHandler(::runSendDiscussionSurveyDigest)
+        asyncJobRunner.registerHandler(::runSendDiscussionSurveyCreationNotification)
     }
 
     fun scheduleDiscussionTimeReminders(dbc: Database.Connection, now: HelsinkiDateTime) {
@@ -71,20 +71,24 @@ class CalendarEventNotificationService(
         }
     }
 
-    fun runSendDiscussionSurveyDigest(
+    fun runSendDiscussionSurveyCreationNotification(
         db: Database.Connection,
         clock: EvakaClock,
         msg: AsyncJob.SendDiscussionSurveyCreationNotificationEmail,
     ) {
-
-        val eventData = db.read { tx ->
-            tx.getCalendarEventById(msg.eventId)?.takeIf { _ ->
-                tx.getDiscussionSurveyRecipients(msg.eventId).any { it.parentId == msg.recipientId }
-            }
-        }
+        val eventData = db.read { it.getCalendarEventById(msg.eventId) }
         if (eventData == null) {
             logger.info {
-                "Skipping discussion survey notification, the survey no longer exists or has nothing to reserve (recipientId: ${msg.recipientId}, eventId: ${msg.eventId})"
+                "Skipping discussion survey notification, the survey no longer exists (recipientId: ${msg.recipientId}, eventId: ${msg.eventId})"
+            }
+            return
+        }
+        val isRecipient = db.read {
+            it.getDiscussionSurveyRecipients(msg.eventId, msg.recipientId).isNotEmpty()
+        }
+        if (!isRecipient) {
+            logger.info {
+                "Skipping discussion survey notification, the recipient has nothing to reserve (recipientId: ${msg.recipientId}, eventId: ${msg.eventId})"
             }
             return
         }
