@@ -5,12 +5,13 @@
 package evaka.core.backuppickup
 
 import evaka.core.Audit
-import evaka.core.AuditId
+import evaka.core.AuditContext
 import evaka.core.shared.BackupPickupId
 import evaka.core.shared.ChildId
 import evaka.core.shared.auth.AuthenticatedUser
 import evaka.core.shared.db.Database
 import evaka.core.shared.domain.EvakaClock
+import evaka.core.shared.domain.NotFound
 import evaka.core.shared.security.AccessControl
 import evaka.core.shared.security.Action
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -31,6 +32,7 @@ class BackupPickupController(private val accessControl: AccessControl) {
         @PathVariable childId: ChildId,
         @RequestBody body: ChildBackupPickupContent,
     ): ChildBackupPickupCreateResponse {
+        val audit = AuditContext().add(childId)
         return ChildBackupPickupCreateResponse(
             db.connect { dbc ->
                     dbc.transaction { tx ->
@@ -41,15 +43,10 @@ class BackupPickupController(private val accessControl: AccessControl) {
                             Action.Child.CREATE_BACKUP_PICKUP,
                             childId,
                         )
-                        tx.createBackupPickup(childId, body)
+                        tx.createBackupPickup(childId, body).also { audit.add(it) }
                     }
                 }
-                .also { backupPickupId ->
-                    Audit.ChildBackupPickupCreate.log(
-                        targetId = AuditId(childId),
-                        objectId = AuditId(backupPickupId),
-                    )
-                },
+                .also { audit.log(Audit.ChildBackupPickupCreate, clock) },
         )
     }
 
@@ -60,6 +57,7 @@ class BackupPickupController(private val accessControl: AccessControl) {
         clock: EvakaClock,
         @PathVariable childId: ChildId,
     ): ChildBackupPickupsResponse {
+        val audit = AuditContext().add(childId)
         return ChildBackupPickupsResponse(
             db.connect { dbc ->
                     dbc.read { tx ->
@@ -71,6 +69,7 @@ class BackupPickupController(private val accessControl: AccessControl) {
                             childId,
                         )
                         val backupPickups = tx.getBackupPickupsForChild(childId)
+                        audit.add(backupPickups.map { it.id })
                         val permittedActions =
                             accessControl.getPermittedActions<BackupPickupId, Action.BackupPickup>(
                                 tx,
@@ -83,12 +82,7 @@ class BackupPickupController(private val accessControl: AccessControl) {
                         }
                     }
                 }
-                .also {
-                    Audit.ChildBackupPickupRead.log(
-                        targetId = AuditId(childId),
-                        meta = mapOf("count" to it.size),
-                    )
-                },
+                .also { audit.log(Audit.ChildBackupPickupRead, clock) },
         )
     }
 
@@ -100,13 +94,20 @@ class BackupPickupController(private val accessControl: AccessControl) {
         @PathVariable id: BackupPickupId,
         @RequestBody body: ChildBackupPickupContent,
     ) {
+        val audit = AuditContext().add(id)
         db.connect { dbc ->
-            dbc.transaction { tx ->
-                accessControl.requirePermissionFor(tx, user, clock, Action.BackupPickup.UPDATE, id)
-                tx.updateBackupPickup(id, body)
+                dbc.transaction { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.BackupPickup.UPDATE,
+                        id,
+                    )
+                    tx.updateBackupPickup(id, body).also { audit.add(it) }
+                }
             }
-        }
-        Audit.ChildBackupPickupUpdate.log(targetId = AuditId(id))
+            .also { audit.log(Audit.ChildBackupPickupUpdate, clock) }
     }
 
     @DeleteMapping("/employee/backup-pickups/{id}")
@@ -116,13 +117,20 @@ class BackupPickupController(private val accessControl: AccessControl) {
         clock: EvakaClock,
         @PathVariable id: BackupPickupId,
     ) {
+        val audit = AuditContext().add(id)
         db.connect { dbc ->
-            dbc.transaction { tx ->
-                accessControl.requirePermissionFor(tx, user, clock, Action.BackupPickup.DELETE, id)
-                tx.deleteBackupPickup(id)
+                dbc.transaction { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.BackupPickup.DELETE,
+                        id,
+                    )
+                    tx.deleteBackupPickup(id).also { audit.add(it) }
+                }
             }
-        }
-        Audit.ChildBackupPickupDelete.log(targetId = AuditId(id))
+            .also { audit.log(Audit.ChildBackupPickupDelete, clock) }
     }
 }
 
@@ -146,22 +154,27 @@ fun Database.Read.getBackupPickupsForChild(childId: ChildId): List<ChildBackupPi
     }
     .toList()
 
-fun Database.Transaction.updateBackupPickup(id: BackupPickupId, data: ChildBackupPickupContent) =
-    createUpdate {
+fun Database.Transaction.updateBackupPickup(
+    id: BackupPickupId,
+    data: ChildBackupPickupContent,
+): ChildId =
+    createQuery {
         sql(
             """
 UPDATE backup_pickup
 SET name = ${bind(data.name)}, phone = ${bind(data.phone)}
 WHERE id  = ${bind(id)}
+RETURNING child_id
 """,
         )
     }
-    .updateExactlyOne()
+        .exactlyOneOrNull<ChildId>() ?: throw NotFound("Backup pickup $id not found")
 
-fun Database.Transaction.deleteBackupPickup(id: BackupPickupId) = createUpdate {
-    sql("DELETE FROM backup_pickup WHERE id = ${bind(id)}")
-}
-    .updateExactlyOne()
+fun Database.Transaction.deleteBackupPickup(id: BackupPickupId): ChildId =
+    createQuery {
+        sql("DELETE FROM backup_pickup WHERE id = ${bind(id)} RETURNING child_id")
+    }
+        .exactlyOneOrNull<ChildId>() ?: throw NotFound("Backup pickup $id not found")
 
 data class ChildBackupPickupContent(val name: String, val phone: String)
 
