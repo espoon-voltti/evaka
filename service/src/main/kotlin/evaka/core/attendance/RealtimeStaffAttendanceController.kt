@@ -6,6 +6,7 @@ package evaka.core.attendance
 
 import evaka.core.Audit
 import evaka.core.AuditId
+import evaka.core.absence.getDaycareIdByGroup
 import evaka.core.changes
 import evaka.core.shared.DaycareId
 import evaka.core.shared.EmployeeId
@@ -247,14 +248,6 @@ class RealtimeStaffAttendanceController(private val accessControl: AccessControl
                             Action.Unit.UPDATE_STAFF_ATTENDANCES,
                             body.unitId,
                         )
-                        val deleted =
-                            tx.deleteStaffAttendancesOnDateExcept(
-                                body.unitId,
-                                body.employeeId,
-                                body.date,
-                                body.entries.mapNotNull { it.id },
-                            )
-
                         accessControl.requirePermissionFor(
                             tx,
                             user,
@@ -262,13 +255,31 @@ class RealtimeStaffAttendanceController(private val accessControl: AccessControl
                             Action.Employee.UPDATE_STAFF_ATTENDANCES,
                             body.employeeId,
                         )
+                        val groupIds = body.entries.mapNotNull { it.groupId }.distinct()
+                        if (
+                            !groupIds.all { groupId ->
+                                tx.getDaycareIdByGroup(groupId) == body.unitId
+                            }
+                        ) {
+                            throw BadRequest("Group is not in unit")
+                        }
+                        val oldAttendances =
+                            tx.deleteStaffAttendancesOnDate(
+                                    body.unitId,
+                                    body.employeeId,
+                                    body.date,
+                                )
+                                .associateBy { it.id }
+                        val entryIds = body.entries.mapNotNull { it.id }.toSet()
+                        if (!oldAttendances.keys.containsAll(entryIds)) {
+                            throw BadRequest("Unknown id was given")
+                        }
 
                         requireNoOverlapsBetween(body.entries)
                         requireNoOverlapsWithExistingStaffAttendances(
                             tx,
                             body.employeeId,
                             body.entries,
-                            body.entries.mapNotNull { it.id }.toSet(),
                         )
 
                         val updates =
@@ -276,18 +287,34 @@ class RealtimeStaffAttendanceController(private val accessControl: AccessControl
                                 val occupancyCoefficient =
                                     if (entry.hasStaffOccupancyEffect) occupancyCoefficientSeven
                                     else occupancyCoefficientZero
-                                tx.upsertStaffAttendance(
-                                    entry.id,
-                                    body.employeeId,
-                                    entry.groupId,
-                                    entry.period,
-                                    occupancyCoefficient,
-                                    entry.type,
-                                    false,
-                                    clock.now(),
-                                    user.evakaUserId,
-                                )
-                            } + deleted.map { StaffAttendanceRealtimeChange(old = it) }
+                                val old = entry.id?.let { oldAttendances.getValue(it) }
+                                if (old == null) {
+                                    tx.upsertStaffAttendance(
+                                        null,
+                                        body.employeeId,
+                                        entry.groupId,
+                                        entry.period,
+                                        occupancyCoefficient,
+                                        entry.type,
+                                        false,
+                                        clock.now(),
+                                        user.evakaUserId,
+                                    )
+                                } else {
+                                    tx.reinsertStaffAttendance(
+                                        old,
+                                        entry.groupId,
+                                        entry.period,
+                                        occupancyCoefficient,
+                                        entry.type,
+                                        clock.now(),
+                                        user.evakaUserId,
+                                    )
+                                }
+                            } +
+                                oldAttendances.values
+                                    .filterNot { entryIds.contains(it.id) }
+                                    .map { StaffAttendanceRealtimeChange(old = it.toAudit()) }
                         updates to
                             updates.map {
                                 changes(it.old, it.new, StaffAttendanceRealtimeAudit.fields)
@@ -349,7 +376,24 @@ class RealtimeStaffAttendanceController(private val accessControl: AccessControl
                     Action.Unit.UPDATE_STAFF_ATTENDANCES,
                     body.unitId,
                 )
+                val groupIds = body.entries.map { it.groupId }.distinct()
+                if (!groupIds.all { groupId -> tx.getDaycareIdByGroup(groupId) == body.unitId }) {
+                    throw BadRequest("Group is not in unit")
+                }
+                val existingIds =
+                    tx.getExternalStaffAttendancesByDateRange(
+                            body.unitId,
+                            FiniteDateRange(body.date, body.date),
+                        )
+                        .filter {
+                            it.name == body.name && it.period.start.toLocalDate() == body.date
+                        }
+                        .map { it.id }
+                if (body.entries.mapNotNull { it.id }.any { id -> !existingIds.contains(id) }) {
+                    throw BadRequest("Unknown id was given")
+                }
                 tx.deleteExternalAttendancesOnDateExcept(
+                    body.unitId,
                     body.name,
                     body.date,
                     body.entries.mapNotNull { it.id },

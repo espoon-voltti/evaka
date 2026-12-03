@@ -348,47 +348,56 @@ class MobileRealtimeStaffAttendanceController(private val ac: AccessControl) {
                             throw BadRequest("Group is not in unit")
                         }
 
-                        val existing =
-                            tx.getEmployeeAttendancesByArrivalDateDate(
-                                unitId,
-                                body.employeeId,
-                                body.date,
-                            )
-
-                        val ids = body.rows.mapNotNull { it.id }
-                        if (ids.any { id -> !existing.map { it.id }.contains(id) }) {
+                        val oldAttendances =
+                            tx.deleteStaffAttendancesOnDate(unitId, body.employeeId, body.date)
+                                .associateBy { it.id }
+                        val ids = body.rows.mapNotNull { it.id }.toSet()
+                        if (!oldAttendances.keys.containsAll(ids)) {
                             throw BadRequest("Unknown id was given")
                         }
-
-                        val deletedIds = existing.map { it.id }
-                        val deleted = deletedIds.map { tx.deleteStaffAttendance(it) }
 
                         requireNoOverlapsWithExistingStaffAttendances(
                             tx,
                             body.employeeId,
                             body.rows,
-                            emptySet(),
                         )
 
                         val updated =
                             body.rows.mapNotNull { row ->
-                                tx.upsertStaffAttendance(
-                                    attendanceId = null,
-                                    employeeId = body.employeeId,
-                                    groupId = row.groupId,
-                                    period = row.period,
-                                    occupancyCoefficient =
-                                        if (row.hasStaffOccupancyEffect) occupancyCoefficientSeven
-                                        else occupancyCoefficientZero,
-                                    type = row.type,
-                                    departedAutomatically = false,
-                                    modifiedAt = clock.now(),
-                                    modifiedBy = user.evakaUserId,
-                                )
+                                val occupancyCoefficient =
+                                    if (row.hasStaffOccupancyEffect) occupancyCoefficientSeven
+                                    else occupancyCoefficientZero
+                                val old = row.id?.let { oldAttendances.getValue(it) }
+                                if (old == null) {
+                                    tx.upsertStaffAttendance(
+                                        attendanceId = null,
+                                        employeeId = body.employeeId,
+                                        groupId = row.groupId,
+                                        period = row.period,
+                                        occupancyCoefficient = occupancyCoefficient,
+                                        type = row.type,
+                                        departedAutomatically = false,
+                                        modifiedAt = clock.now(),
+                                        modifiedBy = user.evakaUserId,
+                                    )
+                                } else {
+                                    tx.reinsertStaffAttendance(
+                                        old = old,
+                                        groupId = row.groupId,
+                                        period = row.period,
+                                        occupancyCoefficient = occupancyCoefficient,
+                                        type = row.type,
+                                        modifiedAt = clock.now(),
+                                        modifiedBy = user.evakaUserId,
+                                    )
+                                }
                             }
 
                         val updates =
-                            updated + deleted.map { StaffAttendanceRealtimeChange(old = it) }
+                            updated +
+                                oldAttendances.values
+                                    .filterNot { ids.contains(it.id) }
+                                    .map { StaffAttendanceRealtimeChange(old = it.toAudit()) }
                         updates to
                             updates.map {
                                 changes(it.old, it.new, StaffAttendanceRealtimeAudit.fields)
