@@ -1,0 +1,220 @@
+# SPDX-FileCopyrightText: 2017-2026 City of Espoo
+#
+# SPDX-License-Identifier: LGPL-2.1-or-later
+
+# A pull request labelled "preview" runs at https://pr-<number>.prevaka.espoon-voltti.fi
+# (Finland only, basic auth), redeployed on every push with fresh dev data.
+# Removing the label or closing the pull request removes it, and every preview
+# is removed at 20:00 Europe/Helsinki (and at 04:00 if started after that).
+# Starts, stops and readiness are posted to Slack. The environments are run by
+# a Lambda in evaka-infra (terraform/evaka-preview); the "preview" GitHub
+# environment's AWS_PREVIEW_ROLE may only invoke it.
+#
+# Errors are printed as their type only: the full messages name AWS resources,
+# and this repository's logs are public.
+name: Preview
+
+on:
+  pull_request:
+    types:
+      - opened
+      - labeled
+      - unlabeled
+      - synchronize
+      - reopened
+      - closed
+
+permissions:
+  contents: read
+
+concurrency:
+  # Only runs that can start or remove the environment share a group: a change
+  # of the "preview" label, and other events while the label is on. Any other
+  # run (another label, or a push or close after the label was removed) gets a
+  # group of its own, so it cannot cancel a removal or a deployment that is
+  # still waiting for its images.
+  group: >-
+    preview-${{ github.event.pull_request.number }}-${{
+    ((github.event.action == 'labeled' || github.event.action == 'unlabeled')
+    && github.event.label.name == 'preview'
+    || (github.event.action != 'labeled' && github.event.action != 'unlabeled'
+    && contains(github.event.pull_request.labels.*.name, 'preview')))
+    && 'environment' || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: eu-north-1
+  FUNCTION: evaka-preview
+
+jobs:
+  up:
+    if: >-
+      !github.event.pull_request.head.repo.fork
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+      && github.event.pull_request.state == 'open'
+      && contains(github.event.pull_request.labels.*.name, 'preview')
+      && (github.event.action == 'opened' || github.event.action == 'synchronize'
+      || github.event.action == 'reopened'
+      || (github.event.action == 'labeled' && github.event.label.name == 'preview'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: preview
+      url: ${{ steps.up.outputs.url }}
+    permissions:
+      id-token: write
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      # A re-run of an older run must not start what the pull request no
+      # longer asks for.
+      - name: Check that the pull request still wants this preview
+        id: current
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pull_request=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+          if jq -e --arg sha "$SHA" '.state == "open" and .head.sha == $sha and any(.labels[]; .name == "preview")' \
+            <<< "$pull_request" > /dev/null; then
+            echo "wanted=true" >> "$GITHUB_OUTPUT"
+          else
+            echo 'Skipping: the pull request is closed, no longer labelled preview, or has newer commits.'
+          fi
+
+      - name: Configure AWS credentials
+        if: steps.current.outputs.wanted == 'true'
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ secrets.AWS_PREVIEW_ROLE }}
+          role-duration-seconds: 3600
+
+      - name: Start the preview environment
+        if: steps.current.outputs.wanted == 'true'
+        id: up
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          ACTOR: ${{ github.triggering_actor }}
+          GH_TOKEN: ${{ github.token }}
+          # The Lambda takes one call at a time and throttles the rest.
+          AWS_MAX_ATTEMPTS: '10'
+        run: |
+          set -euo pipefail
+          payload=$(jq -cn --argjson pr "$PR" --arg sha "$SHA" --arg actor "$ACTOR" \
+            '{action: "up", pr: $pr, sha: $sha, actor: $actor}')
+          invoke() {
+            if ! aws lambda invoke --function-name "$FUNCTION" --cli-binary-format raw-in-base64-out \
+              --cli-read-timeout 310 --payload "$payload" result.json > invoke.json 2> invoke.err; then
+              error=$(grep -m1 -oE '\([A-Za-z]+(Exception|Error)\)' invoke.err | tr -d '()' || true)
+              echo "Could not call the preview Lambda (${error:-AWS CLI error})"
+              exit 1
+            fi
+            if jq -e '.FunctionError' invoke.json > /dev/null; then
+              echo "The preview Lambda failed ($(jq -r '.errorType' result.json)); see #evaka-preview in Slack"
+              exit 1
+            fi
+          }
+          build_finished() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$SHA&event=pull_request" \
+              --jq '.workflow_runs | length > 0 and all(.status == "completed")' | grep -qx true
+          }
+          # "waiting" means the commit's images are not in ECR yet (the Build
+          # workflow's ecr-push and ecr-push-preview jobs copy them) or the
+          # previous environment is still being removed.
+          last_try=false
+          for _ in $(seq 1 90); do
+            invoke
+            jq -r '.message' result.json
+            case "$(jq -r '.status' result.json)" in
+              deploying)
+                echo "url=$(jq -r '.url' result.json)" >> "$GITHUB_OUTPUT"
+                echo "Starting $(jq -r '.url' result.json), ready in a few minutes" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+                ;;
+              waiting)
+                if [ "$(jq -r '.reason' result.json)" != images ]; then
+                  sleep 30
+                  continue
+                fi
+                if [ "$last_try" = true ]; then
+                  echo 'The Build workflow finished without copying all images: see its ecr-push and ecr-push-preview jobs.'
+                  echo 'If the build is older than about a week, its images have expired from ECR: re-run the Build workflow.'
+                  exit 1
+                fi
+                # One more call once the build has finished, in case it copied
+                # the images after the call above.
+                if build_finished; then
+                  last_try=true
+                  continue
+                fi
+                sleep 30
+                ;;
+              *)
+                exit 1
+                ;;
+            esac
+          done
+          echo 'Still waiting after 45 minutes; see the messages above'
+          exit 1
+
+  down:
+    if: >-
+      !github.event.pull_request.head.repo.fork
+      && ((github.event.action == 'unlabeled' && github.event.label.name == 'preview')
+      || (github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'preview')))
+    runs-on: ubuntu-latest
+    environment: preview
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: read
+    steps:
+      # A re-run of an older run must not remove a preview the pull request
+      # has asked for again since.
+      - name: Check that the pull request no longer wants a preview
+        id: current
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pull_request=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+          if jq -e '.state == "open" and any(.labels[]; .name == "preview")' <<< "$pull_request" > /dev/null; then
+            echo 'Skipping: the pull request is open and labelled preview again.'
+          else
+            echo "unwanted=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure AWS credentials
+        if: steps.current.outputs.unwanted == 'true'
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ secrets.AWS_PREVIEW_ROLE }}
+          role-duration-seconds: 900
+
+      - name: Remove the preview environment
+        if: steps.current.outputs.unwanted == 'true'
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          ACTOR: ${{ github.triggering_actor }}
+          AWS_MAX_ATTEMPTS: '10'
+        run: |
+          set -euo pipefail
+          payload=$(jq -cn --argjson pr "$PR" --arg actor "$ACTOR" '{action: "down", pr: $pr, actor: $actor}')
+          if ! aws lambda invoke --function-name "$FUNCTION" --cli-binary-format raw-in-base64-out \
+            --cli-read-timeout 310 --payload "$payload" result.json > invoke.json 2> invoke.err; then
+            error=$(grep -m1 -oE '\([A-Za-z]+(Exception|Error)\)' invoke.err | tr -d '()' || true)
+            echo "Could not call the preview Lambda (${error:-AWS CLI error})"
+            exit 1
+          fi
+          if jq -e '.FunctionError' invoke.json > /dev/null; then
+            echo "The preview Lambda failed ($(jq -r '.errorType' result.json)); see #evaka-preview in Slack"
+            exit 1
+          fi
+          jq -r '.message' result.json
