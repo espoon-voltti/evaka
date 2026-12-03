@@ -108,6 +108,7 @@ class DecisionServiceTest {
                 validDecision(decisionType, validDecisionUnit(providerType, lang)),
                 child = validChild(),
                 isTransferApplication = isTransferApplication,
+                isPaperApplication = false,
                 serviceNeed =
                     when (decisionType) {
                         DecisionType.CLUB,

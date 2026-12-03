@@ -243,6 +243,7 @@ abstract class AbstractDecisionPdfGeneratorTest {
                                 decision,
                                 scenarioChild,
                                 scenario.isTransferApplication,
+                                scenario.isPaperApplication,
                                 scenario.serviceNeed,
                                 lang,
                                 manager,
@@ -261,6 +262,7 @@ abstract class AbstractDecisionPdfGeneratorTest {
                             assertFalse(text.contains(reasoning.generic))
                             reasoning.individual.forEach { assertFalse(text.contains(it)) }
                         }
+                        scenario.checkText(lang, text)
                         writeTempFile("decision_${municipality}_$label", bytes)
                     }
                 }
@@ -370,10 +372,12 @@ data class DecisionScenario(
     val languages: Set<OfficialLanguage> = setOf(OfficialLanguage.FI),
     val providerType: ProviderType = ProviderType.MUNICIPAL,
     val isTransferApplication: Boolean = false,
+    val isPaperApplication: Boolean = false,
     val restrictedDetails: Boolean = false,
     val settings: Map<SettingType, String>? = null,
     val serviceNeed: ServiceNeed? = null,
     val customize: (Decision) -> Decision = { it },
+    val checkText: (OfficialLanguage, String) -> Unit = { _, _ -> },
 )
 
 data class FeeDecisionScenario(
