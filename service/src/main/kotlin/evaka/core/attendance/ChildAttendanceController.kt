@@ -508,7 +508,7 @@ class ChildAttendanceController(
                 val _ = tx.fetchChildPlacementBasics(childId, unitId, clock.today())
 
                 tx.getChildAttendanceId(childId, unitId, now)?.also {
-                    tx.unsetAttendanceEndTime(it, now, user.evakaUserId)
+                    tx.updateAttendanceEnd(it, endTime = null, now, user.evakaUserId)
                 }
             }
         }

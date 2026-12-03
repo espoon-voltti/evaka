@@ -202,7 +202,15 @@ export interface ExpectedAbsencesOnDeparturesResponse {
 * Generated from evaka.core.attendance.ExternalAttendance
 */
 export interface ExternalAttendance {
+  arrivedAddedAt: HelsinkiDateTime | null
+  arrivedAddedBy: EvakaUser | null
+  arrivedModifiedAt: HelsinkiDateTime | null
+  arrivedModifiedBy: EvakaUser | null
+  departedAddedAt: HelsinkiDateTime | null
+  departedAddedBy: EvakaUser | null
   departedAutomatically: boolean
+  departedModifiedAt: HelsinkiDateTime | null
+  departedModifiedBy: EvakaUser | null
   groupId: GroupId
   id: StaffAttendanceExternalId
   name: string
@@ -586,6 +594,10 @@ export function deserializeJsonExpectedAbsencesOnDeparturesRequest(json: JsonOf<
 export function deserializeJsonExternalAttendance(json: JsonOf<ExternalAttendance>): ExternalAttendance {
   return {
     ...json,
+    arrivedAddedAt: (json.arrivedAddedAt != null) ? HelsinkiDateTime.parseIso(json.arrivedAddedAt) : null,
+    arrivedModifiedAt: (json.arrivedModifiedAt != null) ? HelsinkiDateTime.parseIso(json.arrivedModifiedAt) : null,
+    departedAddedAt: (json.departedAddedAt != null) ? HelsinkiDateTime.parseIso(json.departedAddedAt) : null,
+    departedModifiedAt: (json.departedModifiedAt != null) ? HelsinkiDateTime.parseIso(json.departedModifiedAt) : null,
     period: DateTimeRange.parseJson(json.period)
   }
 }

@@ -4,7 +4,6 @@
 
 import classNames from 'classnames'
 import groupBy from 'lodash/groupBy'
-import isEqual from 'lodash/isEqual'
 import mapValues from 'lodash/mapValues'
 import sortBy from 'lodash/sortBy'
 import uniq from 'lodash/uniq'
@@ -50,7 +49,7 @@ import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { Table, Tbody } from 'lib-components/layout/Table'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import { AlertBox } from 'lib-components/molecules/MessageBoxes'
-import { fontWeights, Italic, P } from 'lib-components/typography'
+import { fontWeights, P } from 'lib-components/typography'
 import type { BaseProps } from 'lib-components/utils'
 import { defaultMargins } from 'lib-components/white-space'
 import { faCircleEllipsisVertical, fasExclamationTriangle } from 'lib-icons'
@@ -77,6 +76,14 @@ import {
   NameTd,
   NameWrapper
 } from './attendance-elements'
+import type { MarkingMetadata } from './attendance-marking'
+import {
+  arrivedMetadata,
+  departedMetadata,
+  hasMarkingMetadata,
+  isRetroactive,
+  MarkingTooltipContent
+} from './attendance-marking'
 
 type GroupFilter = (ids: UUID[]) => boolean
 
@@ -231,17 +238,7 @@ export default React.memo(function StaffAttendanceTable({
               }
               name={row.name}
               operationalDays={operationalDays}
-              attendances={row.attendances.map((attendance) => ({
-                ...attendance,
-                arrivedAddedAt: null,
-                arrivedAddedBy: null,
-                arrivedModifiedAt: null,
-                arrivedModifiedBy: null,
-                departedAddedAt: null,
-                departedAddedBy: null,
-                departedModifiedAt: null,
-                departedModifiedBy: null
-              }))}
+              attendances={row.attendances}
               groupFilter={groupFilter}
               openDetails={(date: LocalDate) => {
                 setDetailsModalConfig({
@@ -601,53 +598,21 @@ const AttendanceRow = React.memo(function AttendanceRow({
   const isHovered = (date: LocalDate) =>
     hovered !== null && hovered.isEqual(date)
 
-  const timeTooltipText = ({
-    addedAt,
-    addedBy,
-    modifiedAt,
-    modifiedBy
-  }: {
-    addedAt: HelsinkiDateTime | null
-    addedBy: EvakaUser | null
-    modifiedAt: HelsinkiDateTime | null
-    modifiedBy: EvakaUser | null
-  }) => {
-    if (
-      addedAt === null &&
-      addedBy === null &&
-      modifiedAt === null &&
-      modifiedBy === null
-    ) {
-      return undefined
-    }
-    return (
-      <>
-        {addedAt !== null && addedBy !== null && (
-          <P>
-            {i18n.unit.staffAttendance.addedAt} {addedAt.format()},{' '}
-            <Italic>{addedBy.name}</Italic>
-          </P>
-        )}
-        {modifiedAt !== null &&
-          modifiedBy !== null &&
-          (addedAt === null ||
-            !addedAt.isEqual(modifiedAt) ||
-            !isEqual(addedBy, modifiedBy)) && (
-            <P>
-              {i18n.unit.staffAttendance.modifiedAt} {modifiedAt.format()},{' '}
-              <Italic>{modifiedBy.name}</Italic>
-            </P>
-          )}
-      </>
-    )
-  }
+  const timeTooltipText = (
+    metadata: MarkingMetadata,
+    time: HelsinkiDateTime | null
+  ) =>
+    hasMarkingMetadata(metadata) ? (
+      <MarkingTooltipContent
+        metadata={metadata}
+        date={time?.toLocalDate() ?? null}
+      />
+    ) : undefined
   const departureTooltipText = (attendance: AttendanceRowAttendance) => {
-    const timeTooltip = timeTooltipText({
-      addedAt: attendance.departedAddedAt,
-      addedBy: attendance.departedAddedBy,
-      modifiedAt: attendance.departedModifiedAt,
-      modifiedBy: attendance.departedModifiedBy
-    })
+    const timeTooltip = timeTooltipText(
+      departedMetadata(attendance),
+      attendance.period.end
+    )
 
     return timeTooltip !== undefined || attendance.departedAutomatically ? (
       <div>
@@ -658,6 +623,16 @@ const AttendanceRow = React.memo(function AttendanceRow({
       </div>
     ) : undefined
   }
+  const arrivalTooltipText = (
+    attendance: AttendanceRowAttendance,
+    date: LocalDate
+  ) =>
+    attendance.period.start.toLocalDate().isEqual(date)
+      ? timeTooltipText(
+          arrivedMetadata(attendance),
+          endOfAttendance(attendance)
+        )
+      : departureTooltipText(attendance)
 
   return (
     <DayTr data-qa={`attendance-row-${rowIndex}`}>
@@ -767,15 +742,18 @@ const AttendanceRow = React.memo(function AttendanceRow({
                         >
                           <AttendanceTime data-qa="arrival-time">
                             <Tooltip
-                              tooltip={timeTooltipText({
-                                addedAt: attendance.arrivedAddedAt,
-                                addedBy: attendance.arrivedAddedBy,
-                                modifiedAt: attendance.arrivedModifiedAt,
-                                modifiedBy: attendance.arrivedModifiedBy
-                              })}
+                              tooltip={arrivalTooltipText(attendance, date)}
                               data-qa="arrival-time-tooltip"
                             >
                               {renderTime(times.start)}
+                              {attendance.period.start
+                                .toLocalDate()
+                                .isEqual(date) &&
+                                isRetroactive(
+                                  arrivedMetadata(attendance),
+                                  endOfAttendance(attendance).toLocalDate()
+                                ) &&
+                                '*'}
                             </Tooltip>
                           </AttendanceTime>
                           <AttendanceTime data-qa="departure-time">
@@ -791,6 +769,14 @@ const AttendanceRow = React.memo(function AttendanceRow({
                                   attendance.departedAutomatically
                                 )
                               )}
+                              {attendance.period.end
+                                ?.toLocalDate()
+                                .isEqual(date) &&
+                                isRetroactive(
+                                  departedMetadata(attendance),
+                                  attendance.period.end.toLocalDate()
+                                ) &&
+                                '*'}
                             </Tooltip>
                           </AttendanceTime>
                           {isLast ? (
@@ -906,6 +892,9 @@ function getAttendancesForGroupAndDate(
           presentInGroup(type))
     )
 }
+
+const endOfAttendance = (attendance: AttendanceRowAttendance) =>
+  attendance.period.end ?? attendance.period.start
 
 /** A null time means that the endpoint is on another date */
 function renderTime(
