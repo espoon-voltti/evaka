@@ -54,7 +54,6 @@ enum class Audit(
 ) {
     // AssistanceBasisOptionsRead,
     // CalendarEventTimeRead,
-    ChildAgeLanguageReportRead,
     ChildAttendanceChildrenRead,
     ChildAttendanceOngoingRead,
     ChildAttendanceReportRead,
@@ -455,6 +454,7 @@ enum class Audit(
     ChildAbsenceReport,
     ChildAdditionalInformationRead,
     ChildAdditionalInformationUpdate,
+    ChildAgeLanguageReportRead,
     ChildAssistanceActionCreate,
     ChildAssistanceActionDelete,
     ChildAssistanceActionUpdate,
