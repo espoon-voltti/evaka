@@ -7,6 +7,7 @@ package evaka.core.decision
 import evaka.core.EmailEnv
 import evaka.core.EvakaEnv
 import evaka.core.application.ApplicationDetails
+import evaka.core.application.ApplicationOrigin
 import evaka.core.application.ServiceNeed
 import evaka.core.application.fetchApplicationDetails
 import evaka.core.application.getApplicationOtherGuardians
@@ -195,6 +196,7 @@ class DecisionService(
                 decision,
                 child,
                 application.transferApplication,
+                isPaperApplication = application.origin == ApplicationOrigin.PAPER,
                 application.form.preferences.serviceNeed,
                 decisionLanguage,
                 unitManager,
@@ -431,6 +433,7 @@ fun createDecisionPdf(
     decision: Decision,
     child: Person,
     isTransferApplication: Boolean,
+    isPaperApplication: Boolean,
     serviceNeed: ServiceNeed?,
     lang: OfficialLanguage,
     unitManager: UnitManager,
@@ -450,6 +453,7 @@ fun createDecisionPdf(
             unitManager,
             preschoolManager,
             isPartTimeDecision,
+            isPaperApplication,
             serviceNeed,
             reasoning,
         )
@@ -466,6 +470,7 @@ internal fun generateDecisionPages(
     unitManager: UnitManager,
     preschoolManager: UnitManager,
     isPartTimeDecision: Boolean,
+    isPaperApplication: Boolean,
     serviceNeed: ServiceNeed?,
     reasoning: PdfReasoning? = null,
 ): Page {
@@ -489,6 +494,7 @@ internal fun generateDecisionPages(
                 },
             )
             setVariable("isPartTimeDecision", isPartTimeDecision)
+            setVariable("isPaperApplication", isPaperApplication)
             setVariable("serviceNeed", serviceNeed)
             setVariable(
                 "hideDaycareTime",

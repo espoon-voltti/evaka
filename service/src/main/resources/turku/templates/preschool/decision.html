@@ -21,6 +21,9 @@ SPDX-License-Identifier: LGPL-2.1-or-later
     <h1>
         <strong th:text="#{decision.title}"></strong>
     </h1>
+    <!--/* TODO: the paper origin only approximates whether the place was assigned, so this
+           condition may need to be improved */-->
+    <div th:if="${isPaperApplication and #locale.toString() == 'fi'}" th:utext="#{decision.assignedPlaceNotice}"></div>
     <div th:replace="~{ shared/common :: child-and-unit-details}"></div>
     <div th:utext="#{decision.instructions}"></div>
     <div th:replace="~{ shared/common :: decision-details }"></div>

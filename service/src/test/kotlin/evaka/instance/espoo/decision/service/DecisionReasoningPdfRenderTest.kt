@@ -51,6 +51,7 @@ class DecisionReasoningPdfRenderTest {
                 unitManager = manager,
                 preschoolManager = manager,
                 isPartTimeDecision = false,
+                isPaperApplication = false,
                 serviceNeed = null,
                 reasoning = reasoning,
             )

@@ -16,9 +16,14 @@ import evaka.core.pdfgen.DecisionScenario
 import evaka.core.pdfgen.FeeDecisionScenario
 import evaka.core.pdfgen.VoucherValueDecisionScenario
 import evaka.core.shared.domain.FiniteDateRange
+import evaka.core.shared.domain.OfficialLanguage
 import evaka.core.shared.template.ITemplateProvider
 import evaka.instance.turku.TurkuTemplateProvider
 import java.time.LocalDate
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+
+private const val assignedPlaceNotice = "Tällä päätöksellä lapsellenne osoitetaan esiopetuspaikka."
 
 class TurkuDecisionPdfGeneratorTest : AbstractDecisionPdfGeneratorTest() {
     override val municipality = "turku"
@@ -59,6 +64,17 @@ class TurkuDecisionPdfGeneratorTest : AbstractDecisionPdfGeneratorTest() {
                 DecisionType.PRESCHOOL,
                 languages = finnishAndSwedish,
                 serviceNeed = standardServiceNeed,
+                checkText = { _, text -> assertFalse(text.contains(assignedPlaceNotice)) },
+            ),
+            DecisionScenario(
+                "esiopetus_paperihakemus",
+                DecisionType.PRESCHOOL,
+                languages = finnishAndSwedish,
+                isPaperApplication = true,
+                serviceNeed = standardServiceNeed,
+                checkText = { lang, text ->
+                    assertEquals(lang == OfficialLanguage.FI, text.contains(assignedPlaceNotice))
+                },
             ),
             DecisionScenario(
                 "valmistava",
