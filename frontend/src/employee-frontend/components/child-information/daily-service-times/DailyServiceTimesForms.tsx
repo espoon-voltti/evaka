@@ -200,7 +200,7 @@ function validateTimeRange(
   if (start && end && !errors.start && !errors.end) {
     const s = LocalTime.tryParse(start)
     const e = LocalTime.tryParse(end)
-    if (s !== undefined && e !== undefined && s.isAfter(e)) {
+    if (s !== undefined && e !== undefined && s.isEqualOrAfter(e)) {
       errors.start = 'timeRangeNotLinear'
       errors.end = 'timeRangeNotLinear'
     }
