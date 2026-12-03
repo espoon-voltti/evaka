@@ -53,8 +53,6 @@ enum class Audit(
     private val securityLevel: String = "low",
 ) {
     // AssistanceBasisOptionsRead,
-    BackupCareDelete,
-    BackupCareUpdate,
     CalendarEventCreate,
     CalendarEventDelete,
     CalendarEventRead,
@@ -455,6 +453,8 @@ enum class Audit(
     AttendanceReservationDelete,
     AttendanceReservationEmployeeCreate,
     AttendanceReservationReportRead,
+    BackupCareDelete,
+    BackupCareUpdate,
     ChildAssistanceActionCreate,
     ChildAssistanceActionDelete,
     ChildAssistanceActionUpdate,
