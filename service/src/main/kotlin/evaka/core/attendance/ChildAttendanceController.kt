@@ -6,7 +6,6 @@ package evaka.core.attendance
 
 import evaka.core.Audit
 import evaka.core.AuditContext
-import evaka.core.AuditId
 import evaka.core.CitizenCalendarEnv
 import evaka.core.absence.AbsenceCategory
 import evaka.core.absence.AbsenceType
@@ -537,41 +536,40 @@ class ChildAttendanceController(
     ) {
         val now = clock.now()
         val today = now.toLocalDate()
+        val audit = AuditContext().add(unitId).add(childId).observeDate(today)
 
         db.connect { dbc ->
-            dbc.transaction { tx ->
-                accessControl.requirePermissionFor(
-                    tx,
-                    user,
-                    clock,
-                    Action.Unit.UPDATE_CHILD_ATTENDANCES,
-                    unitId,
-                )
-                val placementBasics = tx.fetchChildPlacementBasics(childId, unitId, clock.today())
+                dbc.transaction { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.Unit.UPDATE_CHILD_ATTENDANCES,
+                        unitId,
+                    )
+                    val placementBasics =
+                        tx.fetchChildPlacementBasics(childId, unitId, clock.today())
 
-                val ongoingAttendance = tx.getOngoingAttendanceForChild(childId, unitId)
-                val completedAttendances =
-                    tx.getCompletedAttendanceTimesForChild(childId, unitId, today)
-                if (ongoingAttendance != null || completedAttendances.isNotEmpty()) {
-                    throw Conflict("Cannot add full day absence, child already has attendance")
-                }
+                    val ongoingAttendance = tx.getOngoingAttendanceForChild(childId, unitId)
+                    val completedAttendances =
+                        tx.getCompletedAttendanceTimesForChild(childId, unitId, today)
+                    if (ongoingAttendance != null || completedAttendances.isNotEmpty()) {
+                        throw Conflict("Cannot add full day absence, child already has attendance")
+                    }
 
-                try {
-                    tx.deleteAbsencesByDate(childId, today)
-                    val absences =
-                        placementBasics.placementType.absenceCategories().map { category ->
-                            AbsenceUpsert(childId, today, category, body.absenceType)
-                        }
-                    tx.insertAbsences(now, user.evakaUserId, absences)
-                } catch (e: Exception) {
-                    throw mapPSQLException(e)
+                    try {
+                        tx.deleteAbsencesByDate(childId, today).also { audit.add(it) }
+                        val absences =
+                            placementBasics.placementType.absenceCategories().map { category ->
+                                AbsenceUpsert(childId, today, category, body.absenceType)
+                            }
+                        tx.insertAbsences(now, user.evakaUserId, absences).also { audit.add(it) }
+                    } catch (e: Exception) {
+                        throw mapPSQLException(e)
+                    }
                 }
             }
-        }
-        Audit.ChildAttendancesFullDayAbsenceCreate.log(
-            targetId = AuditId(childId),
-            objectId = AuditId(unitId),
-        )
+            .also { audit.log(Audit.ChildAttendancesFullDayAbsenceCreate, clock) }
     }
 
     @DeleteMapping(
@@ -585,34 +583,30 @@ class ChildAttendanceController(
         @PathVariable childId: ChildId,
     ) {
         val today = clock.today()
+        val audit = AuditContext().add(unitId).add(childId).observeDate(today)
 
-        val deletedAbsences = db.connect { dbc ->
-            dbc.transaction { tx ->
-                accessControl.requirePermissionFor(
-                    tx,
-                    user,
-                    clock,
-                    Action.Child.DELETE_ABSENCE,
-                    childId,
-                )
-                val placementType =
-                    tx.fetchChildPlacementBasics(childId, unitId, clock.today()).placementType
-                val absenceCategories =
-                    tx.getAbsencesOfChildByDate(childId, today).map { it.category }.toSet()
-                val hasFullDayAbsence = placementType.absenceCategories() == absenceCategories
-                if (hasFullDayAbsence) {
-                    tx.deleteAbsencesByDate(childId, today)
-                } else {
-                    throw Conflict("Cannot cancel full day absence, child is not fully absent")
+        db.connect { dbc ->
+                dbc.transaction { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.Child.DELETE_ABSENCE,
+                        childId,
+                    )
+                    val placementType =
+                        tx.fetchChildPlacementBasics(childId, unitId, clock.today()).placementType
+                    val absenceCategories =
+                        tx.getAbsencesOfChildByDate(childId, today).map { it.category }.toSet()
+                    val hasFullDayAbsence = placementType.absenceCategories() == absenceCategories
+                    if (hasFullDayAbsence) {
+                        tx.deleteAbsencesByDate(childId, today).also { audit.add(it) }
+                    } else {
+                        throw Conflict("Cannot cancel full day absence, child is not fully absent")
+                    }
                 }
             }
-        }
-
-        Audit.ChildAttendancesFullDayAbsenceDelete.log(
-            targetId = AuditId(childId),
-            objectId = AuditId(unitId),
-            meta = mapOf("deletedAbsences" to deletedAbsences, "date" to today),
-        )
+            .also { audit.log(Audit.ChildAttendancesFullDayAbsenceDelete, clock) }
     }
 
     data class AbsenceRangeRequest(val absenceType: AbsenceType, val range: FiniteDateRange)
@@ -627,64 +621,71 @@ class ChildAttendanceController(
         @RequestBody body: AbsenceRangeRequest,
     ) {
         val now = clock.now()
+        val audit = AuditContext().add(unitId).add(childId).observeDate(body.range.start)
         db.connect { dbc ->
-            dbc.transaction { tx ->
-                accessControl.requirePermissionFor(
-                    tx,
-                    user,
-                    clock,
-                    Action.Unit.UPDATE_CHILD_ATTENDANCES,
-                    unitId,
-                )
-                val notYetReservableHolidayPeriods =
-                    tx.getNotYetReservableHolidayPeriods(
-                        clock.today(),
-                        setOf(childId),
-                        citizenCalendarEnv.calendarOpenBeforePlacementDays,
+                dbc.transaction { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.Unit.UPDATE_CHILD_ATTENDANCES,
+                        unitId,
                     )
-                val typeOnDates =
-                    tx.fetchChildPlacementTypeDates(
-                            childId,
-                            unitId,
-                            body.range.start,
-                            body.range.end,
+                    val notYetReservableHolidayPeriods =
+                        tx.getNotYetReservableHolidayPeriods(
+                            clock.today(),
+                            setOf(childId),
+                            citizenCalendarEnv.calendarOpenBeforePlacementDays,
                         )
-                        .filter { (date, _) ->
-                            !notYetReservableHolidayPeriods.isNotYetReservable(childId, date)
-                        }
+                    val typeOnDates =
+                        tx.fetchChildPlacementTypeDates(
+                                childId,
+                                unitId,
+                                body.range.start,
+                                body.range.end,
+                            )
+                            .filter { (date, _) ->
+                                !notYetReservableHolidayPeriods.isNotYetReservable(childId, date)
+                            }
 
-                // Delete reservations from unconfirmed range
-                val reservableRange =
-                    getReservableRange(clock.now(), featureConfig.citizenReservationThresholdHours)
-                body.range.intersection(reservableRange)?.let { unconfirmedRange ->
-                    tx.clearOldReservations(
-                        unconfirmedRange
-                            .dates()
-                            .filter {
-                                !notYetReservableHolidayPeriods.isNotYetReservable(childId, it)
-                            }
-                            .map { childId to it }
-                            .toList(),
-                    )
-                }
-                try {
-                    for ((date, placementType) in typeOnDates) {
-                        tx.deleteAbsencesByDate(childId, date)
-                        val absences =
-                            placementType.absenceCategories().map { category ->
-                                AbsenceUpsert(childId, date, category, body.absenceType)
-                            }
-                        tx.insertAbsences(now, user.evakaUserId, absences)
+                    // Delete reservations from unconfirmed range
+                    val reservableRange =
+                        getReservableRange(
+                            clock.now(),
+                            featureConfig.citizenReservationThresholdHours,
+                        )
+                    body.range.intersection(reservableRange)?.let { unconfirmedRange ->
+                        tx.clearOldReservations(
+                                unconfirmedRange
+                                    .dates()
+                                    .filter {
+                                        !notYetReservableHolidayPeriods.isNotYetReservable(
+                                            childId,
+                                            it,
+                                        )
+                                    }
+                                    .map { childId to it }
+                                    .toList(),
+                            )
+                            .also { audit.add(it) }
                     }
-                } catch (e: Exception) {
-                    throw mapPSQLException(e)
+                    try {
+                        for ((date, placementType) in typeOnDates) {
+                            tx.deleteAbsencesByDate(childId, date).also { audit.add(it) }
+                            val absences =
+                                placementType.absenceCategories().map { category ->
+                                    AbsenceUpsert(childId, date, category, body.absenceType)
+                                }
+                            tx.insertAbsences(now, user.evakaUserId, absences).also {
+                                audit.add(it)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        throw mapPSQLException(e)
+                    }
                 }
             }
-        }
-        Audit.ChildAttendancesAbsenceRangeCreate.log(
-            targetId = AuditId(childId),
-            objectId = AuditId(unitId),
-        )
+            .also { audit.log(Audit.ChildAttendancesAbsenceRangeCreate, clock) }
     }
 
     @DeleteMapping("/employee-mobile/attendances/units/{unitId}/children/{childId}/absence-range")
