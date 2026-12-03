@@ -711,6 +711,12 @@ export class FamilyContactsSection extends Section {
     await expect(this.#row(name)).toBeHidden()
   }
 
+  async editBackupPickupName(name: string, newName: string) {
+    await this.#row(name).find('[data-qa="edit-backup-pickup"]').click()
+    await this.#nameInput.fill(newName)
+    await this.#modalOk.click()
+  }
+
   async deleteBackupPickup(name: string) {
     await this.#row(name).find('[data-qa="delete-backup-pickup"]').click()
     await this.#modalOk.click()
