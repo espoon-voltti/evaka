@@ -530,18 +530,18 @@ fun upsertChildDatePresence(
                 )
             }
 
-    val (insertedAbsences, deletedAbsences) =
-        setChildDateAbsences(
-            tx,
-            now,
-            userId,
-            input.childId,
-            input.date,
-            mapOfNotNullValues(
-                AbsenceCategory.NONBILLABLE to input.absenceNonbillable,
-                AbsenceCategory.BILLABLE to input.absenceBillable,
-            ),
-        )
+    setChildDateAbsences(
+        tx,
+        now,
+        userId,
+        input.childId,
+        input.date,
+        mapOfNotNullValues(
+            AbsenceCategory.NONBILLABLE to input.absenceNonbillable,
+            AbsenceCategory.BILLABLE to input.absenceBillable,
+        ),
+        audit,
+    )
 
     audit
         .add(insertedReservations)
@@ -549,8 +549,6 @@ fun upsertChildDatePresence(
         .add(insertedAttendances)
         .add(updatedAttendances)
         .add(deletedAttendances)
-        .add(insertedAbsences)
-        .add(deletedAbsences)
 }
 
 private fun ChildDatePresence.validate(now: HelsinkiDateTime, placementType: PlacementType) {
