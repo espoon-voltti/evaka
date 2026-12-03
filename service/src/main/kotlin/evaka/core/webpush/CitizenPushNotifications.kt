@@ -252,7 +252,8 @@ class CitizenPushNotifications(
                     messageProvider.discussionTimeNotification(language, notification),
                     path = "/calendar?day=${notification.date}",
                     requiresStrongAuth = false,
-                    tag = "discussion-time-${notification.eventTimeId}",
+                    tag =
+                        "discussion-time-${notification.eventTimeId}-${notification.event.name.lowercase()}",
                     ttl =
                         when (notification.event) {
                             DiscussionTimePushNotificationEvent.REMINDER ->
