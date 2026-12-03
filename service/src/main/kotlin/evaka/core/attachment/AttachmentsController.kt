@@ -799,11 +799,13 @@ class AttachmentsController(
         clock: EvakaClock,
         @PathVariable attachmentId: AttachmentId,
     ) {
+        val audit = AuditContext().add(attachmentId)
         db.connect { dbc ->
             dbc.read {
                     val (attachment, attachedTo) =
                         it.getAttachment(attachmentId)
                             ?: throw NotFound("Attachment $attachmentId not found")
+                    audit.add(attachedTo)
                     when (attachedTo) {
                         is AttachmentParent.Application -> {
                             accessControl.requirePermissionFor(
@@ -896,11 +898,14 @@ class AttachmentsController(
                             )
                         }
                     }.exhaust()
+                    it.getAttachmentPersonIds(attachment.id).also { personIds ->
+                        audit.add(personIds)
+                    }
                     attachment
                 }
                 .also { attachment -> attachmentsService.deleteAttachment(dbc, attachment.id) }
         }
-        Audit.AttachmentsDelete.log(targetId = AuditId(attachmentId))
+        audit.log(Audit.AttachmentsDelete, clock)
     }
 
     private val defaultAllowedAttachmentContentTypes =

@@ -53,7 +53,6 @@ enum class Audit(
     private val securityLevel: String = "low",
 ) {
     // AssistanceBasisOptionsRead,
-    AttachmentsDelete,
     AttachmentsUploadForApplication,
     AttachmentsUploadForFeeAlteration,
     AttachmentsUploadForIncome,
@@ -451,6 +450,7 @@ enum class Audit(
     AssistanceFactorUpdate,
     AssistanceNeedsReportByChildRead,
     AssistanceNeedsReportRead,
+    AttachmentsDelete,
     AttachmentsRead,
     AttendanceReservationCitizenCreate,
     AttendanceReservationDelete,
