@@ -160,6 +160,7 @@ class AbsenceApplicationControllerEmployee(
                             FiniteDateRange(application.startDate, application.endDate),
                             AbsenceType.OTHER_ABSENCE,
                         ),
+                        dropNotYetReservable = false,
                     )
                     asyncJobRunner.plan(
                         tx,

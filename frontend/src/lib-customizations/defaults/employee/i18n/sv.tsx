@@ -5258,6 +5258,13 @@ export const sv: typeof fi = {
     period: 'Period',
     reservationsOpenOn: 'Enkäten öppnas',
     reservationDeadline: 'Bokningarnas tidsfrist',
+    notYetReservable: {
+      intro:
+        'Nya markeringar sparas inte för följande semesterperioder, eftersom anmälan till dem ännu inte har öppnats:',
+      reservationsOpenOn: (date: LocalDate) =>
+        `anmälan öppnas ${date.format()}`,
+      existingCanBeRemoved: 'Befintliga markeringar kan tas bort.'
+    },
     clearingAlert:
       'Kommuninvånarnas redan gjorda bokningar rensas från den valda perioden',
     confirmLabel:

@@ -11,6 +11,7 @@ import evaka.core.absence.AbsenceCategory
 import evaka.core.absence.AbsenceType
 import evaka.core.absence.AbsenceUpsert
 import evaka.core.absence.FullDayAbsenseUpsert
+import evaka.core.absence.absenceExists
 import evaka.core.absence.clearOldAbsences
 import evaka.core.absence.clearOldCitizenEditableAbsences
 import evaka.core.absence.getAbsenceDatesForChildrenInRange
@@ -24,6 +25,8 @@ import evaka.core.daycare.getClubTerms
 import evaka.core.daycare.getPreschoolTerms
 import evaka.core.holidayperiod.HolidayPeriodEffect
 import evaka.core.holidayperiod.getHolidayPeriodsInRange
+import evaka.core.holidayperiod.getNotYetReservableHolidayPeriods
+import evaka.core.holidayperiod.isNotYetReservable
 import evaka.core.placement.PlacementType
 import evaka.core.placement.ScheduleType
 import evaka.core.serviceneed.ShiftCareType
@@ -459,6 +462,7 @@ fun upsertChildDatePresence(
     now: HelsinkiDateTime,
     input: ChildDatePresence,
     audit: AuditContext,
+    calendarOpenBeforePlacementDays: Int,
 ) {
     val placementType =
         tx.getChildPlacementTypes(setOf(input.childId), input.date)[input.childId]
@@ -487,17 +491,42 @@ fun upsertChildDatePresence(
             reservation to existingId
         }
 
-    val deletedReservations =
-        tx.deleteReservations(
-            date = input.date,
-            childId = input.childId,
-            skip = reservations.mapNotNull { it.second },
+    val requestedAbsences =
+        mapOfNotNullValues(
+            AbsenceCategory.NONBILLABLE to input.absenceNonbillable,
+            AbsenceCategory.BILLABLE to input.absenceBillable,
         )
 
+    // New markings are not saved on a holiday period whose reservations have not opened yet. A
+    // changed marking cannot be told apart from a removed and an added one, so when the request
+    // has anything new, the existing reservations and absences are kept as they are
+    val keepExisting =
+        tx.getNotYetReservableHolidayPeriods(
+                now.toLocalDate(),
+                setOf(input.childId),
+                calendarOpenBeforePlacementDays,
+            )
+            .isNotYetReservable(input.childId, input.date) &&
+            (reservations.any { it.second == null } ||
+                requestedAbsences.any { (category, type) ->
+                    !tx.absenceExists(input.date, input.childId, category, type)
+                })
+
+    val deletedReservations =
+        if (keepExisting) emptyList()
+        else
+            tx.deleteReservations(
+                date = input.date,
+                childId = input.childId,
+                skip = reservations.mapNotNull { it.second },
+            )
+
     val insertedReservations =
-        reservations
-            .filter { it.second == null }
-            .map { tx.insertReservation(userId, now, input.date, input.childId, it.first) }
+        if (keepExisting) emptyList()
+        else
+            reservations
+                .filter { it.second == null }
+                .map { tx.insertReservation(userId, now, input.date, input.childId, it.first) }
 
     val deletedAttendances = tx.deleteAttendancesByDate(childId = input.childId, date = input.date)
     val insertedAttendances =
@@ -513,17 +542,16 @@ fun upsertChildDatePresence(
         }
 
     val (insertedAbsences, deletedAbsences) =
-        setChildDateAbsences(
-            tx,
-            now,
-            userId,
-            input.childId,
-            input.date,
-            mapOfNotNullValues(
-                AbsenceCategory.NONBILLABLE to input.absenceNonbillable,
-                AbsenceCategory.BILLABLE to input.absenceBillable,
-            ),
-        )
+        if (keepExisting) Pair(emptyList(), emptyList())
+        else
+            setChildDateAbsences(
+                tx,
+                now,
+                userId,
+                input.childId,
+                input.date,
+                requestedAbsences,
+            )
 
     audit
         .add(insertedReservations)

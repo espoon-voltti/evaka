@@ -9,6 +9,7 @@ import type {
   AbsenceCategory,
   AbsenceType
 } from 'lib-common/generated/api-types/absence'
+import type { HolidayPeriod } from 'lib-common/generated/api-types/holidayperiod'
 import Checkbox from 'lib-components/atoms/form/Checkbox'
 import Radio from 'lib-components/atoms/form/Radio'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
@@ -18,6 +19,7 @@ import { absenceTypes } from 'lib-customizations/employee'
 
 import { useTranslation } from '../../state/i18n'
 import type { AbsenceUpdate } from '../../types/absence'
+import NotYetReservableHolidayPeriodsInfo from '../common/NotYetReservableHolidayPeriodsInfo'
 
 const defaultAbsenceType = 'SICKLEAVE'
 const defaultAbsenceCategories: AbsenceCategory[] = []
@@ -31,12 +33,14 @@ type AbsenceTypeState =
 export default React.memo(function AbsenceModal({
   showCategorySelection,
   showMissingHolidayReservation,
+  notYetReservableHolidayPeriods,
   onSave,
   onSuccess,
   onClose
 }: {
   showCategorySelection: boolean
   showMissingHolidayReservation: boolean
+  notYetReservableHolidayPeriods: HolidayPeriod[]
   onSave: (value: AbsenceUpdate) => Promise<Result<unknown>>
   onSuccess: () => void
   onClose: () => void
@@ -78,6 +82,9 @@ export default React.memo(function AbsenceModal({
       data-qa="absence-modal"
     >
       <FixedSpaceColumn $spacing="L">
+        <NotYetReservableHolidayPeriodsInfo
+          periods={notYetReservableHolidayPeriods}
+        />
         <Label>{i18n.absences.modal.absenceSectionLabel}</Label>
         <FixedSpaceColumn $spacing="xs">
           {absenceTypes.map((absenceType, index) => (

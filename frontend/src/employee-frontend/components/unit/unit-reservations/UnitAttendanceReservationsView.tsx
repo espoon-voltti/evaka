@@ -134,6 +134,11 @@ export default React.memo(function UnitAttendanceReservationsView({
       {creatingReservationChild && (
         <ReservationModalSingleChild
           child={creatingReservationChild}
+          notYetReservableHolidayPeriods={
+            childData.notYetReservableHolidayPeriods[
+              creatingReservationChild.id
+            ] ?? []
+          }
           onClose={() => setCreatingReservationChild(undefined)}
           unitId={unitId}
           normalOperationDays={normalOperationDays}
@@ -143,6 +148,11 @@ export default React.memo(function UnitAttendanceReservationsView({
       {childDateEditorTarget && (
         <ChildDateModal
           target={childDateEditorTarget}
+          notYetReservableHolidayPeriods={
+            childData.notYetReservableHolidayPeriods[
+              childDateEditorTarget.child.id
+            ] ?? []
+          }
           unitId={unitId}
           onClose={() => setChildDateEditorTarget(null)}
         />

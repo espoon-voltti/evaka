@@ -136,6 +136,9 @@ export class UnitChildReservationsTable extends Element {
 }
 
 export class ChildDatePresenceModal extends Modal {
+  notYetReservableHolidayPeriodsInfo = this.findByDataQa(
+    'not-yet-reservable-holiday-periods-info'
+  )
   addReservationBtn = this.findByDataQa('add-reservation')
   #reservation = (n: number) => this.findByDataQa(`reservation-${n}`)
   reservationStart = (n: number) =>
@@ -210,6 +213,9 @@ export class ChildDatePresenceModal extends Modal {
 }
 
 export class ReservationModal extends Modal {
+  notYetReservableHolidayPeriodsInfo = this.findByDataQa(
+    'not-yet-reservable-holiday-periods-info'
+  )
   #repetitionSelect = new Select(this.find('[data-qa="repetition"]'))
   startDate = new TextInput(
     this.findByDataQa('reservation-date-range').findByDataQa('start-date')

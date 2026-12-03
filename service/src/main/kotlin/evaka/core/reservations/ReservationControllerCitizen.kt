@@ -319,7 +319,14 @@ class ReservationControllerCitizen(
                         Action.Citizen.Child.CREATE_ABSENCE,
                         body.childIds,
                     )
-                    absenceService.createAbsences(tx, user, clock, audit, body)
+                    absenceService.createAbsences(
+                        tx,
+                        user,
+                        clock,
+                        audit,
+                        body,
+                        dropNotYetReservable = true,
+                    )
                 }
             }
             .also { audit.log(Audit.AbsenceCitizenCreate, clock) }

@@ -7,6 +7,7 @@ package evaka.core.attendance
 import evaka.core.Audit
 import evaka.core.AuditContext
 import evaka.core.AuditId
+import evaka.core.CitizenCalendarEnv
 import evaka.core.absence.AbsenceCategory
 import evaka.core.absence.AbsenceType
 import evaka.core.absence.AbsenceUpsert
@@ -15,6 +16,8 @@ import evaka.core.absence.insertAbsences
 import evaka.core.absence.setChildDateAbsences
 import evaka.core.daycare.getClubTerm
 import evaka.core.daycare.getPreschoolTerm
+import evaka.core.holidayperiod.getNotYetReservableHolidayPeriods
+import evaka.core.holidayperiod.isNotYetReservable
 import evaka.core.note.child.daily.getChildDailyNotesForChildren
 import evaka.core.note.child.sticky.getChildStickyNotesForChildren
 import evaka.core.person.getFosterParentsForChildren
@@ -55,6 +58,7 @@ import org.springframework.web.bind.annotation.RestController
 class ChildAttendanceController(
     private val accessControl: AccessControl,
     private val featureConfig: FeatureConfig,
+    private val citizenCalendarEnv: CitizenCalendarEnv,
 ) {
     @GetMapping("/employee-mobile/attendances/units/{unitId}/children")
     fun getChildren(
@@ -630,19 +634,36 @@ class ChildAttendanceController(
                     Action.Unit.UPDATE_CHILD_ATTENDANCES,
                     unitId,
                 )
+                val notYetReservableHolidayPeriods =
+                    tx.getNotYetReservableHolidayPeriods(
+                        clock.today(),
+                        setOf(childId),
+                        citizenCalendarEnv.calendarOpenBeforePlacementDays,
+                    )
                 val typeOnDates =
                     tx.fetchChildPlacementTypeDates(
-                        childId,
-                        unitId,
-                        body.range.start,
-                        body.range.end,
-                    )
+                            childId,
+                            unitId,
+                            body.range.start,
+                            body.range.end,
+                        )
+                        .filter { (date, _) ->
+                            !notYetReservableHolidayPeriods.isNotYetReservable(childId, date)
+                        }
 
                 // Delete reservations from unconfirmed range
                 val reservableRange =
                     getReservableRange(clock.now(), featureConfig.citizenReservationThresholdHours)
                 body.range.intersection(reservableRange)?.let { unconfirmedRange ->
-                    tx.clearOldReservations(unconfirmedRange.dates().map { childId to it }.toList())
+                    tx.clearOldReservations(
+                        unconfirmedRange
+                            .dates()
+                            .filter {
+                                !notYetReservableHolidayPeriods.isNotYetReservable(childId, it)
+                            }
+                            .map { childId to it }
+                            .toList(),
+                    )
                 }
                 try {
                     for ((date, placementType) in typeOnDates) {

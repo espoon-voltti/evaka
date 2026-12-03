@@ -31,6 +31,7 @@ import evaka.core.daycare.getPreschoolTerms
 import evaka.core.holidayperiod.HolidayPeriod
 import evaka.core.holidayperiod.getHolidayPeriods
 import evaka.core.holidayperiod.getHolidayPeriodsInRange
+import evaka.core.holidayperiod.getNotYetReservableHolidayPeriods
 import evaka.core.occupancy.familyUnitPlacementCoefficient
 import evaka.core.placement.PlacementType
 import evaka.core.placement.ScheduleType
@@ -150,6 +151,12 @@ class AttendanceReservationController(
                         unit = unit.name,
                         groups = groups,
                         children = childData.values.map { it.child },
+                        notYetReservableHolidayPeriods =
+                            tx.getNotYetReservableHolidayPeriods(
+                                clock.today(),
+                                childIds,
+                                citizenCalendarEnv.calendarOpenBeforePlacementDays,
+                            ),
                         days =
                             unitOperationalDays.map { day ->
                                 val date = day.date
@@ -356,7 +363,14 @@ class AttendanceReservationController(
                         body.childId,
                     )
 
-                    upsertChildDatePresence(tx, user.evakaUserId, clock.now(), body, audit)
+                    upsertChildDatePresence(
+                        tx,
+                        user.evakaUserId,
+                        clock.now(),
+                        body,
+                        audit,
+                        citizenCalendarEnv.calendarOpenBeforePlacementDays,
+                    )
                 }
             }
             .also { audit.log(Audit.ChildDatePresenceUpsert, clock) }
@@ -780,6 +794,7 @@ data class UnitAttendanceReservations(
     val groups: List<ReservationGroup>,
     val children: List<Child>,
     val days: List<OperationalDay>,
+    val notYetReservableHolidayPeriods: Map<ChildId, List<HolidayPeriod>>,
 ) {
     data class ReservationGroup(@PropagateNull val id: GroupId, val name: String)
 
