@@ -5,6 +5,7 @@
 package evaka.core.calendarevent
 
 import evaka.core.Audit
+import evaka.core.AuditContext
 import evaka.core.AuditId
 import evaka.core.backupcare.getBackupCareChildrenInGroup
 import evaka.core.daycare.domain.Language
@@ -196,6 +197,12 @@ class CalendarEventController(
         clock: EvakaClock,
         @RequestBody body: CalendarEventForm,
     ): CalendarEventId {
+        val audit =
+            AuditContext()
+                .add(body.unitId)
+                .add(body.tree.orEmpty().keys)
+                .add(body.tree.orEmpty().values.filterNotNull().flatten())
+                .observeDate(body.period.start)
         val eventId = db.connect { dbc ->
             dbc.transaction { tx ->
                 accessControl.requirePermissionFor(
@@ -243,10 +250,10 @@ class CalendarEventController(
                     }
                 }
 
-                tx.createCalendarEvent(body, clock.now(), user.evakaUserId)
+                tx.createCalendarEvent(body, clock.now(), user.evakaUserId).also { audit.add(it) }
             }
         }
-        Audit.CalendarEventCreate.log(targetId = AuditId(body.unitId), objectId = AuditId(eventId))
+        audit.log(Audit.CalendarEventCreate, clock)
         return eventId
     }
 
@@ -257,6 +264,7 @@ class CalendarEventController(
         clock: EvakaClock,
         @PathVariable id: CalendarEventId,
     ): CalendarEvent {
+        val audit = AuditContext().add(id)
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -266,10 +274,11 @@ class CalendarEventController(
                         Action.CalendarEvent.READ,
                         id,
                     )
-                    tx.getCalendarEventById(id) ?: throw NotFound()
+                    tx.getCalendarEventById(id)?.also { audit.addCalendarEvent(it) }
+                        ?: throw NotFound()
                 }
             }
-            .also { Audit.CalendarEventRead.log(targetId = AuditId(id)) }
+            .also { audit.log(Audit.CalendarEventRead, clock) }
     }
 
     @DeleteMapping("/employee/calendar-event/{id}")
@@ -279,6 +288,7 @@ class CalendarEventController(
         clock: EvakaClock,
         @PathVariable id: CalendarEventId,
     ) {
+        val audit = AuditContext().add(id)
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -288,10 +298,17 @@ class CalendarEventController(
                         Action.CalendarEvent.DELETE,
                         id,
                     )
+                    tx.getCalendarEventById(id)?.also { event ->
+                        audit
+                            .addCalendarEvent(event)
+                            .addMeta("eventType", event.eventType)
+                            .addMeta("startDate", event.period.start)
+                            .addMeta("endDate", event.period.end)
+                    }
                     tx.deleteCalendarEvent(id)
                 }
             }
-            .also { Audit.CalendarEventDelete.log(targetId = AuditId(id)) }
+            .also { audit.log(Audit.CalendarEventDelete, clock) }
     }
 
     @PatchMapping("/employee/calendar-event/{id}")
@@ -302,6 +319,7 @@ class CalendarEventController(
         @PathVariable id: CalendarEventId,
         @RequestBody body: CalendarEventUpdateForm,
     ) {
+        val audit = AuditContext().add(id)
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -314,7 +332,7 @@ class CalendarEventController(
                     tx.updateCalendarEvent(id, clock.now(), user.evakaUserId, body)
                 }
             }
-            .also { Audit.CalendarEventUpdate.log(targetId = AuditId(id)) }
+            .also { audit.log(Audit.CalendarEventUpdate, clock) }
     }
 
     @PutMapping("/employee/calendar-event/{id}")
@@ -325,6 +343,11 @@ class CalendarEventController(
         @PathVariable id: CalendarEventId,
         @RequestBody body: CalendarEventUpdateForm,
     ) {
+        val audit =
+            AuditContext()
+                .add(id)
+                .add(body.tree.orEmpty().keys)
+                .add(body.tree.orEmpty().values.filterNotNull().flatten())
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -335,9 +358,11 @@ class CalendarEventController(
                         id,
                     )
                     val event = tx.getCalendarEventById(id) ?: throw NotFound()
+                    audit.add(event.unitId).observeDate(event.period.start)
                     val current = tx.getCalendarEventChildIds(event.id)
                     val updated = resolveAttendeeChildIds(tx, event.unitId, body.tree, event.period)
                     val removed = current.minus(updated.toSet())
+                    audit.add(removed)
                     removed.forEach { childId ->
                         tx.freeCalendarEventTimeReservationsByChildAndEvent(
                             user,
@@ -351,7 +376,7 @@ class CalendarEventController(
                     tx.createCalendarEventAttendees(id, event.unitId, body.tree)
                 }
             }
-            .also { Audit.CalendarEventUpdate.log(targetId = AuditId(id)) }
+            .also { audit.log(Audit.CalendarEventUpdate, clock) }
     }
 
     @PostMapping("/employee/calendar-event/{id}/time")
@@ -1012,6 +1037,15 @@ class CalendarEventController(
             }
     }
 }
+
+@IgnorableReturnValue
+private fun AuditContext.addCalendarEvent(event: CalendarEvent): AuditContext =
+    add(event.id)
+        .add(event.unitId)
+        .add(event.groups.map { it.id })
+        .add(event.individualChildren.map { it.id })
+        .add(event.times.mapNotNull { it.childId })
+        .observeDate(event.period.start)
 
 private fun validate(tx: Database.Read, eventTimeId: CalendarEventTimeId, childId: ChildId?) {
     val calendarEventId =
