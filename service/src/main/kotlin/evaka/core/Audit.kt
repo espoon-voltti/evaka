@@ -53,8 +53,6 @@ enum class Audit(
     private val securityLevel: String = "low",
 ) {
     // AssistanceBasisOptionsRead,
-    CalendarEventTimeCreate,
-    CalendarEventTimeDelete,
     // CalendarEventTimeRead,
     CalendarEventChildTimesCancellation,
     CalendarEventTimeReservationCreate,
@@ -454,6 +452,8 @@ enum class Audit(
     CalendarEventCreate,
     CalendarEventDelete,
     CalendarEventRead,
+    CalendarEventTimeCreate,
+    CalendarEventTimeDelete,
     CalendarEventUpdate,
     ChildAssistanceActionCreate,
     ChildAssistanceActionDelete,

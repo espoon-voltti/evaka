@@ -387,6 +387,7 @@ class CalendarEventController(
         @PathVariable id: CalendarEventId,
         @RequestBody body: CalendarEventTimeForm,
     ): CalendarEventTimeId {
+        val audit = AuditContext().add(id).observeDate(body.date)
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -403,7 +404,10 @@ class CalendarEventController(
                     ) {
                         throw NotFound("No corresponding discussion survey found")
                     }
-                    val cetId = tx.createCalendarEventTime(id, body, clock.now(), user.evakaUserId)
+                    val cetId =
+                        tx.createCalendarEventTime(id, body, clock.now(), user.evakaUserId).also {
+                            audit.add(it)
+                        }
                     val updatedEvent =
                         tx.getCalendarEventById(id)
                             ?: throw NotFound("No corresponding discussion survey found")
@@ -417,7 +421,7 @@ class CalendarEventController(
                     cetId
                 }
             }
-            .also { Audit.CalendarEventTimeCreate.log(targetId = AuditId(id)) }
+            .also { audit.log(Audit.CalendarEventTimeCreate, clock) }
     }
 
     @DeleteMapping("/employee/calendar-event-time/{id}")
@@ -427,6 +431,7 @@ class CalendarEventController(
         clock: EvakaClock,
         @PathVariable id: CalendarEventTimeId,
     ) {
+        val audit = AuditContext().add(id)
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -440,10 +445,14 @@ class CalendarEventController(
                     val preUpdateEventTimeDetails =
                         tx.getDiscussionTimeDetailsByEventTimeId(id)
                             ?: throw BadRequest("Calendar event time not found")
+                    audit
+                        .add(listOfNotNull(preUpdateEventTimeDetails.eventTime.childId))
+                        .observeDate(preUpdateEventTimeDetails.eventTime.date)
 
                     val calendarEventId =
                         tx.getCalendarEventIdByTimeId(id)
                             ?: throw NotFound("No corresponding discussion survey found")
+                    audit.add(calendarEventId)
 
                     tx.deleteCalendarEventTime(id)
 
@@ -477,7 +486,7 @@ class CalendarEventController(
                     }
                 }
             }
-            .also { Audit.CalendarEventTimeDelete.log(targetId = AuditId(id)) }
+            .also { audit.log(Audit.CalendarEventTimeDelete, clock) }
     }
 
     @PostMapping("/employee/calendar-event/reservation")
