@@ -63,6 +63,7 @@ class ChildAttendanceController(
         clock: EvakaClock,
         @PathVariable unitId: DaycareId,
     ): List<AttendanceChild> {
+        val audit = AuditContext().add(unitId)
         return db.connect { dbc ->
                 dbc.read { tx ->
                     accessControl.requirePermissionFor(
@@ -128,11 +129,9 @@ class ChildAttendanceController(
                     }
                 }
             }
-            .also {
-                Audit.ChildAttendanceChildrenRead.log(
-                    targetId = AuditId(unitId),
-                    meta = mapOf("childCount" to it.size),
-                )
+            .also { children ->
+                audit.addMeta("childCount", children.size)
+                audit.log(Audit.ChildAttendanceChildrenRead, clock)
             }
     }
 
@@ -149,6 +148,7 @@ class ChildAttendanceController(
         clock: EvakaClock,
         @PathVariable unitId: DaycareId,
     ): Map<ChildId, ChildAttendanceStatusResponse> {
+        val audit = AuditContext().add(unitId)
         val now = clock.now()
         val today = now.toLocalDate()
 
@@ -195,11 +195,9 @@ class ChildAttendanceController(
                         .toMap()
                 }
             }
-            .also {
-                Audit.ChildAttendanceStatusesRead.log(
-                    targetId = AuditId(unitId),
-                    meta = mapOf("childCount" to it.size),
-                )
+            .also { statuses ->
+                audit.addMeta("childCount", statuses.size)
+                audit.log(Audit.ChildAttendanceStatusesRead, clock)
             }
     }
 
