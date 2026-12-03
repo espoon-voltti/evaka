@@ -4,7 +4,7 @@
 
 import { ErrorBoundary } from '@sentry/react'
 import type { ReactNode } from 'react'
-import React, { useCallback, useContext } from 'react'
+import React, { useCallback, useContext, useMemo } from 'react'
 import styled, { createGlobalStyle } from 'styled-components'
 import { Redirect } from 'wouter'
 
@@ -14,6 +14,7 @@ import {
   NotificationsContextProvider
 } from 'lib-components/Notifications'
 import { EnvironmentLabel } from 'lib-components/atoms/EnvironmentLabel'
+import { Button } from 'lib-components/atoms/buttons/Button'
 import SkipToContent from 'lib-components/atoms/buttons/SkipToContent'
 import { desktopMin, zoomedMobileMax } from 'lib-components/breakpoints'
 import ErrorPage from 'lib-components/molecules/ErrorPage'
@@ -202,11 +203,26 @@ const MainContainer = React.memo(function MainContainer({
 }: {
   children: ReactNode
 }) {
+  const t = useTranslation()
   const { user } = useContext(AuthContext)
   const render = useCallback(() => <>{children}</>, [children])
+  const reloadButton = useMemo(
+    () => (
+      // Without the user the navigation is hidden, and the installed app has no browser reload
+      <Button
+        primary
+        text={t.errorPage.reload}
+        onClick={() => window.location.reload()}
+        data-qa="reload-page-button"
+      />
+    ),
+    [t]
+  )
   return (
     <ScrollableMain>
-      <UnwrapResult result={user}>{render}</UnwrapResult>
+      <UnwrapResult result={user} failureAction={reloadButton}>
+        {render}
+      </UnwrapResult>
     </ScrollableMain>
   )
 })

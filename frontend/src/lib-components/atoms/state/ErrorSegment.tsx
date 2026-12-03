@@ -44,13 +44,15 @@ export interface FailureMessage {
 interface ErrorSegmentProps extends FailureMessage {
   icon?: IconDefinition
   iconColor?: string
+  children?: React.ReactNode
 }
 
 export default React.memo(function ErrorSegment({
   title,
   info,
   icon = faExclamationTriangle,
-  iconColor
+  iconColor,
+  children
 }: ErrorSegmentProps) {
   return (
     <Card role="status">
@@ -63,6 +65,12 @@ export default React.memo(function ErrorSegment({
         <>
           <Gap $size="xs" />
           <P $noMargin>{info}</P>
+        </>
+      )}
+      {!!children && (
+        <>
+          <Gap $size="m" />
+          {children}
         </>
       )}
     </Card>

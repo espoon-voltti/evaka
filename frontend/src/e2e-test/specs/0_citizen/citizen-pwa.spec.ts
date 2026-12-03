@@ -42,4 +42,22 @@ test.describe('Citizen PWA', () => {
     expect(navigationError).not.toBeNull()
     await expect(page.findByDataQa('offline-page')).toBeHidden()
   })
+
+  test('a citizen can reload the app when loading the user fails', async () => {
+    let authStatusFails = true
+    await page.page.route('**/api/citizen/auth/status', (route) =>
+      authStatusFails ? route.fulfill({ status: 500 }) : route.fallback()
+    )
+    await page.goto('/login')
+    const reloadButton = page.findByDataQa('reload-page-button')
+    // The query is retried with a backoff before it fails
+    await expect(reloadButton).toBeVisible({ timeout: 15_000 })
+    await expect(page.findByDataQa('strong-login')).toBeHidden()
+
+    authStatusFails = false
+    await reloadButton.click()
+
+    await expect(page.findByDataQa('strong-login')).toBeVisible()
+    await expect(reloadButton).toBeHidden()
+  })
 })
