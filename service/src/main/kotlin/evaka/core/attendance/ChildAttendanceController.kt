@@ -219,6 +219,7 @@ class ChildAttendanceController(
         @RequestBody body: ArrivalsRequest,
     ) {
         val today = clock.today()
+        val audit = AuditContext().add(unitId).add(body.children).observeDate(today)
         db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -231,31 +232,26 @@ class ChildAttendanceController(
                     // Insert in a deterministic order so that two concurrent requests can't
                     // cause a Postgres deadlock while checking the no-overlap exclusion
                     // constraint
-                    body.children.sorted().map { childId ->
+                    body.children.sorted().forEach { childId ->
                         // Validate that the child is placed in the unit
                         val _ = tx.fetchChildPlacementBasics(childId, unitId, today)
                         try {
                             tx.insertAttendance(
-                                childId = childId,
-                                unitId = unitId,
-                                date = today,
-                                range = TimeInterval(body.arrived, null),
-                                now = clock.now(),
-                                createdById = user.evakaUserId,
-                            )
+                                    childId = childId,
+                                    unitId = unitId,
+                                    date = today,
+                                    range = TimeInterval(body.arrived, null),
+                                    now = clock.now(),
+                                    createdById = user.evakaUserId,
+                                )
+                                .also { audit.add(it) }
                         } catch (e: Exception) {
                             throw mapPSQLException(e)
                         }
                     }
                 }
             }
-            .also { attendanceIds ->
-                Audit.ChildAttendancesArrivalCreate.log(
-                    targetId = AuditId(body.children.toList()),
-                    objectId = AuditId(attendanceIds),
-                    meta = mapOf("unitId" to unitId),
-                )
-            }
+            .also { audit.log(Audit.ChildAttendancesArrivalCreate, clock) }
     }
 
     @PostMapping("/employee-mobile/attendances/units/{unitId}/children/{childId}/return-to-coming")
@@ -266,26 +262,30 @@ class ChildAttendanceController(
         @PathVariable unitId: DaycareId,
         @PathVariable childId: ChildId,
     ) {
+        val audit = AuditContext().add(unitId).add(childId)
         db.connect { dbc ->
-            dbc.transaction { tx ->
-                accessControl.requirePermissionFor(
-                    tx,
-                    user,
-                    clock,
-                    Action.Unit.UPDATE_CHILD_ATTENDANCES,
-                    unitId,
-                )
-                // Validate that the child is placed in the unit
-                val _ = tx.fetchChildPlacementBasics(childId, unitId, clock.today())
+                dbc.transaction { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.Unit.UPDATE_CHILD_ATTENDANCES,
+                        unitId,
+                    )
+                    // Validate that the child is placed in the unit
+                    val _ = tx.fetchChildPlacementBasics(childId, unitId, clock.today())
 
-                val attendance = tx.getOngoingAttendanceForChild(childId, unitId)
-                if (attendance != null) tx.deleteAttendance(attendance.id)
+                    val attendance = tx.getOngoingAttendanceForChild(childId, unitId)
+                    if (attendance != null) {
+                        audit
+                            .add(attendance.id)
+                            .observeDate(attendance.date)
+                            .addMeta("startTime", attendance.startTime)
+                        tx.deleteAttendance(attendance.id)
+                    }
+                }
             }
-        }
-        Audit.ChildAttendancesReturnToComing.log(
-            targetId = AuditId(childId),
-            objectId = AuditId(unitId),
-        )
+            .also { audit.log(Audit.ChildAttendancesReturnToComing, clock) }
     }
 
     data class ExpectedAbsencesOnDeparturesRequest(
@@ -305,6 +305,7 @@ class ChildAttendanceController(
         @PathVariable unitId: DaycareId,
         @RequestBody body: ExpectedAbsencesOnDeparturesRequest,
     ): ExpectedAbsencesOnDeparturesResponse {
+        val audit = AuditContext().add(unitId).add(body.childIds)
         val today = clock.today()
         return db.connect { dbc ->
                 dbc.read { tx ->
@@ -343,12 +344,7 @@ class ChildAttendanceController(
                     )
                 }
             }
-            .also {
-                Audit.ChildAttendancesDepartureRead.log(
-                    targetId = AuditId(body.childIds),
-                    objectId = AuditId(unitId),
-                )
-            }
+            .also { audit.log(Audit.ChildAttendancesDepartureRead, clock) }
     }
 
     data class ChildDeparture(
@@ -370,6 +366,8 @@ class ChildAttendanceController(
         @PathVariable unitId: DaycareId,
         @RequestBody body: DeparturesRequest,
     ) {
+        val childIds = body.departures.map { it.childId }.toSet()
+        val audit = AuditContext().add(unitId).add(childIds)
         db.connect { dbc ->
             dbc.transaction { tx ->
                 accessControl.requirePermissionFor(
@@ -382,8 +380,6 @@ class ChildAttendanceController(
                 val now = clock.now()
                 val today = clock.today()
 
-                val childIds = body.departures.map { it.childId }.toSet()
-
                 val ongoingAttendances = tx.getOngoingAttendanceForChildren(childIds, unitId)
 
                 body.departures.forEach { departure ->
@@ -391,6 +387,7 @@ class ChildAttendanceController(
                     val ongoingAttendance =
                         ongoingAttendances[childId]
                             ?: throw BadRequest("Cannot depart, child $childId has not yet arrived")
+                    audit.add(ongoingAttendance.id).observeDate(ongoingAttendance.date)
 
                     validateAndSetAbsences(
                         tx = tx,
@@ -405,6 +402,7 @@ class ChildAttendanceController(
                                 AbsenceCategory.NONBILLABLE to departure.absenceTypeNonbillable,
                                 AbsenceCategory.BILLABLE to departure.absenceTypeBillable,
                             ),
+                        audit = audit,
                     )
 
                     try {
@@ -434,13 +432,14 @@ class ChildAttendanceController(
                                 .filter { (_, startTime, endTime) -> startTime != endTime }
                                 .forEach { (date, startTime, endTime) ->
                                     tx.insertAttendance(
-                                        childId,
-                                        unitId,
-                                        date,
-                                        TimeInterval(startTime, endTime),
-                                        now,
-                                        user.evakaUserId,
-                                    )
+                                            childId,
+                                            unitId,
+                                            date,
+                                            TimeInterval(startTime, endTime),
+                                            now,
+                                            user.evakaUserId,
+                                        )
+                                        .also { audit.add(it) }
                                 }
                         }
                     } catch (e: Exception) {
@@ -450,10 +449,7 @@ class ChildAttendanceController(
             }
         }
 
-        Audit.ChildAttendancesDepartureCreate.log(
-            targetId = AuditId(body.departures.map { it.childId }),
-            objectId = AuditId(unitId),
-        )
+        audit.log(Audit.ChildAttendancesDepartureCreate, clock)
     }
 
     private fun validateAndSetAbsences(
@@ -465,6 +461,7 @@ class ChildAttendanceController(
         ongoingAttendance: OngoingAttendance,
         departed: LocalTime,
         absences: Map<AbsenceCategory, AbsenceType>,
+        audit: AuditContext,
     ) {
         val today = now.toLocalDate()
         val attendanceTimesToday =
@@ -484,7 +481,15 @@ class ChildAttendanceController(
             throw BadRequest("Absences in request do not match expected absences")
         }
 
-        setChildDateAbsences(tx, now, user.evakaUserId, childId, now.toLocalDate(), absences)
+        setChildDateAbsences(
+            tx,
+            now,
+            user.evakaUserId,
+            childId,
+            now.toLocalDate(),
+            absences,
+            audit,
+        )
     }
 
     @PostMapping("/employee-mobile/attendances/units/{unitId}/children/{childId}/return-to-present")
@@ -495,29 +500,28 @@ class ChildAttendanceController(
         @PathVariable unitId: DaycareId,
         @PathVariable childId: ChildId,
     ) {
+        val audit = AuditContext().add(unitId).add(childId)
         db.connect { dbc ->
-            dbc.transaction { tx ->
-                accessControl.requirePermissionFor(
-                    tx,
-                    user,
-                    clock,
-                    Action.Unit.UPDATE_CHILD_ATTENDANCES,
-                    unitId,
-                )
-                val now = clock.now()
+                dbc.transaction { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.Unit.UPDATE_CHILD_ATTENDANCES,
+                        unitId,
+                    )
+                    val now = clock.now()
 
-                // Validate that the child is placed in the unit
-                val _ = tx.fetchChildPlacementBasics(childId, unitId, clock.today())
+                    // Validate that the child is placed in the unit
+                    val _ = tx.fetchChildPlacementBasics(childId, unitId, clock.today())
 
-                tx.getChildAttendanceId(childId, unitId, now)?.also {
-                    tx.updateAttendanceEnd(it, endTime = null, now, user.evakaUserId)
+                    tx.getChildAttendanceId(childId, unitId, now)?.also {
+                        audit.add(it)
+                        tx.updateAttendanceEnd(it, endTime = null, now, user.evakaUserId)
+                    }
                 }
             }
-        }
-        Audit.ChildAttendancesReturnToPresent.log(
-            targetId = AuditId(childId),
-            objectId = AuditId(unitId),
-        )
+            .also { audit.log(Audit.ChildAttendancesReturnToPresent, clock) }
     }
 
     data class FullDayAbsenceRequest(val absenceType: AbsenceType)
