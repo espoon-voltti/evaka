@@ -207,7 +207,7 @@ class CalendarEventController(
                     body.unitId,
                 )
 
-                validateAttendeeTree(tx, user, clock, body.unitId, body.tree, body.period)
+                validateAttendeeTree(tx, body.unitId, body.tree, body.period)
 
                 tx.createCalendarEvent(body, clock.now(), user.evakaUserId).also { eventId ->
                     if (body.eventType == CalendarEventType.DISCUSSION_SURVEY) {
@@ -305,7 +305,7 @@ class CalendarEventController(
                         id,
                     )
                     val event = tx.getCalendarEventById(id) ?: throw NotFound()
-                    validateAttendeeTree(tx, user, clock, event.unitId, body.tree, event.period)
+                    validateAttendeeTree(tx, event.unitId, body.tree, event.period)
                     val isSurvey = event.eventType == CalendarEventType.DISCUSSION_SURVEY
                     val notifiedParents =
                         if (isSurvey)
@@ -1020,21 +1020,11 @@ class CalendarEventController(
 
     private fun validateAttendeeTree(
         tx: Database.Read,
-        user: AuthenticatedUser.Employee,
-        clock: EvakaClock,
         unitId: DaycareId,
         tree: Map<GroupId, Set<ChildId>?>?,
         period: FiniteDateRange,
     ) {
         if (tree == null) return
-
-        accessControl.requirePermissionFor(
-            tx,
-            user,
-            clock,
-            Action.Group.CREATE_CALENDAR_EVENT,
-            tree.keys,
-        )
 
         val unitGroupIds = tx.getDaycareGroups(unitId, period.start, period.end).map { it.id }
         if (tree.keys.any { it !in unitGroupIds }) {
