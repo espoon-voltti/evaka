@@ -5,10 +5,10 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 -->
 <th:block
     xmlns:th="http://www.thymeleaf.org"
-    th:fragment="section(reasoning)"
+    th:fragment="section(reasoning, extraReasoning)"
 >
     <h2 th:text="#{title}"></h2>
-    <p class="reasoning-text" th:text="${reasoning.generic}"></p>
+    <p class="reasoning-text"><th:block th:text="${reasoning.generic.stripTrailing()}"></th:block><th:block th:if="${extraReasoning != null}"><br/><th:block th:text="${extraReasoning}"></th:block></th:block></p>
     <th:block th:if="${not #lists.isEmpty(reasoning.individual)}">
         <h2 th:text="#{decision.reasoning.individual.title}"></h2>
         <p th:each="ind : ${reasoning.individual}" class="reasoning-text" th:text="${ind}"></p>
