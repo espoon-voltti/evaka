@@ -286,7 +286,6 @@ export type FinanceNote =
 
 export type Group =
   | 'CREATE_ABSENCES'
-  | 'CREATE_CALENDAR_EVENT'
   | 'CREATE_CARETAKERS'
   | 'CREATE_CHILD_DOCUMENTS'
   | 'CREATE_NOTE'
