@@ -10,6 +10,7 @@ import type { Daycare } from 'lib-common/generated/api-types/daycare'
 import Title from 'lib-components/atoms/Title'
 import { Label } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
+import { featureFlags } from 'lib-customizations/employee'
 
 import { useTranslation } from '../../../state/i18n'
 import { DataList } from '../../common/DataList'
@@ -80,6 +81,34 @@ function UnitInformation({ unit, permittedActions }: Props) {
           <label>{i18n.unit.info.phone}</label>
           <span data-qa="unit-phone">{unit.phone}</span>
         </div>
+        {permittedActions.includes('READ_MEAL_ORDER_SETTINGS') && (
+          <>
+            {unit.dailyPreschoolTime && (
+              <div>
+                <label>{i18n.unit.info.dailyPreschoolTime}</label>
+                <span data-qa="unit-daily-preschool-time">
+                  {unit.dailyPreschoolTime.format()}
+                </span>
+              </div>
+            )}
+            {unit.dailyPreparatoryTime && (
+              <div>
+                <label>{i18n.unit.info.dailyPreparatoryTime}</label>
+                <span data-qa="unit-daily-preparatory-time">
+                  {unit.dailyPreparatoryTime.format()}
+                </span>
+              </div>
+            )}
+            {featureFlags.nekkuIntegration && (
+              <div>
+                <label>{i18n.unit.info.nekkuOrderReductionPercentage}</label>
+                <span data-qa="unit-nekku-order-reduction-percentage">
+                  {unit.nekkuOrderReductionPercentage} %
+                </span>
+              </div>
+            )}
+          </>
+        )}
       </DataList>
 
       <div className="separator-gap-small" />

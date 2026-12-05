@@ -2026,6 +2026,9 @@ export const fi = {
       visitingAddress: 'Käyntiosoite',
       mailingAddress: 'Postiosoite',
       phone: 'Puhelinnumero',
+      dailyPreschoolTime: 'Esiopetusaika',
+      dailyPreparatoryTime: 'Valmistavan opetuksen aika',
+      nekkuOrderReductionPercentage: 'Nekku-vähennysprosentti',
       caretakers: {
         titleLabel: 'Henkilökuntaa',
         unitOfValue: 'henkilöä'
