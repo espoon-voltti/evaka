@@ -5,7 +5,7 @@
 package evaka.core.backupcare
 
 import evaka.core.Audit
-import evaka.core.AuditId
+import evaka.core.AuditContext
 import evaka.core.attendance.getOngoingAttendanceInAnyUnitForChild
 import evaka.core.daycare.isDaycareOpenForPeriod
 import evaka.core.placement.childPlacementsHasConsecutiveRange
@@ -39,6 +39,7 @@ class BackupCareController(private val accessControl: AccessControl) {
         clock: EvakaClock,
         @PathVariable childId: ChildId,
     ): ChildBackupCaresResponse {
+        val audit = AuditContext().add(childId)
         return ChildBackupCaresResponse(
             db.connect { dbc ->
                     dbc.read { tx ->
@@ -51,6 +52,7 @@ class BackupCareController(private val accessControl: AccessControl) {
                         )
                         val backupCares = tx.getBackupCaresForChild(childId)
                         val backupCareIds = backupCares.map { bc -> bc.id }
+                        audit.add(backupCareIds)
                         val permittedActions =
                             accessControl.getPermittedActions<BackupCareId, Action.BackupCare>(
                                 tx,
@@ -63,12 +65,7 @@ class BackupCareController(private val accessControl: AccessControl) {
                         }
                     }
                 }
-                .also {
-                    Audit.ChildBackupCareRead.log(
-                        targetId = AuditId(childId),
-                        meta = mapOf("count" to it.size),
-                    )
-                },
+                .also { audit.log(Audit.ChildBackupCareRead, clock) },
         )
     }
 
@@ -80,6 +77,12 @@ class BackupCareController(private val accessControl: AccessControl) {
         @PathVariable childId: ChildId,
         @RequestBody body: NewBackupCare,
     ): BackupCareCreateResponse {
+        val audit =
+            AuditContext()
+                .add(childId)
+                .add(body.unitId)
+                .add(listOfNotNull(body.groupId))
+                .observeDate(body.period.start)
         try {
             val id = db.connect { dbc ->
                 dbc.transaction { tx ->
@@ -108,13 +111,12 @@ class BackupCareController(private val accessControl: AccessControl) {
                             throw BadRequest("Child has ongoing attendance in another unit")
                         }
                     }
-                    tx.createBackupCare(user.evakaUserId, clock.now(), childId, body)
+                    tx.createBackupCare(user.evakaUserId, clock.now(), childId, body).also {
+                        audit.add(it)
+                    }
                 }
             }
-            Audit.ChildBackupCareCreate.log(
-                targetId = AuditId(childId),
-                objectId = AuditId(body.unitId),
-            )
+            audit.log(Audit.ChildBackupCareCreate, clock)
             return BackupCareCreateResponse(id)
         } catch (e: JdbiException) {
             throw mapPSQLException(e)
@@ -129,6 +131,8 @@ class BackupCareController(private val accessControl: AccessControl) {
         @PathVariable id: BackupCareId,
         @RequestBody body: BackupCareUpdateRequest,
     ) {
+        val audit =
+            AuditContext().add(id).add(listOfNotNull(body.groupId)).observeDate(body.period.start)
         try {
             db.connect { dbc ->
                 dbc.transaction { tx ->
@@ -152,6 +156,10 @@ class BackupCareController(private val accessControl: AccessControl) {
 
                     val existing = tx.getBackupCare(id)
                     if (existing != null) {
+                        audit
+                            .add(existing.childId)
+                            .add(existing.unitId)
+                            .observeDate(existing.period.start)
                         if (!existing.period.start.isEqual(body.period.start)) {
                             if (existing.period.start.isBefore(body.period.start)) {
                                 // start was shrunk
@@ -224,10 +232,7 @@ class BackupCareController(private val accessControl: AccessControl) {
                     )
                 }
             }
-            Audit.BackupCareUpdate.log(
-                targetId = AuditId(id),
-                objectId = body.groupId?.let(AuditId::invoke),
-            )
+            audit.log(Audit.BackupCareUpdate, clock)
         } catch (e: JdbiException) {
             throw mapPSQLException(e)
         }
@@ -240,11 +245,18 @@ class BackupCareController(private val accessControl: AccessControl) {
         clock: EvakaClock,
         @PathVariable id: BackupCareId,
     ) {
+        val audit = AuditContext().add(id)
         db.connect { dbc ->
             dbc.transaction { tx ->
                 accessControl.requirePermissionFor(tx, user, clock, Action.BackupCare.DELETE, id)
                 val backupCare = tx.getBackupCare(id)
                 if (backupCare != null) {
+                    audit
+                        .add(backupCare.childId)
+                        .add(backupCare.unitId)
+                        .observeDate(backupCare.period.start)
+                        .addMeta("startDate", backupCare.period.start)
+                        .addMeta("endDate", backupCare.period.end)
                     tx.clearCalendarEventAttendees(
                         backupCare.childId,
                         backupCare.unitId,
@@ -254,7 +266,7 @@ class BackupCareController(private val accessControl: AccessControl) {
                 tx.deleteBackupCare(id)
             }
         }
-        Audit.BackupCareDelete.log(targetId = AuditId(id))
+        audit.log(Audit.BackupCareDelete, clock)
     }
 }
 

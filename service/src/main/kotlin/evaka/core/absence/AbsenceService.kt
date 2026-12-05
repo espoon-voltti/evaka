@@ -35,7 +35,6 @@ import evaka.core.reservations.getReservableRange
 import evaka.core.serviceneed.ShiftCareType
 import evaka.core.serviceneed.getActualServiceNeedInfosByRangeAndGroup
 import evaka.core.serviceneed.getServiceNeedsByChild
-import evaka.core.shared.AbsenceId
 import evaka.core.shared.ChildId
 import evaka.core.shared.EvakaUserId
 import evaka.core.shared.FeatureConfig
@@ -490,9 +489,8 @@ fun getFutureAbsencesOfChild(
 
 /**
  * Inserts/deletes absences to achieve the given state. Does not replace identical existing
- * absences. Returns ids of inserted and deleted absences.
+ * absences.
  */
-@IgnorableReturnValue
 fun setChildDateAbsences(
     tx: Database.Transaction,
     now: HelsinkiDateTime,
@@ -500,20 +498,20 @@ fun setChildDateAbsences(
     childId: ChildId,
     date: LocalDate,
     absences: Map<AbsenceCategory, AbsenceType>,
-): Pair<List<AbsenceId>, List<AbsenceId>> {
+    audit: AuditContext,
+) {
     val alreadyUpToDateCategories =
         absences.entries.mapNotNull { (category, type) ->
             category.takeIf { tx.absenceExists(date, childId, category, type) }
         }
-    val deletedAbsences =
-        tx.deleteChildAbsences(
+    tx.deleteChildAbsences(
             childId = childId,
             date = date,
             categories = AbsenceCategory.entries.toSet().minus(alreadyUpToDateCategories.toSet()),
         )
+        .also { audit.add(it) }
 
-    val insertedAbsences =
-        tx.insertAbsences(
+    tx.insertAbsences(
             now = now,
             userId = userId,
             absences =
@@ -521,8 +519,7 @@ fun setChildDateAbsences(
                     .filterKeys { !alreadyUpToDateCategories.contains(it) }
                     .map { (category, type) -> AbsenceUpsert(childId, date, category, type) },
         )
-
-    return insertedAbsences to deletedAbsences
+        .also { audit.add(it) }
 }
 
 fun generateAbsencesFromIrregularDailyServiceTimes(

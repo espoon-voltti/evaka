@@ -8,7 +8,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
 import com.fasterxml.jackson.annotation.JsonTypeName
 import evaka.core.Audit
 import evaka.core.AuditContext
-import evaka.core.AuditId
 import evaka.core.CitizenCalendarEnv
 import evaka.core.EvakaEnv
 import evaka.core.absence.Absence
@@ -67,6 +66,7 @@ class ReservationControllerCitizen(
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate,
     ): ReservationsResponse {
+        val audit = AuditContext().observeDate(from).addMeta("from", from).addMeta("to", to)
         val requestedRange =
             try {
                 FiniteDateRange(from, to)
@@ -95,6 +95,7 @@ class ReservationControllerCitizen(
                             citizenCalendarEnv.calendarOpenBeforePlacementDays,
                         )
                     val childIds = children.map { it.id }.toSet()
+                    audit.add(childIds)
                     val reservationEnabledPlacementRangesByChild =
                         tx.getReservationEnabledPlacementRangesByChild(childIds)
                     val placements =
@@ -259,12 +260,7 @@ class ReservationControllerCitizen(
                     )
                 }
             }
-            .also {
-                Audit.AttendanceReservationCitizenRead.log(
-                    targetId = AuditId(user.id),
-                    meta = mapOf("from" to from, "to" to to),
-                )
-            }
+            .also { audit.log(Audit.AttendanceReservationCitizenRead, clock) }
     }
 
     @PostMapping("/citizen/reservations")
