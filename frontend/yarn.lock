@@ -1864,19 +1864,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@dagrejs/dagre@npm:3.1.3":
-  version: 3.1.3
-  resolution: "@dagrejs/dagre@npm:3.1.3"
+"@dagrejs/dagre@npm:3.1.4":
+  version: 3.1.4
+  resolution: "@dagrejs/dagre@npm:3.1.4"
   dependencies:
-    "@dagrejs/graphlib": "npm:4.0.6"
-  checksum: 10/9508557253e00c671818abf3a87545bba9bf51bfcb9f7edbb6a26e452b11d1befefb57a1521a7c059fd64f544f9138792f051344bbe6fdab0c2ced74b3501625
+    "@dagrejs/graphlib": "npm:4.0.8"
+  checksum: 10/c3e7e9dd8c3128035345ab8fd6bab5d18ef290185406695e9db4ccf6609edcaba0a8692d1951301e20f16ac56c788885db90d546f21731e4c2275df9e2f1d020
   languageName: node
   linkType: hard
 
-"@dagrejs/graphlib@npm:4.0.6":
-  version: 4.0.6
-  resolution: "@dagrejs/graphlib@npm:4.0.6"
-  checksum: 10/f7e1238f32cc101ff115bc11996d20662226ef631cc3563e540470e5724edd9763b5a751f934863a013628a3c7257d4f8d00bd6ac8d4c5c0549a90dc5e4c972d
+"@dagrejs/graphlib@npm:4.0.8":
+  version: 4.0.8
+  resolution: "@dagrejs/graphlib@npm:4.0.8"
+  checksum: 10/9b3c197d6be1cf26743a190ef24f4f3f476ee94a791215443e0071a2fc2f408e04ce78c7214786b8b1f4fe155365309ee6897fe217f31a0f226a9ec9dae74e53
   languageName: node
   linkType: hard
 
@@ -4867,7 +4867,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "evaka-frontend@workspace:."
   dependencies:
-    "@dagrejs/dagre": "npm:3.1.3"
+    "@dagrejs/dagre": "npm:3.1.4"
     "@fortawesome/fontawesome-svg-core": "npm:7.3.1"
     "@fortawesome/free-regular-svg-icons": "npm:7.3.1"
     "@fortawesome/free-solid-svg-icons": "npm:7.3.1"
