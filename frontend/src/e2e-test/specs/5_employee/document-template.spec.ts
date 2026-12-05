@@ -67,7 +67,7 @@ test.describe('Employee - Document templates', () => {
     await expect(templates.templateRow(name)).toBeVisible()
   })
 
-  test('Duplicating a template copies archive metadata fields', async () => {
+  test('Duplicating a template keeps it in the same process', async () => {
     const template = await Fixture.documentTemplate({
       name: 'Original Template',
       processDefinitionNumber: '12.34.56',
@@ -98,8 +98,9 @@ test.describe('Employee - Document templates', () => {
     const modal = templates.templateModal
     await expect(modal).toBeVisible()
 
-    await expect(modal.processDefinitionNumberInput).toHaveValue('12.34.56')
-    await expect(modal.archiveDurationMonthsInput).toHaveValue('240')
+    // the copy goes to the same step, so the archive metadata comes from the process
+    await expect(modal).toContainText('12.34.56')
+    await expect(modal).toContainText('240')
     await expect(modal.confidentialityDurationYearsInput).toHaveValue('50')
     await expect(modal.confidentialityBasisInput).toHaveValue(
       'Test legal basis'

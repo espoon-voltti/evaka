@@ -33,7 +33,43 @@ export class DocumentTemplatesListPage {
   }
 
   async openTemplate(name: string) {
-    await this.page.find('a', { hasText: name }).click()
+    await this.page
+      .find('[data-qa="template-row"] a', { hasText: name })
+      .click()
+  }
+
+  async createProcess(params: {
+    name: string
+    processDefinitionNumber: string
+    placementType: string
+    archiveDurationMonths?: string
+    archiveExternally?: boolean
+  }): Promise<DocumentProcessPage> {
+    const modal = await this.openCreateProcessModal()
+    await modal.nameInput.fill(params.name)
+    await modal.processDefinitionNumberInput.fill(
+      params.processDefinitionNumber
+    )
+    await modal.placementTypesSelect.fillAndSelectFirst(params.placementType)
+    if (params.archiveDurationMonths) {
+      await modal.archiveDurationMonthsInput.fill(params.archiveDurationMonths)
+    }
+    if (params.archiveExternally) {
+      await modal.archiveExternallyCheckbox.check()
+    }
+    await modal.confirmButton.click()
+    const processPage = new DocumentProcessPage(this.page)
+    await expect(processPage.name).toHaveText(params.name)
+    return processPage
+  }
+
+  async openCreateProcessModal(): Promise<DocumentProcessModal> {
+    await this.page.findByDataQa('create-process-button').click()
+    const modal = new DocumentProcessModal(
+      this.page.findByDataQa('process-modal').locator
+    )
+    await expect(modal).toBeVisible()
+    return modal
   }
 
   async openCreateModal(): Promise<TemplateModal> {
@@ -126,6 +162,80 @@ export class TemplateModal extends Element {
       this.findByDataQa('deletion-retention-basis-STATUS_TRANSITION')
     )
     this.confirmCreateButton = this.findByDataQa('modal-okBtn')
+  }
+}
+
+export class DocumentProcessModal extends Element {
+  readonly nameInput
+  readonly languageSelect
+  readonly processDefinitionNumberInput
+  readonly archiveDurationMonthsInput
+  readonly placementTypesSelect
+  readonly archiveExternallyCheckbox
+  readonly confirmButton
+
+  constructor(locator: Locator) {
+    super(locator)
+    this.archiveExternallyCheckbox = new Checkbox(
+      this.findByDataQa('process-archive-externally-checkbox')
+    )
+    this.nameInput = new TextInput(this.findByDataQa('process-name-input'))
+    this.languageSelect = new Select(
+      this.findByDataQa('process-language-select')
+    )
+    this.processDefinitionNumberInput = new TextInput(
+      this.findByDataQa('process-definition-number')
+    )
+    this.archiveDurationMonthsInput = new TextInput(
+      this.findByDataQa('archive-duration-months')
+    )
+    this.placementTypesSelect = new MultiSelect(
+      this.findByDataQa('process-placement-types-select')
+    )
+    this.confirmButton = this.findByDataQa('modal-okBtn')
+  }
+}
+
+export class DocumentProcessPage {
+  readonly name: Element
+  readonly status: Element
+  readonly warnings: Element
+  readonly addStepButton: Element
+  readonly publishButton: Element
+  readonly templateModal: TemplateModal
+
+  constructor(private readonly page: Page) {
+    this.name = page.findByDataQa('process-name')
+    this.status = page.findByDataQa('process-status')
+    this.warnings = page.findByDataQa('process-warnings')
+    this.addStepButton = page.findByDataQa('add-step')
+    this.publishButton = page.findByDataQa('publish-process')
+    this.templateModal = new TemplateModal(
+      page.findByDataQa('template-modal').locator
+    )
+  }
+
+  async addStep(type: string, documentShortName: string) {
+    await this.addStepButton.click()
+    const modal = this.page.findByDataQa('process-step-modal')
+    await new Select(modal.findByDataQa('step-type-select')).selectOption(type)
+    await new TextInput(
+      modal.findByDataQa('step-document-short-name-input')
+    ).fill(documentShortName)
+    await modal.findByDataQa('modal-okBtn').click()
+    await expect(modal).toBeHidden()
+  }
+
+  async openAddTemplateModal(stepNumber: number): Promise<TemplateModal> {
+    await this.page.findByDataQa(`add-template-to-step-${stepNumber}`).click()
+    await expect(this.templateModal).toBeVisible()
+    return this.templateModal
+  }
+
+  async publish() {
+    await this.publishButton.click()
+    await this.page.findByDataQa('modal-okBtn').click()
+    await expect(this.publishButton).toBeHidden()
   }
 }
 

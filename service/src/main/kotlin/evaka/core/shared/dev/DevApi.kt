@@ -1273,6 +1273,15 @@ UPDATE placement SET end_date = ${bind(req.endDate)}, termination_requested_date
         return db.connect { dbc -> dbc.transaction { tx -> tx.insert(body) } }
     }
 
+    @PostMapping("/document-processes")
+    fun createDocumentProcess(
+        db: Database,
+        clock: EvakaClock,
+        @RequestBody body: DevDocumentProcess,
+    ): DocumentProcessId {
+        return db.connect { dbc -> dbc.transaction { tx -> tx.insert(body) } }
+    }
+
     @PostMapping("/child-documents")
     fun createChildDocument(
         db: Database,
@@ -2328,6 +2337,13 @@ data class DevDocumentTemplate(
     val endDecisionWhenUnitChanges: Boolean? = null,
     val deletionRetentionDays: Int = 10 * 365,
     val deletionRetentionBasis: DocumentDeletionBasis = DocumentDeletionBasis.PLACEMENT_END,
+    /**
+     * Puts the template in a step of an existing process, whose settings then replace the
+     * template's own. Without it, a template that has a process definition number gets a one-step
+     * process.
+     */
+    val processId: DocumentProcessId? = null,
+    val processStep: Int? = null,
 ) {
     fun toDocumentTemplate() =
         DocumentTemplate(
@@ -2336,6 +2352,7 @@ data class DevDocumentTemplate(
             type = type,
             placementTypes = placementTypes,
             language = language,
+            confidential = confidentiality != null,
             confidentiality = confidentiality,
             legalBasis = legalBasis,
             validity = validity,
@@ -2347,8 +2364,20 @@ data class DevDocumentTemplate(
             endDecisionWhenUnitChanges = endDecisionWhenUnitChanges,
             deletionRetentionDays = deletionRetentionDays,
             deletionRetentionBasis = deletionRetentionBasis,
+            process = null,
         )
 }
+
+data class DevDocumentProcess(
+    val id: DocumentProcessId = DocumentProcessId(UUID.randomUUID()),
+    val name: String = "Prosessi",
+    val language: UiLanguage = UiLanguage.FI,
+    val processDefinitionNumber: String = "12.06.04",
+    val archiveDurationMonths: Int = 120,
+    val placementTypes: Set<PlacementType> = PlacementType.entries.toSet(),
+    val archiveExternally: Boolean = false,
+    val published: Boolean = true,
+)
 
 data class DevChildDocument(
     val id: ChildDocumentId = ChildDocumentId(UUID.randomUUID()),

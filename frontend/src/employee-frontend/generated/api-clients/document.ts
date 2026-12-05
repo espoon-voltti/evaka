@@ -7,6 +7,9 @@
 import type { AcceptChildDocumentDecisionRequest } from 'lib-common/generated/api-types/document'
 import type { AcceptedChildDecisions } from 'lib-common/generated/api-types/document'
 import type { AnnulChildDocumentDecisionRequest } from 'lib-common/generated/api-types/document'
+import type { CaseProcessId } from 'lib-common/generated/api-types/shared'
+import type { ChildDocumentCase } from 'lib-common/generated/api-types/document'
+import type { ChildDocumentCaseRequest } from 'lib-common/generated/api-types/document'
 import type { ChildDocumentCreateRequest } from 'lib-common/generated/api-types/document'
 import type { ChildDocumentId } from 'lib-common/generated/api-types/shared'
 import type { ChildDocumentSummaryWithPermittedActions } from 'lib-common/generated/api-types/document'
@@ -16,13 +19,18 @@ import type { ChildDocumentsCreateRequest } from 'lib-common/generated/api-types
 import DateRange from 'lib-common/date-range'
 import type { DocumentEditStatus } from 'lib-common/generated/api-types/document'
 import type { DocumentLockResponse } from 'lib-common/generated/api-types/document'
+import type { DocumentProcess } from 'lib-common/generated/api-types/document'
+import type { DocumentProcessId } from 'lib-common/generated/api-types/shared'
+import type { DocumentProcessRequest } from 'lib-common/generated/api-types/document'
+import type { DocumentProcessStepId } from 'lib-common/generated/api-types/shared'
+import type { DocumentProcessStepRequest } from 'lib-common/generated/api-types/document'
 import type { DocumentTemplate } from 'lib-common/generated/api-types/document'
 import type { DocumentTemplateBasicsRequest } from 'lib-common/generated/api-types/document'
 import type { DocumentTemplateContent } from 'lib-common/generated/api-types/document'
 import type { DocumentTemplateId } from 'lib-common/generated/api-types/shared'
+import type { DocumentTemplateImportRequest } from 'lib-common/generated/api-types/document'
 import type { DocumentTemplateSummary } from 'lib-common/generated/api-types/document'
 import type { Employee } from 'lib-common/generated/api-types/employee'
-import type { ExportedDocumentTemplate } from 'lib-common/generated/api-types/document'
 import type { GroupId } from 'lib-common/generated/api-types/shared'
 import type { JsonCompatible } from 'lib-common/json'
 import type { JsonOf } from 'lib-common/json'
@@ -44,6 +52,155 @@ import { deserializeJsonDocumentTemplate } from 'lib-common/generated/api-types/
 import { deserializeJsonDocumentTemplateSummary } from 'lib-common/generated/api-types/document'
 import { deserializeJsonEmployee } from 'lib-common/generated/api-types/employee'
 import { uri } from 'lib-common/uri'
+
+
+/**
+* Generated from evaka.core.document.DocumentProcessController.createDocumentProcess
+*/
+export async function createDocumentProcess(
+  request: {
+    body: DocumentProcessRequest
+  }
+): Promise<DocumentProcess> {
+  const { data: json } = await client.request<JsonOf<DocumentProcess>>({
+    url: uri`/employee/document-processes`.toString(),
+    method: 'POST',
+    data: request.body satisfies JsonCompatible<DocumentProcessRequest>
+  })
+  return json
+}
+
+
+/**
+* Generated from evaka.core.document.DocumentProcessController.createDocumentProcessStep
+*/
+export async function createDocumentProcessStep(
+  request: {
+    processId: DocumentProcessId,
+    body: DocumentProcessStepRequest
+  }
+): Promise<DocumentProcessStepId> {
+  const { data: json } = await client.request<JsonOf<DocumentProcessStepId>>({
+    url: uri`/employee/document-processes/${request.processId}/steps`.toString(),
+    method: 'POST',
+    data: request.body satisfies JsonCompatible<DocumentProcessStepRequest>
+  })
+  return json
+}
+
+
+/**
+* Generated from evaka.core.document.DocumentProcessController.deleteDocumentProcess
+*/
+export async function deleteDocumentProcess(
+  request: {
+    processId: DocumentProcessId
+  }
+): Promise<void> {
+  const { data: json } = await client.request<JsonOf<void>>({
+    url: uri`/employee/document-processes/${request.processId}`.toString(),
+    method: 'DELETE'
+  })
+  return json
+}
+
+
+/**
+* Generated from evaka.core.document.DocumentProcessController.deleteDocumentProcessStep
+*/
+export async function deleteDocumentProcessStep(
+  request: {
+    processId: DocumentProcessId,
+    stepId: DocumentProcessStepId
+  }
+): Promise<void> {
+  const { data: json } = await client.request<JsonOf<void>>({
+    url: uri`/employee/document-processes/${request.processId}/steps/${request.stepId}`.toString(),
+    method: 'DELETE'
+  })
+  return json
+}
+
+
+/**
+* Generated from evaka.core.document.DocumentProcessController.getDocumentProcess
+*/
+export async function getDocumentProcess(
+  request: {
+    processId: DocumentProcessId
+  }
+): Promise<DocumentProcess> {
+  const { data: json } = await client.request<JsonOf<DocumentProcess>>({
+    url: uri`/employee/document-processes/${request.processId}`.toString(),
+    method: 'GET'
+  })
+  return json
+}
+
+
+/**
+* Generated from evaka.core.document.DocumentProcessController.getDocumentProcesses
+*/
+export async function getDocumentProcesses(): Promise<DocumentProcess[]> {
+  const { data: json } = await client.request<JsonOf<DocumentProcess[]>>({
+    url: uri`/employee/document-processes`.toString(),
+    method: 'GET'
+  })
+  return json
+}
+
+
+/**
+* Generated from evaka.core.document.DocumentProcessController.publishDocumentProcess
+*/
+export async function publishDocumentProcess(
+  request: {
+    processId: DocumentProcessId
+  }
+): Promise<void> {
+  const { data: json } = await client.request<JsonOf<void>>({
+    url: uri`/employee/document-processes/${request.processId}/publish`.toString(),
+    method: 'PUT'
+  })
+  return json
+}
+
+
+/**
+* Generated from evaka.core.document.DocumentProcessController.updateDocumentProcess
+*/
+export async function updateDocumentProcess(
+  request: {
+    processId: DocumentProcessId,
+    body: DocumentProcessRequest
+  }
+): Promise<void> {
+  const { data: json } = await client.request<JsonOf<void>>({
+    url: uri`/employee/document-processes/${request.processId}`.toString(),
+    method: 'PUT',
+    data: request.body satisfies JsonCompatible<DocumentProcessRequest>
+  })
+  return json
+}
+
+
+/**
+* Generated from evaka.core.document.DocumentProcessController.updateDocumentProcessStep
+*/
+export async function updateDocumentProcessStep(
+  request: {
+    processId: DocumentProcessId,
+    stepId: DocumentProcessStepId,
+    body: DocumentProcessStepRequest
+  }
+): Promise<void> {
+  const { data: json } = await client.request<JsonOf<void>>({
+    url: uri`/employee/document-processes/${request.processId}/steps/${request.stepId}`.toString(),
+    method: 'PUT',
+    data: request.body satisfies JsonCompatible<DocumentProcessStepRequest>
+  })
+  return json
+}
 
 
 /**
@@ -202,13 +359,13 @@ export async function getTemplates(): Promise<DocumentTemplateSummary[]> {
 */
 export async function importTemplate(
   request: {
-    body: ExportedDocumentTemplate
+    body: DocumentTemplateImportRequest
   }
 ): Promise<DocumentTemplate> {
   const { data: json } = await client.request<JsonOf<DocumentTemplate>>({
     url: uri`/employee/document-templates/import`.toString(),
     method: 'POST',
-    data: request.body satisfies JsonCompatible<ExportedDocumentTemplate>
+    data: request.body satisfies JsonCompatible<DocumentTemplateImportRequest>
   })
   return deserializeJsonDocumentTemplate(json)
 }
@@ -321,6 +478,40 @@ export async function annulChildDocumentDecision(
 
 
 /**
+* Generated from evaka.core.document.childdocument.ChildDocumentController.closeCase
+*/
+export async function closeCase(
+  request: {
+    caseId: CaseProcessId
+  }
+): Promise<void> {
+  const { data: json } = await client.request<JsonOf<void>>({
+    url: uri`/employee/child-documents/cases/${request.caseId}/close`.toString(),
+    method: 'POST'
+  })
+  return json
+}
+
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentController.createCaseDocument
+*/
+export async function createCaseDocument(
+  request: {
+    caseId: CaseProcessId,
+    body: ChildDocumentCaseRequest
+  }
+): Promise<ChildDocumentId> {
+  const { data: json } = await client.request<JsonOf<ChildDocumentId>>({
+    url: uri`/employee/child-documents/cases/${request.caseId}/documents`.toString(),
+    method: 'POST',
+    data: request.body satisfies JsonCompatible<ChildDocumentCaseRequest>
+  })
+  return json
+}
+
+
+/**
 * Generated from evaka.core.document.childdocument.ChildDocumentController.createDecisionDocument
 */
 export async function createDecisionDocument(
@@ -422,6 +613,26 @@ export async function getAcceptedChildDocumentDecisions(
     params
   })
   return json.map(e => deserializeJsonAcceptedChildDecisions(e))
+}
+
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentController.getCases
+*/
+export async function getCases(
+  request: {
+    childId: PersonId
+  }
+): Promise<ChildDocumentCase[]> {
+  const params = createUrlSearchParams(
+    ['childId', request.childId]
+  )
+  const { data: json } = await client.request<JsonOf<ChildDocumentCase[]>>({
+    url: uri`/employee/child-documents/cases`.toString(),
+    method: 'GET',
+    params
+  })
+  return json
 }
 
 

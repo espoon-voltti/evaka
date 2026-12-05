@@ -4,7 +4,7 @@
 
 package evaka.core.document.childdocument
 
-import evaka.core.caseprocess.deleteCaseProcesses
+import evaka.core.caseprocess.deleteOrphanedCaseProcesses
 import evaka.core.document.ChildDocumentType
 import evaka.core.employee.Employee
 import evaka.core.shared.CaseProcessId
@@ -23,6 +23,7 @@ import evaka.core.shared.auth.UserRole
 import evaka.core.shared.db.Database
 import evaka.core.shared.db.Predicate
 import evaka.core.shared.db.PredicateSql
+import evaka.core.shared.db.SqlBuilder
 import evaka.core.shared.domain.Conflict
 import evaka.core.shared.domain.DateRange
 import evaka.core.shared.domain.HelsinkiDateTime
@@ -98,6 +99,8 @@ SELECT
     latest_version.published_by_name AS published_by,
     dt.id as template_id, 
     dt.name as template_name,
+    cd.process_id AS case_process_id,
+    (SELECT s.step_number FROM document_process_step s WHERE s.id = dt.process_step_id) AS process_step,
     ch.first_name AS child_first_name,
     ch.last_name AS child_last_name,
     cd.answered_at,
@@ -199,17 +202,25 @@ SELECT
     dt.id as template_id,
     dt.name as template_name,
     dt.type as template_type,
-    dt.placement_types as template_placement_types,
-    dt.language as template_language,
+    coalesce(dp.placement_types, dt.placement_types) as template_placement_types,
+    coalesce(dp.language, dt.language) as template_language,
     dt.legal_basis as template_legal_basis,
+    dt.confidential as template_confidential,
     dt.confidentiality_basis as template_confidentiality_basis,
     dt.confidentiality_duration_years as template_confidentiality_duration_years,
     dt.validity as template_validity,
     dt.published as template_published,
     dt.content as template_content,
-    dt.process_definition_number as template_process_definition_number,
-    dt.archive_duration_months as template_archive_duration_months,
-    dt.archive_externally as template_archive_externally,
+    dp.process_definition_number as template_process_definition_number,
+    dp.archive_duration_months as template_archive_duration_months,
+    coalesce(dp.archive_externally, false) as template_archive_externally,
+    dp.id as template_process_id,
+    dp.name as template_process_name,
+    ds.id as template_process_step_id,
+    ds.step_number as template_process_step,
+    (SELECT max(s.step_number) FROM document_process_step s WHERE s.process_id = dt.process_id) as template_process_step_count,
+    ds.document_short_name as template_process_document_short_name,
+    dp.published as template_process_published,
     dt.end_decision_when_unit_changes as template_end_decision_when_unit_changes,
     dt.deletion_retention_days as template_deletion_retention_days,
     dt.deletion_retention_basis as template_deletion_retention_basis,
@@ -223,6 +234,8 @@ SELECT
     cdd.annulment_reason AS decision_annulment_reason
 FROM child_document cd
 JOIN document_template dt on cd.template_id = dt.id
+LEFT JOIN document_process dp ON dp.id = dt.process_id
+LEFT JOIN document_process_step ds ON ds.id = dt.process_step_id
 JOIN person p on cd.child_id = p.id
 LEFT JOIN child_document_latest_published_version latest_version ON latest_version.child_document_id = cd.id
 LEFT JOIN child_document_decision cdd ON cdd.id = cd.decision_id
@@ -716,6 +729,7 @@ fun Database.Transaction.endExpiredChildDocumentDecisions(
             FROM child_document_decision cdd
             JOIN child_document cd ON cdd.id = cd.decision_id
             JOIN document_template dt ON cd.template_id = dt.id
+            LEFT JOIN document_process dp ON dp.id = dt.process_id
             LEFT JOIN placement current_placement ON cd.child_id = current_placement.child_id AND
                 daterange(current_placement.start_date, current_placement.end_date, '[]') @> ${bind(today)}
             LEFT JOIN daycare current_unit ON current_unit.id = current_placement.unit_id
@@ -727,7 +741,7 @@ fun Database.Transaction.endExpiredChildDocumentDecisions(
                 AND (cdd.valid_to IS NULL OR cdd.valid_to > ${bind(yesterday)})
                 AND (
                     (current_placement.id IS NULL) OR 
-                    (NOT (current_placement.type = ANY(dt.placement_types))) OR 
+                    (NOT (current_placement.type = ANY(coalesce(dp.placement_types, dt.placement_types)))) OR 
                     (dt.end_decision_when_unit_changes = TRUE AND cdd.daycare_id IS NOT NULL AND yesterday_unit.name <> current_unit.name)
                 )
         )
@@ -758,6 +772,7 @@ FROM child_document new_document
          JOIN child_document_decision cdd ON accepted_document.decision_id = cdd.id
          JOIN document_template dt ON accepted_document.template_id = dt.id
 WHERE new_document.id = ${bind(documentId)} AND cdd.status = 'ACCEPTED'
+ORDER BY cdd.valid_from, dt.name
 """,
         )
     }
@@ -824,8 +839,9 @@ fun Database.Read.getChildDocumentsEligibleForArchival(
                 SELECT cd.id
                 FROM child_document cd
                 JOIN document_template dt ON cd.template_id = dt.id
+                JOIN document_process dp ON dp.id = dt.process_id
                 WHERE upper(dt.validity) <= ${bind(eligibleDate)}
-                  AND dt.archive_externally = true
+                  AND dp.archive_externally = true
                   AND cd.archived_at IS NULL
                 ORDER BY cd.created_at
                 """,
@@ -841,6 +857,27 @@ data class DeletedChildDocument(
     val sfiMessageIds: List<SfiMessageId>,
 )
 
+/**
+ * Whether a child document has passed its retention period. Spans both child_document and
+ * document_template, so the table aliases are given explicitly.
+ */
+private fun expiredChildDocumentPredicate(
+    document: String,
+    template: String,
+    now: SqlBuilder.Binding,
+    today: SqlBuilder.Binding,
+) =
+    """
+(NOT coalesce((SELECT dp.archive_externally FROM document_process dp WHERE dp.id = $template.process_id), FALSE) OR $document.archived_at IS NOT NULL)
+  AND CASE $template.deletion_retention_basis
+    WHEN 'STATUS_TRANSITION' THEN
+        $document.status_modified_at + make_interval(days => $template.deletion_retention_days) <= $now
+    WHEN 'PLACEMENT_END' THEN
+        (SELECT MAX(p.end_date) FROM placement p WHERE p.child_id = $document.child_id)
+            + make_interval(days => $template.deletion_retention_days) <= $today
+  END
+"""
+
 fun Database.Transaction.deleteExpiredChildDocuments(
     now: HelsinkiDateTime,
     limit: Int? = null,
@@ -854,14 +891,16 @@ WITH del_batch AS (
     SELECT cd.id
     FROM child_document cd
     JOIN document_template dt ON dt.id = cd.template_id
-    WHERE (NOT dt.archive_externally OR cd.archived_at IS NOT NULL)
-      AND CASE dt.deletion_retention_basis
-        WHEN 'STATUS_TRANSITION' THEN
-            cd.status_modified_at + make_interval(days => dt.deletion_retention_days) <= ${bind(now)}
-        WHEN 'PLACEMENT_END' THEN
-            (SELECT MAX(p.end_date) FROM placement p WHERE p.child_id = cd.child_id)
-                + make_interval(days => dt.deletion_retention_days) <= ${bind(today)}
-      END
+    WHERE ${expiredChildDocumentPredicate("cd", "dt", bind(now), bind(today))}
+      -- documents of one case process are kept until the whole case has expired, so that the
+      -- proof of an already deleted document is never lost from a case that is still retained
+      AND (cd.process_id IS NULL OR NOT EXISTS (
+        SELECT 1
+        FROM child_document sib
+        JOIN document_template sdt ON sdt.id = sib.template_id
+        WHERE sib.process_id = cd.process_id AND sib.id <> cd.id
+          AND NOT coalesce(${expiredChildDocumentPredicate("sib", "sdt", bind(now), bind(today))}, FALSE)
+      ))
     FOR UPDATE OF cd
     ${if (limit != null) "LIMIT ${bind(limit)}" else ""}
 )
@@ -913,7 +952,7 @@ GROUP BY cd.id
         }
         execute { sql("DELETE FROM child_document WHERE id = ANY(${bind(deletableIds)})") }
         deleteChildDocumentDecisions(deletableDecisionIds)
-        deleteCaseProcesses(deletableProcessIds)
+        deleteOrphanedCaseProcesses(deletableProcessIds)
     }
 
     return deletableRows

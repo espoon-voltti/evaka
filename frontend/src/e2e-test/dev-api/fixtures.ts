@@ -78,6 +78,7 @@ import {
   createDecisionReasoningGeneric,
   createDecisionReasoningIndividual,
   createDecisions,
+  createDocumentProcess,
   createDocumentTemplate,
   createEmployee,
   createEmployeePins,
@@ -133,6 +134,7 @@ import type {
   DevDaycareGroupPlacement,
   DevDecisionReasoningGeneric,
   DevDecisionReasoningIndividual,
+  DevDocumentProcess,
   DevDocumentTemplate,
   DevEmployee,
   DevEmployeePin,
@@ -1497,6 +1499,27 @@ export class Fixture {
     }
   }
 
+  static documentProcess(initial?: Partial<DevDocumentProcess>) {
+    const value: DevDocumentProcess = {
+      id: randomId(),
+      name: 'Tuen päätös',
+      language: 'FI',
+      processDefinitionNumber: '12.06.04',
+      archiveDurationMonths: 120,
+      placementTypes: ['DAYCARE', 'PRESCHOOL', 'PRESCHOOL_DAYCARE'],
+      archiveExternally: false,
+      published: true,
+      ...initial
+    }
+    return {
+      ...value,
+      async save() {
+        await createDocumentProcess({ body: value })
+        return value
+      }
+    }
+  }
+
   static documentTemplate(initial?: Partial<DevDocumentTemplate>) {
     const value: DevDocumentTemplate = {
       id: randomId(),
@@ -1527,6 +1550,8 @@ export class Fixture {
       processDefinitionNumber: null,
       archiveDurationMonths: null,
       archiveExternally: false,
+      processId: null,
+      processStep: null,
       endDecisionWhenUnitChanges: null,
       deletionRetentionDays: 3650,
       deletionRetentionBasis: 'PLACEMENT_END',

@@ -112,6 +112,11 @@ export class ChildDocumentPage {
     await this.page.findByDataQa('modal-okBtn').click()
   }
 
+  async deleteDraft() {
+    await this.page.findByDataQa('delete-draft-button').click()
+    await this.page.findByDataQa('modal-okBtn').click()
+  }
+
   async goToCompletedStatus() {
     await this.page.findByDataQa('next-status-button').click()
     await new Checkbox(

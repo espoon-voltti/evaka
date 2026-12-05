@@ -79,6 +79,7 @@ private fun childDocumentProcessNameAndType(type: ChildDocumentType): Pair<Strin
         ChildDocumentType.MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION,
         ChildDocumentType.CITIZEN_BASIC,
         ChildDocumentType.OTHER_DECISION,
+        ChildDocumentType.HEARING_INVITATION,
         ChildDocumentType.OTHER -> null to null
     }
 
@@ -118,20 +119,16 @@ data class DocumentMetadata(
 data class ProcessMetadata(
     val process: CaseProcess,
     val processName: String?,
-    val primaryDocument: DocumentMetadata,
-    val secondaryDocuments: List<DocumentMetadata>,
+    /** Every document belonging to the case, in the order they were created. */
+    val documents: List<DocumentMetadata>,
     val businessId: String,
     val processType: ProcessType? = null,
 ) {
     fun redactForCitizen() =
         this.copy(
             process = this.process.copy(history = emptyList(), archiveDurationMonths = null),
-            primaryDocument =
-                this.primaryDocument.copy(createdBy = null, sfiDeliveries = emptyList()),
-            secondaryDocuments =
-                this.secondaryDocuments.map {
-                    it.copy(createdBy = null, sfiDeliveries = emptyList())
-                },
+            documents =
+                this.documents.map { it.copy(createdBy = null, sfiDeliveries = emptyList()) },
         )
 }
 
@@ -174,37 +171,39 @@ class ProcessMetadataController(
                     audit.add(childDocument.child.id)
                     val (processName, processType) =
                         childDocumentProcessNameAndType(childDocument.template.type)
-                    val document = tx.getChildDocumentMetadata(childDocumentId)
+                    val documents =
+                        tx.getCaseProcessDocuments(process.id).map { documentId ->
+                            val document = tx.getChildDocumentMetadata(documentId)
+                            document.copy(
+                                downloadPath =
+                                    document.downloadPath?.takeIf {
+                                        accessControl.hasPermissionFor(
+                                            tx,
+                                            user,
+                                            clock,
+                                            Action.ChildDocument.DOWNLOAD,
+                                            documentId,
+                                        )
+                                    },
+                                publishedVersions =
+                                    document.publishedVersions.takeIf {
+                                        accessControl.hasPermissionFor(
+                                            tx,
+                                            user,
+                                            clock,
+                                            Action.ChildDocument.DOWNLOAD_VERSION,
+                                            documentId,
+                                        )
+                                    },
+                            )
+                        }
                     ProcessMetadataResponse(
                         ProcessMetadata(
                             process = process,
                             processName = processName,
                             processType = processType,
                             businessId = featureConfig.metadataBusinessId,
-                            primaryDocument =
-                                document.copy(
-                                    downloadPath =
-                                        document.downloadPath?.takeIf {
-                                            accessControl.hasPermissionFor(
-                                                tx,
-                                                user,
-                                                clock,
-                                                Action.ChildDocument.DOWNLOAD,
-                                                childDocumentId,
-                                            )
-                                        },
-                                    publishedVersions =
-                                        document.publishedVersions.takeIf {
-                                            accessControl.hasPermissionFor(
-                                                tx,
-                                                user,
-                                                clock,
-                                                Action.ChildDocument.DOWNLOAD_VERSION,
-                                                childDocumentId,
-                                            )
-                                        },
-                                ),
-                            secondaryDocuments = emptyList(),
+                            documents = documents,
                         ),
                     )
                 }
@@ -288,8 +287,7 @@ class ProcessMetadataController(
                             process = process,
                             processName = "Varhaiskasvatuksen maksupäätös",
                             processType = ProcessType.FEE_DECISION,
-                            primaryDocument = decisionDocument,
-                            secondaryDocuments = emptyList(),
+                            documents = listOf(decisionDocument),
                             businessId = featureConfig.metadataBusinessId,
                         ),
                     )
@@ -339,8 +337,7 @@ class ProcessMetadataController(
                             process = process,
                             processName = "Varhaiskasvatuksen palvelusetelin arvopäätös",
                             processType = ProcessType.VOUCHER_VALUE_DECISION,
-                            primaryDocument = decisionDocument,
-                            secondaryDocuments = emptyList(),
+                            documents = listOf(decisionDocument),
                             businessId = featureConfig.metadataBusinessId,
                         ),
                     )

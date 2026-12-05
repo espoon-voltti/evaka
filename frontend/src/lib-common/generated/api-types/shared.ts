@@ -118,6 +118,10 @@ export type DecisionId = Id<'Decision'>
 
 export type DecisionIndividualReasoningId = Id<'DecisionIndividualReasoning'>
 
+export type DocumentProcessId = Id<'DocumentProcess'>
+
+export type DocumentProcessStepId = Id<'DocumentProcessStep'>
+
 export type DocumentTemplateId = Id<'DocumentTemplate'>
 
 /**

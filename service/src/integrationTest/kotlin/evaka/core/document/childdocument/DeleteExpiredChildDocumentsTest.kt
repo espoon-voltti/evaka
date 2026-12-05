@@ -477,6 +477,88 @@ class DeleteExpiredChildDocumentsTest : PureJdbiTest(resetDbBeforeEach = true) {
         assertDocumentExists(docId)
     }
 
+    @Test
+    fun `documents of one case process are kept until the whole case has expired`() {
+        val processId = db.transaction { tx ->
+            val process =
+                tx.insertCaseProcess(
+                    processDefinitionNumber = "12.06.04",
+                    year = today.year,
+                    organization = "test",
+                    archiveDurationMonths = 120,
+                )
+            tx.insertCaseProcessHistoryRow(
+                processId = process.id,
+                state = CaseProcessState.INITIAL,
+                now = now.minusDays(30),
+                userId = admin.evakaUserId,
+            )
+            process.id
+        }
+        val invitationTemplate =
+            insertTemplate(
+                retentionDays = 10,
+                basis = DocumentDeletionBasis.STATUS_TRANSITION,
+                type = ChildDocumentType.HEARING_INVITATION,
+            )
+        val decisionTemplate =
+            insertTemplate(
+                retentionDays = 30,
+                basis = DocumentDeletionBasis.STATUS_TRANSITION,
+                type = ChildDocumentType.OTHER_DECISION,
+            )
+        val invitationId =
+            insertDocument(
+                invitationTemplate,
+                statusModifiedAt = now.minusDays(10),
+                processId = processId,
+            )
+        val decisionId =
+            insertDocument(
+                decisionTemplate,
+                statusModifiedAt = now.minusDays(10),
+                decisionMaker = admin.id,
+                decision =
+                    DevChildDocumentDecision(
+                        createdBy = admin.id,
+                        modifiedBy = admin.id,
+                        status = ChildDocumentDecisionStatus.ACCEPTED,
+                        validity = DateRange(today.minusYears(1), today.minusMonths(6)),
+                        daycareId = daycare.id,
+                    ),
+                processId = processId,
+            )
+
+        // the invitation's own retention has elapsed, but the decision keeps it alive
+        val early = db.transaction { tx -> tx.deleteExpiredChildDocuments(now) }
+        assertEquals(0, early.size)
+        assertDocumentExists(invitationId)
+        assertDocumentExists(decisionId)
+        assertEquals(1, countCaseProcesses())
+
+        // once the decision has expired too, both go, and the case goes with them
+        val later = db.transaction { tx -> tx.deleteExpiredChildDocuments(now.plusDays(20)) }
+        assertEquals(2, later.size)
+        assertDocumentDoesNotExist(invitationId)
+        assertDocumentDoesNotExist(decisionId)
+        assertEquals(0, countCaseProcesses())
+    }
+
+    @Test
+    fun `an expired document with no case process is unaffected by the case rule`() {
+        val template =
+            insertTemplate(retentionDays = 10, basis = DocumentDeletionBasis.STATUS_TRANSITION)
+        val docId = insertDocument(template, statusModifiedAt = now.minusDays(10))
+
+        val result = db.transaction { tx -> tx.deleteExpiredChildDocuments(now) }
+        assertEquals(1, result.size)
+        assertDocumentDoesNotExist(docId)
+    }
+
+    private fun countCaseProcesses(): Int = db.read { tx ->
+        tx.createQuery { sql("SELECT count(*) FROM case_process") }.exactlyOne<Int>()
+    }
+
     private fun insertTemplate(
         retentionDays: Int,
         basis: DocumentDeletionBasis,

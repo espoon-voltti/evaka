@@ -24,16 +24,21 @@ import {
   ValidationSuccess
 } from 'lib-common/form/types'
 import { nonBlank } from 'lib-common/form/validators'
+import type { DocumentConfidentiality } from 'lib-common/generated/api-types/caseprocess'
 import type {
   DocumentDeletionBasis,
   DocumentTemplateBasicsRequest,
   DocumentTemplateContent,
   ChildDocumentType,
   Question,
-  QuestionType
+  QuestionType,
+  TemplateCaseHandling
 } from 'lib-common/generated/api-types/document'
 import type { PlacementType } from 'lib-common/generated/api-types/placement'
-import type { UiLanguage } from 'lib-common/generated/api-types/shared'
+import type {
+  DocumentProcessStepId,
+  UiLanguage
+} from 'lib-common/generated/api-types/shared'
 import { getDocumentCategory } from 'lib-components/document-templates/documents'
 import CheckboxGroupQuestionDescriptor from 'lib-components/document-templates/question-descriptors/CheckboxGroupQuestionDescriptor'
 import CheckboxQuestionDescriptor from 'lib-components/document-templates/question-descriptors/CheckboxQuestionDescriptor'
@@ -43,11 +48,13 @@ import RadioButtonGroupQuestionDescriptor from 'lib-components/document-template
 import StaticTextDisplayQuestionDescriptor from 'lib-components/document-templates/question-descriptors/StaticTextDisplayQuestionDescriptor'
 import TextQuestionDescriptor from 'lib-components/document-templates/question-descriptors/TextQuestionDescriptor'
 
-const caseManagementRequired = new Set<ChildDocumentType>([
+/** Types whose documents must always belong to a case */
+export const caseManagementRequired = new Set<ChildDocumentType>([
   'VASU',
   'HOJKS',
   'LEOPS',
   'OTHER_DECISION',
+  'HEARING_INVITATION',
   'MIGRATED_DAYCARE_ASSISTANCE_NEED_DECISION',
   'MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION'
 ])
@@ -56,107 +63,91 @@ export const deletionRetentionDaysField = required(value<string>())
 export const deletionRetentionBasisField =
   required(oneOf<DocumentDeletionBasis>())
 
+const parsePositiveInt = (input: string): number | undefined => {
+  const parsed = parseInt(input)
+  return isNaN(parsed) || parsed < 1 ? undefined : parsed
+}
+
+/**
+ * A template is either plain, with its own language and placement types, or belongs to a process
+ * step, which fixes its type and gives the rest of the shared settings. The confidentiality period
+ * and basis are case metadata, so only process templates have them.
+ */
 export const documentTemplateForm = transformed(
   object({
     name: validated(string(), nonBlank),
     type: required(oneOf<ChildDocumentType>()),
-    placementTypes: validated(array(value<PlacementType>()), (arr) =>
-      arr.length === 0 ? 'required' : undefined
-    ),
-    language: required(oneOf<UiLanguage>()),
     confidential: boolean(),
     confidentialityDurationYears: required(value<string>()),
     confidentialityBasis: required(value<string>()),
     legalBasis: string(),
     validity: required(openEndedLocalDateRange()),
-    processDefinitionNumber: required(value<string>()),
-    archiveDurationMonths: required(value<string>()),
-    archiveExternally: boolean(),
     endDecisionWhenUnitChanges: boolean(),
     deletionRetentionDays: deletionRetentionDaysField,
-    deletionRetentionBasis: deletionRetentionBasisField
+    deletionRetentionBasis: deletionRetentionBasisField,
+    language: required(oneOf<UiLanguage>()),
+    placementTypes: array(value<PlacementType>()),
+    stepId: value<DocumentProcessStepId | null>()
   }),
   (value) => {
-    const caseManaged = value.processDefinitionNumber.trim().length > 0
-    if (caseManaged) {
-      const archiveDurationMonths = parseInt(value.archiveDurationMonths)
-      if (isNaN(archiveDurationMonths) || archiveDurationMonths < 1) {
-        return ValidationError.field('archiveDurationMonths', 'integerFormat')
+    let caseHandling: TemplateCaseHandling
+    let confidentiality: DocumentConfidentiality | null = null
+    if (value.stepId === null) {
+      if (caseManagementRequired.has(value.type)) {
+        return ValidationError.field('type', 'required')
       }
-    } else if (caseManagementRequired.has(value.type)) {
-      return ValidationError.field('processDefinitionNumber', 'required')
-    }
-
-    if (value.archiveExternally) {
-      if (value.processDefinitionNumber.trim().length === 0) {
-        return ValidationError.field('processDefinitionNumber', 'required')
+      if (value.placementTypes.length === 0) {
+        return ValidationError.field('placementTypes', 'required')
       }
-
-      if (value.archiveDurationMonths.trim().length === 0) {
-        return ValidationError.field('archiveDurationMonths', 'required')
+      caseHandling = {
+        type: 'NO_CASE',
+        language: value.language,
+        placementTypes: value.placementTypes
       }
-
-      const archiveDurationMonths = parseInt(value.archiveDurationMonths)
-      if (isNaN(archiveDurationMonths) || archiveDurationMonths < 1) {
-        return ValidationError.field('archiveDurationMonths', 'integerFormat')
+    } else {
+      caseHandling = { type: 'IN_PROCESS_STEP', stepId: value.stepId }
+      if (value.confidential) {
+        const durationYears = parsePositiveInt(
+          value.confidentialityDurationYears
+        )
+        if (durationYears === undefined) {
+          return ValidationError.field(
+            'confidentialityDurationYears',
+            'integerFormat'
+          )
+        }
+        if (value.confidentialityBasis.trim().length === 0) {
+          return ValidationError.field('confidentialityBasis', 'required')
+        }
+        confidentiality = {
+          durationYears,
+          basis: value.confidentialityBasis.trim()
+        }
       }
     }
 
     if (value.deletionRetentionDays.trim().length === 0) {
       return ValidationError.field('deletionRetentionDays', 'required')
     }
-    const deletionRetentionDays = parseInt(value.deletionRetentionDays)
-    if (isNaN(deletionRetentionDays) || deletionRetentionDays < 1) {
+    const deletionRetentionDays = parsePositiveInt(value.deletionRetentionDays)
+    if (deletionRetentionDays === undefined) {
       return ValidationError.field('deletionRetentionDays', 'integerFormat')
     }
 
-    const confidential = value.confidential
-    if (confidential) {
-      const confidentialityDurationYears = parseInt(
-        value.confidentialityDurationYears
-      )
-      if (
-        isNaN(confidentialityDurationYears) ||
-        confidentialityDurationYears < 1
-      ) {
-        return ValidationError.field(
-          'confidentialityDurationYears',
-          'integerFormat'
-        )
-      }
-      if (value.confidentialityBasis.trim().length === 0) {
-        return ValidationError.field('confidentialityBasis', 'required')
-      }
-    }
-
     const output: DocumentTemplateBasicsRequest = {
-      ...value,
+      name: value.name,
+      type: value.type,
+      legalBasis: value.legalBasis,
+      validity: value.validity,
       deletionRetentionDays,
-      confidentiality: confidential
-        ? {
-            durationYears: parseInt(value.confidentialityDurationYears),
-            basis: value.confidentialityBasis.trim()
-          }
-        : null,
-      ...(value.archiveExternally
-        ? {
-            templateType: 'ARCHIVED_EXTERNALLY',
-            processDefinitionNumber: value.processDefinitionNumber.trim(),
-            archiveDurationMonths: parseInt(value.archiveDurationMonths)
-          }
-        : {
-            templateType: 'REGULAR',
-            processDefinitionNumber: caseManaged
-              ? value.processDefinitionNumber.trim()
-              : null,
-            archiveDurationMonths: caseManaged
-              ? parseInt(value.archiveDurationMonths)
-              : null
-          }),
+      deletionRetentionBasis: value.deletionRetentionBasis,
+      confidential: value.confidential,
+      confidentiality,
       endDecisionWhenUnitChanges:
         getDocumentCategory(value.type) === 'decision'
           ? value.endDecisionWhenUnitChanges
-          : null
+          : null,
+      caseHandling
     }
     return ValidationSuccess.of(output)
   }

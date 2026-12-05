@@ -244,7 +244,7 @@ const ChildDocumentView = React.memo(function ChildDocumentView({
               <ChildDocumentStateChip
                 status={document.decision?.status ?? document.status}
               />
-              {document.template.confidentiality !== null && (
+              {document.template.confidential && (
                 <Label>{i18n.children.childDocuments.confidential}</Label>
               )}
               <span>{document.template.legalBasis}</span>

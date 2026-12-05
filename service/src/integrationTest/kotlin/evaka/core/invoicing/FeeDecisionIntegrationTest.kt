@@ -1481,7 +1481,7 @@ class FeeDecisionIntegrationTest : FullApplicationTest(resetDbBeforeEach = true)
         assertEquals(ProcessType.FEE_DECISION, metadata.data?.processType)
         assertEquals(
             FinanceDecisionType.FEE_DECISION,
-            metadata.data?.primaryDocument?.financeDecisionType,
+            metadata.data?.documents?.single()?.financeDecisionType,
         )
     }
 
@@ -2941,7 +2941,7 @@ class FeeDecisionIntegrationTest : FullApplicationTest(resetDbBeforeEach = true)
             )
         assertEquals(
             setOf("Doe John", "Doe Joan"),
-            metadata.data?.primaryDocument?.sfiDeliveries?.map { it.recipientName }?.toSet(),
+            metadata.data?.documents?.single()?.sfiDeliveries?.map { it.recipientName }?.toSet(),
         )
     }
 

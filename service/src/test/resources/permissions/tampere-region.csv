@@ -43,6 +43,8 @@
 ;"Asetuksien muokkaus";UPDATE_SETTINGS;"TRE,NOK,YLO,ORI";;;;;"TRE,NOK,YLO,ORI";;;;;
 ;"Asiakirjapohjan luonti";CREATE_DOCUMENT_TEMPLATE;x;;;;;;;;;;
 ;"Asiakirjapohjien luku";READ_DOCUMENT_TEMPLATE;x;;x;;;;;x;x;x;
+;"Asiakirjaprosessien luku";READ_DOCUMENT_PROCESSES;x;;;;;;;;;;
+;"Asiakirjaprosessin luonti";CREATE_DOCUMENT_PROCESS;x;;;;;;;;;;
 ;"Erityisruokavalioiden luku";READ_SPECIAL_DIET_LIST;x;;;;;x;;x;x;x;
 ;"Esiopetuskauden luonti";CREATE_PRESCHOOL_TERM;x;;;;;;;;;;
 ;"Esiopetussijoitusten tuonti";PLACEMENT_TOOL;x;;;;;;;;;;
@@ -247,6 +249,7 @@ Lapsi;"Maksumuutoksen luonti";CREATE_FEE_ALTERATION;x;;;x;;;;;;;
 Lapsi;"Maksumuutosten luku";READ_FEE_ALTERATIONS;x;;x;x;;;;;;;
 Lapsi;"Asiakirjan luonti";CREATE_CHILD_DOCUMENT;x;;;;;;;x;x;x;
 Lapsi;"Muun päätöksen luonti";"CREATE_CHILD_DECISION_DOCUMENT";x;;;;;;;x;;x;
+Lapsi;"Asian päättäminen ilman viimeistä vaihetta";"CLOSE_CHILD_DOCUMENT_CASE";x;;;;;;;x;;x;
 Lapsi;"Asiakirjan luku";READ_CHILD_DOCUMENT;x;;x;;;;;x;x;x;
 Lapsi;"Pedagogisen dokumentoinnin luonti";"CREATE_PEDAGOGICAL_DOCUMENT";x;;;;;;;x;x;x;x
 Lapsi;"Pedagogisen dokumentoinnin luku";"READ_PEDAGOGICAL_DOCUMENTS";x;;;;;;;x;x;x;x

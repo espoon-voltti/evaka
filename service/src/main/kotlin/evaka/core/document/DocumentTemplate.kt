@@ -11,6 +11,8 @@ import evaka.core.caseprocess.DocumentConfidentiality
 import evaka.core.document.childdocument.AnsweredQuestion
 import evaka.core.document.childdocument.DocumentStatus
 import evaka.core.placement.PlacementType
+import evaka.core.shared.DocumentProcessId
+import evaka.core.shared.DocumentProcessStepId
 import evaka.core.shared.DocumentTemplateId
 import evaka.core.shared.HtmlBuilder
 import evaka.core.shared.HtmlElement
@@ -19,6 +21,7 @@ import evaka.core.shared.domain.DateRange
 import evaka.core.shared.domain.UiLanguage
 import java.time.format.DateTimeFormatter
 import org.jdbi.v3.core.mapper.Nested
+import org.jdbi.v3.core.mapper.PropagateNull
 import org.jdbi.v3.json.Json
 
 const val CITIZEN_DOCUMENT_CREATION_DAYS_BEFORE_PLACEMENT = 60
@@ -345,6 +348,9 @@ enum class ChildDocumentType(
     val manuallyPublishable: Boolean,
     val decision: Boolean,
     val autoCompleteAtEndOfValidity: Boolean,
+    /** A later step of a process can follow a step of this type */
+    val canPrecedeSteps: Boolean = false,
+    val canBeLastStep: Boolean = true,
 ) : DatabaseEnum {
     PEDAGOGICAL_REPORT(
         statuses = listOf(DocumentStatus.DRAFT, DocumentStatus.COMPLETED),
@@ -406,6 +412,7 @@ enum class ChildDocumentType(
         manuallyPublishable = false,
         decision = false,
         autoCompleteAtEndOfValidity = false,
+        canPrecedeSteps = true,
     ),
     OTHER_DECISION(
         statuses =
@@ -417,6 +424,14 @@ enum class ChildDocumentType(
         manuallyPublishable = false,
         decision = true,
         autoCompleteAtEndOfValidity = false,
+    ),
+    HEARING_INVITATION(
+        statuses = listOf(DocumentStatus.DRAFT, DocumentStatus.COMPLETED),
+        manuallyPublishable = false,
+        decision = false,
+        autoCompleteAtEndOfValidity = false,
+        canPrecedeSteps = true,
+        canBeLastStep = false,
     ),
     OTHER(
         statuses = listOf(DocumentStatus.DRAFT, DocumentStatus.COMPLETED),
@@ -436,12 +451,22 @@ enum class DocumentDeletionBasis : DatabaseEnum {
     override val sqlType: String = "document_deletion_basis"
 }
 
+/**
+ * The settings that are shared by every document of a case live in the template's process. Plain
+ * templates have no process, so they never open a case and keep their own language and placement
+ * types. The fields below are the effective values, wherever they are stored.
+ */
 data class DocumentTemplate(
     val id: DocumentTemplateId,
     val name: String,
     val type: ChildDocumentType,
     val placementTypes: Set<PlacementType>,
     val language: UiLanguage,
+    val confidential: Boolean,
+    /**
+     * The confidentiality period and basis for case metadata, so only templates in a process need
+     * them
+     */
     @Nested("confidentiality") val confidentiality: DocumentConfidentiality?,
     val legalBasis: String,
     val validity: DateRange,
@@ -449,17 +474,47 @@ data class DocumentTemplate(
     val processDefinitionNumber: String?,
     val archiveDurationMonths: Int?,
     val archiveExternally: Boolean,
+    @Nested("process") val process: DocumentTemplateProcess? = null,
     val endDecisionWhenUnitChanges: Boolean?,
     val deletionRetentionDays: Int,
     val deletionRetentionBasis: DocumentDeletionBasis,
     @Json val content: DocumentTemplateContent,
 )
 
+data class DocumentTemplateProcess(
+    @PropagateNull val id: DocumentProcessId,
+    val name: String,
+    val stepId: DocumentProcessStepId,
+    val step: Int,
+    val stepCount: Int,
+    val documentShortName: String,
+    val published: Boolean,
+)
+
+val DocumentTemplateProcess.isMultiStep: Boolean
+    get() = stepCount > 1
+
+val DocumentTemplateProcess.isLastStep: Boolean
+    get() = step == stepCount
+
+/**
+ * Whether staff can start a document from the template directly: a plain template, or the first
+ * step of a process that accepts new cases. Later steps are started from an open case.
+ */
+fun DocumentTemplateProcess?.isStartable(
+    processesAcceptingNewCases: Set<DocumentProcessId>,
+): Boolean = this == null || (step == 1 && id in processesAcceptingNewCases)
+
 data class ExportedDocumentTemplate(
     val name: String,
     val type: ChildDocumentType,
     val placementTypes: Set<PlacementType>,
     val language: UiLanguage,
+    val confidential: Boolean,
+    /**
+     * The confidentiality period and basis for case metadata, so only templates in a process need
+     * them
+     */
     @Nested("confidentiality") val confidentiality: DocumentConfidentiality?,
     val legalBasis: String,
     val validity: DateRange,
@@ -472,65 +527,38 @@ data class ExportedDocumentTemplate(
     @Json val content: DocumentTemplateContent,
 )
 
-@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "templateType")
-sealed interface DocumentTemplateBasicsRequest {
-    val archiveDurationMonths: Int?
-    val processDefinitionNumber: String?
-    val name: String
-    val type: ChildDocumentType
-    val placementTypes: Set<PlacementType>
-    val language: UiLanguage
-    val confidentiality: DocumentConfidentiality?
-    val legalBasis: String
-    val validity: DateRange
-    val archiveExternally: Boolean
-    val endDecisionWhenUnitChanges: Boolean?
-    val deletionRetentionDays: Int
-    val deletionRetentionBasis: DocumentDeletionBasis
-
-    @JsonTypeName("REGULAR")
-    data class Regular(
-        override val name: String,
-        override val type: ChildDocumentType,
-        override val placementTypes: Set<PlacementType>,
-        override val language: UiLanguage,
-        override val confidentiality: DocumentConfidentiality?,
-        override val legalBasis: String,
-        override val validity: DateRange,
-        override val processDefinitionNumber: String? = null,
-        override val archiveDurationMonths: Int? = null,
-        override val endDecisionWhenUnitChanges: Boolean?,
-        override val deletionRetentionDays: Int,
-        override val deletionRetentionBasis: DocumentDeletionBasis,
-    ) : DocumentTemplateBasicsRequest {
-        override val archiveExternally = false
-
-        init {
-            require(deletionRetentionDays >= 1) { "deletionRetentionDays must be at least 1" }
-        }
+data class DocumentTemplateBasicsRequest(
+    val name: String,
+    val type: ChildDocumentType,
+    val confidential: Boolean,
+    val confidentiality: DocumentConfidentiality?,
+    val legalBasis: String,
+    val validity: DateRange,
+    val endDecisionWhenUnitChanges: Boolean?,
+    val deletionRetentionDays: Int,
+    val deletionRetentionBasis: DocumentDeletionBasis,
+    val caseHandling: TemplateCaseHandling,
+) {
+    init {
+        require(deletionRetentionDays >= 1) { "deletionRetentionDays must be at least 1" }
     }
+}
 
-    @JsonTypeName("ARCHIVED_EXTERNALLY")
-    data class ArchivedExternally(
-        override val name: String,
-        override val type: ChildDocumentType,
-        override val placementTypes: Set<PlacementType>,
-        override val language: UiLanguage,
-        override val confidentiality: DocumentConfidentiality?,
-        override val legalBasis: String,
-        override val validity: DateRange,
-        override val processDefinitionNumber: String,
-        override val archiveDurationMonths: Int,
-        override val endDecisionWhenUnitChanges: Boolean?,
-        override val deletionRetentionDays: Int,
-        override val deletionRetentionBasis: DocumentDeletionBasis,
-    ) : DocumentTemplateBasicsRequest {
-        override val archiveExternally = true
+data class DocumentTemplateImportRequest(
+    val basics: DocumentTemplateBasicsRequest,
+    val content: DocumentTemplateContent,
+)
 
-        init {
-            require(deletionRetentionDays >= 1) { "deletionRetentionDays must be at least 1" }
-        }
-    }
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
+sealed interface TemplateCaseHandling {
+    /** A plain document that never opens a case */
+    @JsonTypeName("NO_CASE")
+    data class NoCase(val language: UiLanguage, val placementTypes: Set<PlacementType>) :
+        TemplateCaseHandling
+
+    /** A template of a process step, which fixes its type */
+    @JsonTypeName("IN_PROCESS_STEP")
+    data class InProcessStep(val stepId: DocumentProcessStepId) : TemplateCaseHandling
 }
 
 data class DocumentTemplateSummary(
@@ -541,5 +569,6 @@ data class DocumentTemplateSummary(
     val language: UiLanguage,
     val validity: DateRange,
     val published: Boolean,
+    @Nested("process") val process: DocumentTemplateProcess? = null,
     val documentCount: Int,
 )

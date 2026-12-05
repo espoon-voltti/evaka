@@ -8,7 +8,10 @@ import evaka.core.Audit
 import evaka.core.AuditContext
 import evaka.core.EvakaEnv
 import evaka.core.caseprocess.CaseProcessState
-import evaka.core.caseprocess.deleteProcessByDocumentId
+import evaka.core.caseprocess.cancelLastCaseProcessHistoryRow
+import evaka.core.caseprocess.deleteOrphanedCaseProcesses
+import evaka.core.caseprocess.getCaseProcessByChildDocumentId
+import evaka.core.caseprocess.getChildDocumentCaseProcessId
 import evaka.core.caseprocess.insertCaseProcess
 import evaka.core.caseprocess.insertCaseProcessHistoryRow
 import evaka.core.caseprocess.updateDocumentCaseProcessHistory
@@ -17,11 +20,16 @@ import evaka.core.document.ChildDocumentType
 import evaka.core.document.DocumentTemplate
 import evaka.core.document.DocumentTemplateContent
 import evaka.core.document.getCurrentOrNextPlacement
+import evaka.core.document.getDocumentProcessIdsAcceptingNewCases
 import evaka.core.document.getTemplate
+import evaka.core.document.isLastStep
+import evaka.core.document.isMultiStep
+import evaka.core.document.isStartable
 import evaka.core.document.isTemplateApplicableToPlacement
 import evaka.core.employee.Employee
 import evaka.core.person.listPersonByDuplicateOf
 import evaka.core.placement.getPlacementsForChildDuring
+import evaka.core.shared.CaseProcessId
 import evaka.core.shared.ChildDocumentDecisionId
 import evaka.core.shared.ChildDocumentId
 import evaka.core.shared.ChildId
@@ -83,7 +91,7 @@ class ChildDocumentController(
                         body.childId,
                     )
 
-                    val template = getTemplate(tx, body, clock)
+                    val template = getTemplate(tx, body.childId, body.templateId, clock)
                     if (template.type.decision) {
                         throw BadRequest(
                             "Cannot create document. Template ${body.templateId} is for decision",
@@ -115,7 +123,7 @@ class ChildDocumentController(
                         body.childId,
                     )
 
-                    val template = getTemplate(tx, body, clock)
+                    val template = getTemplate(tx, body.childId, body.templateId, clock)
                     if (!template.type.decision) {
                         throw BadRequest(
                             "Cannot create decision. Template ${body.templateId} is not for decision",
@@ -135,29 +143,31 @@ class ChildDocumentController(
         clock: EvakaClock,
         childId: ChildId,
         template: DocumentTemplate,
+        existingCaseProcessId: CaseProcessId? = null,
     ): ChildDocumentId {
         val now = clock.now()
         val processId =
-            template.processDefinitionNumber?.let { processDefinitionNumber ->
-                // guaranteed to be not null when processDefinitionNumber is not null by db
-                // constraint
-                val archiveDurationMonths = template.archiveDurationMonths!!
-                tx.insertCaseProcess(
-                        processDefinitionNumber = processDefinitionNumber,
-                        year = now.year,
-                        organization = featureConfig.archiveMetadataOrganization,
-                        archiveDurationMonths = archiveDurationMonths,
-                    )
-                    .id
-                    .also { processId ->
-                        tx.insertCaseProcessHistoryRow(
-                            processId = processId,
-                            state = CaseProcessState.INITIAL,
-                            now = now,
-                            userId = user.evakaUserId,
+            existingCaseProcessId
+                // An existing case has already been opened by an earlier document, so it keeps its
+                // original identifier and initial history row.
+                ?: template.processDefinitionNumber?.let { processDefinitionNumber ->
+                    tx.insertCaseProcess(
+                            processDefinitionNumber = processDefinitionNumber,
+                            year = now.year,
+                            organization = featureConfig.archiveMetadataOrganization,
+                            archiveDurationMonths = template.archiveDurationMonths!!,
+                            documentProcessId = template.process?.id,
                         )
-                    }
-            }
+                        .id
+                        .also { processId ->
+                            tx.insertCaseProcessHistoryRow(
+                                processId = processId,
+                                state = CaseProcessState.INITIAL,
+                                now = now,
+                                userId = user.evakaUserId,
+                            )
+                        }
+                }
 
         return tx.insertChildDocument(
             childId = childId,
@@ -166,6 +176,132 @@ class ChildDocumentController(
             userId = user.evakaUserId,
             processId = processId,
         )
+    }
+
+    @GetMapping("/cases")
+    fun getCases(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @RequestParam childId: PersonId,
+    ): List<ChildDocumentCase> {
+        val audit = AuditContext().add(childId)
+        return db.connect { dbc ->
+                dbc.read { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.Child.READ_CHILD_DOCUMENT,
+                        childId,
+                    )
+                    val duplicates =
+                        tx.listPersonByDuplicateOf(childId).also { duplicates ->
+                            audit.add(duplicates.map { it.id })
+                        }
+                    tx.getChildDocumentCases(
+                            listOf(ChildId(childId.raw)) + duplicates.map { ChildId(it.id.raw) },
+                            clock.today(),
+                        )
+                        .also { cases -> audit.add(cases.map { it.id }) }
+                }
+            }
+            .also { audit.log(Audit.ChildDocumentCasesRead, clock) }
+    }
+
+    /** Starts the next step of a case, or adds another document to a repeatable step */
+    @PostMapping("/cases/{caseId}/documents")
+    fun createCaseDocument(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @PathVariable caseId: CaseProcessId,
+        @RequestBody body: ChildDocumentCaseRequest,
+    ): ChildDocumentId {
+        val audit = AuditContext().add(caseId).add(body.templateId)
+        return db.connect { dbc ->
+                dbc.transaction { tx ->
+                    val case =
+                        tx.getChildDocumentCase(caseId, clock.today())
+                            ?: throw NotFound("Case $caseId not found")
+                    audit.add(case.childId)
+                    val template =
+                        tx.getTemplate(body.templateId)
+                            ?: throw NotFound("Template ${body.templateId} not found")
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        if (template.type.decision) Action.Child.CREATE_CHILD_DECISION_DOCUMENT
+                        else Action.Child.CREATE_CHILD_DOCUMENT,
+                        case.childId,
+                    )
+
+                    if (
+                        listOfNotNull(case.nextStep, case.repeatStep).none { action ->
+                            action.templates.any { it.id == template.id }
+                        }
+                    )
+                        throw BadRequest("Template ${template.id} can't be used in this case now")
+
+                    createChildDocument(
+                            tx,
+                            user,
+                            clock,
+                            case.childId,
+                            template,
+                            existingCaseProcessId = caseId,
+                        )
+                        .also { documentId ->
+                            audit.add(documentId)
+                            val step = template.process
+                            // Starting the last step moves the case into preparation, see
+                            // updateDocumentCaseProcessHistory
+                            if (step != null && step.isMultiStep && step.isLastStep) {
+                                tx.insertCaseProcessHistoryRow(
+                                    processId = caseId,
+                                    state = CaseProcessState.PREPARATION,
+                                    now = clock.now(),
+                                    userId = user.evakaUserId,
+                                )
+                            }
+                        }
+                }
+            }
+            .also { audit.log(Audit.ChildDocumentCreate, clock) }
+    }
+
+    @PostMapping("/cases/{caseId}/close")
+    fun closeCase(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @PathVariable caseId: CaseProcessId,
+    ) {
+        val audit = AuditContext().add(caseId)
+        db.connect { dbc ->
+                dbc.transaction { tx ->
+                    val case =
+                        tx.getChildDocumentCase(caseId, clock.today())
+                            ?: throw NotFound("Case $caseId not found")
+                    audit.add(case.childId)
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.Child.CLOSE_CHILD_DOCUMENT_CASE,
+                        case.childId,
+                    )
+                    if (!case.canClose) throw BadRequest("The case can't be closed by hand now")
+                    tx.insertCaseProcessHistoryRow(
+                        processId = caseId,
+                        state = CaseProcessState.COMPLETED,
+                        now = clock.now(),
+                        userId = user.evakaUserId,
+                    )
+                }
+            }
+            .also { audit.log(Audit.ChildDocumentCaseClose, clock) }
     }
 
     @PutMapping
@@ -194,11 +330,18 @@ class ChildDocumentController(
                         throw BadRequest("Template ${body.templateId} not active")
                     if (!template.published)
                         throw BadRequest("Template ${body.templateId} not published")
-                    val sameTemplateAlreadyStarted =
-                        tx.getNonCompletedChildDocumentChildIds(template.id, body.childIds)
-                    if (sameTemplateAlreadyStarted.isNotEmpty()) {
+                    if (
+                        !template.process.isStartable(
+                            tx.getDocumentProcessIdsAcceptingNewCases(clock.today()),
+                        )
+                    )
+                        throw BadRequest("Template ${body.templateId} doesn't start a case")
+                    val alreadyStarted =
+                        template.process?.let { tx.getChildrenWithOpenCase(it.id, body.childIds) }
+                            ?: tx.getNonCompletedChildDocumentChildIds(template.id, body.childIds)
+                    if (alreadyStarted.isNotEmpty()) {
                         throw Conflict(
-                            "Children $sameTemplateAlreadyStarted already has incomplete document of the same template",
+                            "Children $alreadyStarted already have an unfinished document or an open case of the same template",
                         )
                     }
                     body.childIds.map { childId ->
@@ -307,9 +450,19 @@ class ChildDocumentController(
                             documentId,
                         )
 
+                    val caseProcess =
+                        tx.getCaseProcessByChildDocumentId(documentId)?.let {
+                            ChildDocumentCaseProcess(
+                                caseIdentifier = it.caseIdentifier,
+                                closed =
+                                    it.history.lastOrNull()?.state == CaseProcessState.COMPLETED,
+                            )
+                        }
+
                     ChildDocumentWithPermittedActions(
                         data = document,
                         permittedActions = permittedActions,
+                        caseProcess = caseProcess,
                     )
                 }
             }
@@ -645,6 +798,16 @@ class ChildDocumentController(
                     }
                     assertTemplateValidityNotEnded(document, clock.today())
 
+                    val step = document.template.process
+                    val processId = tx.getChildDocumentCaseProcessId(documentId)
+                    if (
+                        processId != null &&
+                            step != null &&
+                            tx.caseHasDocumentsAfterStep(processId, step.step)
+                    ) {
+                        throw BadRequest("A later step of the case has already started")
+                    }
+
                     val statusTransition =
                         validateStatusTransition(
                             document = document,
@@ -693,7 +856,19 @@ class ChildDocumentController(
                             ?: throw NotFound("Document $documentId not found")
                     audit.add(document.child.id).addMeta("templateName", document.template.name)
 
-                    deleteProcessByDocumentId(tx, documentId)
+                    val processId = tx.getChildDocumentCaseProcessId(documentId)
+                    val step = document.template.process
+                    if (processId != null && step != null) {
+                        if (tx.caseHasDocumentsAfterStep(processId, step.step))
+                            throw BadRequest("A later step of the case has already started")
+                        // Deleting the last step's draft returns the case to the initial state
+                        if (step.isMultiStep && step.isLastStep) {
+                            tx.cancelLastCaseProcessHistoryRow(
+                                processId = processId,
+                                stateToCancel = CaseProcessState.PREPARATION,
+                            )
+                        }
+                    }
 
                     val publishedVersions = tx.getChildDocumentPublishedVersions(documentId)
 
@@ -708,6 +883,7 @@ class ChildDocumentController(
                     }
 
                     tx.deleteChildDocumentDraft(documentId)
+                    tx.deleteOrphanedCaseProcesses(listOfNotNull(processId))
                 }
             }
             .also { audit.log(Audit.ChildDocumentDelete, clock) }
@@ -1173,11 +1349,12 @@ class ChildDocumentController(
 
 private fun getTemplate(
     tx: Database.Transaction,
-    body: ChildDocumentCreateRequest,
+    childId: ChildId,
+    templateId: DocumentTemplateId,
     clock: EvakaClock,
 ): DocumentTemplate {
     val template =
-        tx.getTemplate(body.templateId)?.also {
+        tx.getTemplate(templateId)?.also {
             if (!it.published || !it.validity.includes(clock.today())) {
                 throw BadRequest("Invalid template")
             }
@@ -1185,7 +1362,7 @@ private fun getTemplate(
 
     val placement =
         tx.getCurrentOrNextPlacement(
-            body.childId,
+            childId,
             clock.today(),
             CITIZEN_DOCUMENT_CREATION_DAYS_BEFORE_PLACEMENT,
         ) ?: throw BadRequest("Child has no current or upcoming placement for the template")
@@ -1198,14 +1375,23 @@ private fun getTemplate(
             clock.today(),
         )
     ) {
-        throw BadRequest("Template ${body.templateId} is not applicable to the child's placement")
+        throw BadRequest("Template $templateId is not applicable to the child's placement")
     }
 
-    val sameTemplateAlreadyStarted =
-        tx.getNonCompletedChildDocumentChildIds(template.id, setOf(body.childId))
-            .contains(body.childId)
-    if (sameTemplateAlreadyStarted) {
-        throw Conflict("Child already has incomplete document of the same template")
+    if (!template.process.isStartable(tx.getDocumentProcessIdsAcceptingNewCases(clock.today()))) {
+        throw BadRequest("Template $templateId is a later step, which is started from an open case")
+    }
+    val process = template.process
+    if (process != null) {
+        if (tx.getChildrenWithOpenCase(process.id, setOf(childId)).isNotEmpty()) {
+            throw Conflict("Child already has an open case of the same process")
+        }
+    } else {
+        val sameTemplateAlreadyStarted =
+            tx.getNonCompletedChildDocumentChildIds(template.id, setOf(childId)).contains(childId)
+        if (sameTemplateAlreadyStarted) {
+            throw Conflict("Child already has incomplete document of the same template")
+        }
     }
     return template
 }
@@ -1252,6 +1438,12 @@ fun validateStatusTransition(
             ?: throw BadRequest("Already in the ${if (goingForward) "final" else "first"} status")
     if (newStatus != requestedStatus) {
         throw Conflict("Idempotency issue: statuses do not match")
+    }
+
+    if (document.template.type == ChildDocumentType.HEARING_INVITATION) {
+        if (!goingForward && document.status == DocumentStatus.COMPLETED) {
+            throw BadRequest("A hearing invitation cannot be reverted once it has been sent")
+        }
     }
 
     if (document.template.type.decision) {

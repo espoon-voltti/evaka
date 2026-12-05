@@ -906,6 +906,7 @@ private val testVasuDetails =
                 type = ChildDocumentType.VASU,
                 placementTypes = setOf(PlacementType.DAYCARE, PlacementType.DAYCARE_PART_TIME),
                 language = UiLanguage.FI,
+                confidential = true,
                 confidentiality =
                     DocumentConfidentiality(
                         durationYears = 100,
@@ -945,6 +946,7 @@ private val testChildDocumentDecisionDetails =
                 type = ChildDocumentType.OTHER_DECISION,
                 placementTypes = setOf(PlacementType.PRESCHOOL, PlacementType.PRESCHOOL_DAYCARE),
                 language = UiLanguage.FI,
+                confidential = true,
                 confidentiality =
                     DocumentConfidentiality(
                         durationYears = 100,

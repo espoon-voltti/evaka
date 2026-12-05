@@ -13,6 +13,7 @@ import evaka.core.caseprocess.insertCaseProcessHistoryRow
 import evaka.core.daycare.domain.Language
 import evaka.core.decision.getSendAddress
 import evaka.core.document.ChildDocumentType
+import evaka.core.document.isLastStep
 import evaka.core.emailclient.Email
 import evaka.core.emailclient.EmailClient
 import evaka.core.emailclient.IEmailMessageProvider
@@ -55,6 +56,13 @@ enum class EmailNotificationPolicy {
     ON_NEW_VERSION,
     ALWAYS,
 }
+
+/**
+ * Decisions are delivered once they have actually been decided, which is exactly when the decision
+ * row appears. Hearing invitations are delivered as soon as they are published.
+ */
+private fun isSentViaSfi(document: ChildDocumentDetails) =
+    document.decision != null || document.template.type == ChildDocumentType.HEARING_INVITATION
 
 @Service
 class ChildDocumentService(
@@ -113,10 +121,10 @@ class ChildDocumentService(
             // Delete old read markers now that new a PDF is ready to download
             tx.deleteChildDocumentReadMarkers(documentId)
 
-            if (document.decision != null) {
+            if (isSentViaSfi(document)) {
                 if (tx.hasChildDocumentSfiMessageBeenSent(documentId)) {
                     logger.info {
-                        "Child document decision $documentId SFI message already sent to at least one guardian"
+                        "Child document $documentId SFI message already sent to at least one guardian"
                     }
                     return@transaction
                 }
@@ -129,13 +137,17 @@ class ChildDocumentService(
                     runAt = clock.now(),
                 )
 
-                tx.getCaseProcessByChildDocumentId(documentId)?.also {
-                    tx.insertCaseProcessHistoryRow(
-                        processId = it.id,
-                        state = CaseProcessState.COMPLETED,
-                        now = clock.now(),
-                        userId = AuthenticatedUser.SystemInternalUser.evakaUserId,
-                    )
+                // Only the last step's delivery completes the case: in a multi-step process the
+                // earlier steps, such as a hearing invitation, are followed by more documents.
+                if (document.template.process?.isLastStep != false) {
+                    tx.getCaseProcessByChildDocumentId(documentId)?.also {
+                        tx.insertCaseProcessHistoryRow(
+                            processId = it.id,
+                            state = CaseProcessState.COMPLETED,
+                            now = clock.now(),
+                            userId = AuthenticatedUser.SystemInternalUser.evakaUserId,
+                        )
+                    }
                 }
             }
         }
@@ -151,8 +163,8 @@ class ChildDocumentService(
         db.transaction { tx ->
             val document =
                 tx.getChildDocument(documentId)?.also {
-                    if (it.decision == null)
-                        throw IllegalStateException("document $documentId is not a decision")
+                    if (!isSentViaSfi(it))
+                        throw IllegalStateException("document $documentId is not sent via Sfi")
                 } ?: throw NotFound("document $documentId not found")
 
             val publishedVersion =
@@ -160,7 +172,7 @@ class ChildDocumentService(
 
             if (publishedVersion?.documentKey == null) {
                 throw IllegalStateException(
-                    "Decision pdf version ${msg.versionNumber} does not have a document key yet for document $documentId",
+                    "Pdf version ${msg.versionNumber} does not have a document key yet for document $documentId",
                 )
             }
 
@@ -170,6 +182,7 @@ class ChildDocumentService(
             val lang =
                 if (document.template.language == UiLanguage.SV) OfficialLanguage.SV
                 else OfficialLanguage.FI
+            val isHearingInvitation = document.template.type == ChildDocumentType.HEARING_INVITATION
 
             tx.getChildGuardiansAndFosterParents(document.child.id, clock.today())
                 .mapNotNull { tx.getPersonById(it) }
@@ -206,8 +219,14 @@ class ChildDocumentService(
                             postalCode = sendAddress.postalCode,
                             postOffice = sendAddress.postOffice,
                             ssn = guardian.ssn.value,
-                            messageHeader = messageProvider.getChildDocumentDecisionHeader(lang),
-                            messageContent = messageProvider.getChildDocumentDecisionContent(lang),
+                            messageHeader =
+                                if (isHearingInvitation)
+                                    messageProvider.getHearingInvitationHeader(lang)
+                                else messageProvider.getChildDocumentDecisionHeader(lang),
+                            messageContent =
+                                if (isHearingInvitation)
+                                    messageProvider.getHearingInvitationContent(lang)
+                                else messageProvider.getChildDocumentDecisionContent(lang),
                         )
 
                     asyncJobRunner.plan(
@@ -218,7 +237,7 @@ class ChildDocumentService(
                 }
 
             logger.info {
-                "Successfully scheduled child document decision pdf for Suomi.fi sending (id: $documentId)."
+                "Successfully scheduled child document pdf for Suomi.fi sending (id: $documentId)."
             }
         }
     }

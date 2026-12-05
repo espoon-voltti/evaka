@@ -102,7 +102,7 @@ test.describe('child document with person duplicate', () => {
     const childInformationPage = new ChildInformationPage(evaka)
     const childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.assertInternalChildDocuments([
+    await childDocumentsSection.assertPlainDocuments([
       { id: hojksDocument.id },
       { id: pedagogicalReportDocument.id },
       { id: pedagogicalAssessmentDocument.id }
