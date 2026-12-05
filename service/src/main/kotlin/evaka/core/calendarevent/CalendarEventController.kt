@@ -20,6 +20,7 @@ import evaka.core.shared.CalendarEventTimeId
 import evaka.core.shared.ChildId
 import evaka.core.shared.DaycareId
 import evaka.core.shared.GroupId
+import evaka.core.shared.PersonId
 import evaka.core.shared.async.AsyncJob
 import evaka.core.shared.async.AsyncJobRunner
 import evaka.core.shared.auth.AuthenticatedUser
@@ -206,44 +207,13 @@ class CalendarEventController(
                     body.unitId,
                 )
 
-                if (body.tree != null) {
-                    accessControl.requirePermissionFor(
-                        tx,
-                        user,
-                        clock,
-                        Action.Group.CREATE_CALENDAR_EVENT,
-                        body.tree.keys,
-                    )
+                validateAttendeeTree(tx, body.unitId, body.tree, body.period)
 
-                    val unitGroupIds =
-                        tx.getDaycareGroups(body.unitId, body.period.start, body.period.end)
-
-                    if (
-                        body.tree.keys.any { groupId ->
-                            !unitGroupIds.any { unitGroup -> unitGroup.id == groupId }
-                        }
-                    ) {
-                        throw BadRequest("Group ID is not of the specified unit's")
-                    }
-
-                    body.tree.forEach { (groupId, childIds) ->
-                        if (childIds != null) {
-                            val groupChildIds = tx.getGroupPlacementChildren(groupId, body.period)
-                            val backupCareChildren =
-                                tx.getBackupCareChildrenInGroup(body.unitId, groupId, body.period)
-
-                            if (
-                                childIds.any {
-                                    !groupChildIds.contains(it) && !backupCareChildren.contains(it)
-                                }
-                            ) {
-                                throw BadRequest("Child is not placed into the selected group")
-                            }
-                        }
+                tx.createCalendarEvent(body, clock.now(), user.evakaUserId).also { eventId ->
+                    if (body.eventType == CalendarEventType.DISCUSSION_SURVEY) {
+                        planDiscussionSurveyNotifications(tx, clock.now(), eventId)
                     }
                 }
-
-                tx.createCalendarEvent(body, clock.now(), user.evakaUserId)
             }
         }
         Audit.CalendarEventCreate.log(targetId = AuditId(body.unitId), objectId = AuditId(eventId))
@@ -335,6 +305,12 @@ class CalendarEventController(
                         id,
                     )
                     val event = tx.getCalendarEventById(id) ?: throw NotFound()
+                    validateAttendeeTree(tx, event.unitId, body.tree, event.period)
+                    val isSurvey = event.eventType == CalendarEventType.DISCUSSION_SURVEY
+                    val notifiedParents =
+                        if (isSurvey)
+                            tx.getDiscussionSurveyRecipients(id).map { it.parentId }.toSet()
+                        else emptySet()
                     val current = tx.getCalendarEventChildIds(event.id)
                     val updated = resolveAttendeeChildIds(tx, event.unitId, body.tree, event.period)
                     val removed = current.minus(updated.toSet())
@@ -349,6 +325,14 @@ class CalendarEventController(
                     tx.updateCalendarEvent(id, clock.now(), user.evakaUserId, body)
                     tx.deleteCalendarEventAttendees(id)
                     tx.createCalendarEventAttendees(id, event.unitId, body.tree)
+                    if (isSurvey) {
+                        planDiscussionSurveyNotifications(
+                            tx,
+                            clock.now(),
+                            id,
+                            skipParents = notifiedParents,
+                        )
+                    }
                 }
             }
             .also { Audit.CalendarEventUpdate.log(targetId = AuditId(id)) }
@@ -922,6 +906,7 @@ class CalendarEventController(
                                     language = Language.fi,
                                     calendarEventTime = finalEventTime,
                                     recipientId = it.id,
+                                    reservedByCitizen = true,
                                 )
                             } +
                                 groupDevices.map {
@@ -1010,6 +995,51 @@ class CalendarEventController(
                     objectId = AuditId(body.childId),
                 )
             }
+    }
+
+    private fun planDiscussionSurveyNotifications(
+        tx: Database.Transaction,
+        now: HelsinkiDateTime,
+        eventId: CalendarEventId,
+        skipParents: Set<PersonId> = emptySet(),
+    ) {
+        asyncJobRunner.plan(
+            tx,
+            tx.getDiscussionSurveyRecipients(eventId)
+                .filter { it.parentId !in skipParents }
+                .map {
+                    AsyncJob.SendDiscussionSurveyCreationNotificationEmail(
+                        recipientId = it.parentId,
+                        eventId = eventId,
+                        language = it.language,
+                    )
+                },
+            runAt = now,
+        )
+    }
+
+    private fun validateAttendeeTree(
+        tx: Database.Read,
+        unitId: DaycareId,
+        tree: Map<GroupId, Set<ChildId>?>?,
+        period: FiniteDateRange,
+    ) {
+        if (tree == null) return
+
+        val unitGroupIds = tx.getDaycareGroups(unitId, period.start, period.end).map { it.id }
+        if (tree.keys.any { it !in unitGroupIds }) {
+            throw BadRequest("Group ID is not of the specified unit's")
+        }
+
+        tree.forEach { (groupId, childIds) ->
+            if (childIds != null) {
+                val groupChildIds = tx.getGroupPlacementChildren(groupId, period)
+                val backupCareChildren = tx.getBackupCareChildrenInGroup(unitId, groupId, period)
+                if (childIds.any { it !in groupChildIds && it !in backupCareChildren }) {
+                    throw BadRequest("Child is not placed into the selected group")
+                }
+            }
+        }
     }
 }
 
