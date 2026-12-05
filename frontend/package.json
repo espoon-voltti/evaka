@@ -84,7 +84,7 @@
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2008",
     "playwright": "1.65.1",
-    "postcss": "8.5.33",
+    "postcss": "8.5.34",
     "postcss-preset-env": "11.6.3",
     "rollup": "4.68.8",
     "terser": "5.51.4",
@@ -112,7 +112,7 @@
   },
   "resolutions": {
     "@react-leaflet/core@npm:^3.0.0": "patch:@react-leaflet/core@npm%3A3.0.0#~/.yarn/patches/@react-leaflet-core-npm-3.0.0-4e3f2d62b5.patch",
-    "postcss": "8.5.33",
+    "postcss": "8.5.34",
     "tar": "8.0.2"
   },
   "browserslist": [
