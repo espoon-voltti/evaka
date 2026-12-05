@@ -51,6 +51,7 @@ import Footer from '../Footer'
 import { renderResult } from '../async-rendering'
 import { downloadChildDocument } from '../generated/api-clients/document'
 import { useTranslation } from '../localization'
+import { useReturnToParent } from '../navigation/parent-page'
 import useTitle from '../useTitle'
 
 import {
@@ -121,13 +122,20 @@ export default React.memo(function ChildDocumentPage() {
   )
   const i18n = useTranslation()
   const openFile = useOpenFile()
+  const [searchParams] = useSearchParams()
+  const returnsToCalendar = searchParams.get('returnTo') === 'calendar'
+  const returnToParent = useReturnToParent(
+    returnsToCalendar
+      ? '/calendar'
+      : childDocument.map((d) => `/children/${d.child.id}`).getOrElse(undefined)
+  )
 
   return (
     <>
       <Content>
         <Gap $size="s" />
         <TopButtonRow $justifyContent="space-between">
-          <ReturnButton label={i18n.common.return} />
+          <ReturnButton label={i18n.common.return} onClick={returnToParent} />
           <FixedSpaceRow>
             <Button
               appearance="inline"
@@ -152,7 +160,11 @@ export default React.memo(function ChildDocumentPage() {
         <Gap $size="s" />
 
         {renderResult(childDocument, (document) => (
-          <ChildDocumentView document={document} />
+          <ChildDocumentView
+            document={document}
+            returnsToCalendar={returnsToCalendar}
+            onReturn={returnToParent}
+          />
         ))}
 
         <Gap $size="s" />
@@ -166,9 +178,13 @@ const isTemplateValidityEnded = (validity: DateRange) =>
   validity.end !== null && validity.end.isBefore(LocalDate.todayInHelsinkiTz())
 
 const ChildDocumentView = React.memo(function ChildDocumentView({
-  document
+  document,
+  returnsToCalendar,
+  onReturn
 }: {
   document: ChildDocumentCitizenDetails
+  returnsToCalendar: boolean
+  onReturn: () => void
 }) {
   const i18n = useTranslation()
   useTitle(i18n, document.template.name)
@@ -199,8 +215,7 @@ const ChildDocumentView = React.memo(function ChildDocumentView({
   const { addNotification } = useContext(NotificationsContext)
   const [, navigate] = useLocation()
   const onSuccess = useCallback(() => {
-    const returnTo = searchParams.get('returnTo')
-    if (returnTo === 'calendar') {
+    if (returnsToCalendar) {
       navigate('/calendar')
       addNotification({
         icon: faCheck,
@@ -214,7 +229,7 @@ const ChildDocumentView = React.memo(function ChildDocumentView({
     document.id,
     i18n.children.childDocuments.success,
     navigate,
-    searchParams
+    returnsToCalendar
   ])
 
   return (
@@ -275,7 +290,11 @@ const ChildDocumentView = React.memo(function ChildDocumentView({
           $alignItems="center"
           $gap={defaultMargins.m}
         >
-          <ReturnButton label={i18n.common.return} data-qa="return-button" />
+          <ReturnButton
+            label={i18n.common.return}
+            data-qa="return-button"
+            onClick={onReturn}
+          />
           {fillable && (
             <>
               {readOnly && (
