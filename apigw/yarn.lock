@@ -2047,7 +2047,7 @@ __metadata:
     split2: "npm:4.2.0"
     tough-cookie: "npm:6.1.0"
     typescript: "npm:7.0.2"
-    vite: "npm:^8.4.1"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
     xml-crypto: "npm:6.4.0"
     xml2js: "npm:0.6.2"
@@ -4565,7 +4565,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vite@npm:^8.4.1":
+"vite@npm:8.4.1":
   version: 8.4.1
   resolution: "vite@npm:8.4.1"
   dependencies:
