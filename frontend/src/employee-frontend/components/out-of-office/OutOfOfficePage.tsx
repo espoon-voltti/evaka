@@ -69,7 +69,7 @@ export default React.memo(function OutOfOfficePage() {
                   <AsyncButton
                     text={i18n.common.remove}
                     onClick={() => deletePeriod({ id: period.id })}
-                    onSuccess={() => void {}}
+                    onSuccess={() => undefined}
                     appearance="inline"
                     icon={faTrash}
                     data-qa="remove-out-of-office"
