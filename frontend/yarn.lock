@@ -4880,7 +4880,7 @@ __metadata:
     react-select: "npm:5.10.2"
     rollup: "npm:4.69.2"
     seamless-scroll-polyfill: "npm:2.3.4"
-    styled-components: "npm:6.6.0"
+    styled-components: "npm:6.7.0"
     terser: "npm:5.51.4"
     ts-node: "npm:10.9.2"
     tsx: "npm:4.23.15"
@@ -7498,9 +7498,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"styled-components@npm:6.6.0":
-  version: 6.6.0
-  resolution: "styled-components@npm:6.6.0"
+"styled-components@npm:6.7.0":
+  version: 6.7.0
+  resolution: "styled-components@npm:6.7.0"
   dependencies:
     "@emotion/is-prop-valid": "npm:1.4.0"
     "@types/stylis": "npm:4.2.7"
@@ -7519,7 +7519,7 @@ __metadata:
       optional: true
     react-native:
       optional: true
-  checksum: 10/9fb89f35968760114480ebdc157468d917ab0de18f3eb55cc3ec7293aa5d68bc700d12b5d6a088baf2f35632863bfa38a32da36a476bb1927ed7691591316f40
+  checksum: 10/6d14d8758eb94e5c1e07a3bff8174c4003fdff53b5011955ec4bbddea5e3dcc8ce8d6458aa70bd2bc341e296b526f0571f1ba20fce79a35f7ba14f72b0c5619f
   languageName: node
   linkType: hard
 
