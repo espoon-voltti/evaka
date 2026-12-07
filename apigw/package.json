@@ -58,7 +58,7 @@
     "concurrently": "10.0.7",
     "nock": "15.0.7",
     "node-forge": "1.4.4",
-    "oxfmt": "0.80.0",
+    "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
     "tough-cookie": "6.1.0",
