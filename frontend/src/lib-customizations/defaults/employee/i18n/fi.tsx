@@ -4863,7 +4863,16 @@ export const fi = {
       setFolder: 'Siirrä kansioon',
       deleteDraft: 'Hylkää luonnos',
       send: 'Lähetä',
-      sending: 'Lähetetään'
+      sending: 'Lähetetään',
+      link: {
+        title: 'Linkki',
+        text: 'Näytettävä teksti',
+        url: 'Linkin osoite',
+        invalidUrl:
+          'Osoitteen tulee alkaa https:// tai http:// ja olla enintään 2048 merkkiä',
+        misleadingText:
+          'Näytettävä teksti ei voi olla eri osoite kuin linkin osoite'
+      }
     }
   },
   pinCode: {

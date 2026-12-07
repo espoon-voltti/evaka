@@ -89,6 +89,7 @@ import type { DeleteAttachmentResult } from '../../api/attachments'
 import { deleteAttachmentMutation } from '../../queries'
 import { useTranslation } from '../../state/i18n'
 
+import MessageContentEditor from './MessageContentEditor'
 import { createMessagePreflightCheckQuery } from './queries'
 import type { Draft } from './useDraft'
 import { useDraft } from './useDraft'
@@ -893,9 +894,10 @@ export default React.memo(function MessageEditor({
             <Gap $size="m" />
             <Bold>{i18n.messages.messageEditor.message}</Bold>
             <Gap $size="xs" />
-            <StyledTextArea
-              value={message.content}
-              onChange={(e) => updateMessage({ content: e.target.value })}
+            <MessageContentEditor
+              content={message.content}
+              annotations={message.contentAnnotations}
+              onChange={updateMessage}
               data-qa="input-content"
             />
             {!simpleMode && draftId !== null && (
@@ -1060,13 +1062,6 @@ const ScrollableFormArea = styled.div`
   flex-grow: 1;
   overflow: auto;
   min-height: 0; // for Firefox
-`
-
-const StyledTextArea = styled.textarea`
-  width: 100%;
-  resize: none;
-  flex-grow: 1;
-  min-height: 280px;
 `
 
 const BottomBar = styled.div`

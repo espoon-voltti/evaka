@@ -4897,7 +4897,16 @@ export const sv: typeof fi = {
       setFolder: 'Flytta till mapp',
       deleteDraft: 'Kassera utkast',
       send: 'Skicka',
-      sending: 'Skickar'
+      sending: 'Skickar',
+      link: {
+        title: 'Länk',
+        text: 'Text som visas',
+        url: 'Länkens adress',
+        invalidUrl:
+          'Adressen ska börja med https:// eller http:// och vara högst 2048 tecken',
+        misleadingText:
+          'Texten som visas kan inte vara en annan adress än länkens adress'
+      }
     }
   },
   pinCode: {
