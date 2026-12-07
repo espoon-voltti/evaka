@@ -409,7 +409,6 @@ Ryhmä;"Lähteväksi merkitseminen (muu henkilö)";MARK_EXTERNAL_DEPARTURE;;;;;;
 Ryhmä;"Saapuneeksi merkitseminen";MARK_ARRIVAL;;;;;;;;;;;
 Ryhmä;"Saapuneeksi merkitseminen (muu henkilö)";MARK_EXTERNAL_ARRIVAL;;;;;;;;;;;
 Ryhmä;"Ilmoitusten vastaanotto";"RECEIVE_PUSH_NOTIFICATIONS";;;;;;;;;;;
-Ryhmä;"Tapahtuman luonti";CREATE_CALENDAR_EVENT;x;;;;;;;x;x;x;
 Ryhmä;"Lapsen asiakirjan luonti";CREATE_CHILD_DOCUMENTS;x;;;;;;;x;x;x;
 Ryhmä;"Kuntalaisen asiakirjat -raportti";"READ_CITIZEN_DOCUMENT_RESPONSE_REPORT";x;;;;;;;x;x;;
 Ryhmä;"Nekun lähetys";NEKKU_MANUAL_ORDER;x;;;;;;;x;x;;

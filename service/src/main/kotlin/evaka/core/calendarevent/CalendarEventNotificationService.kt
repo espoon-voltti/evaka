@@ -47,7 +47,7 @@ class CalendarEventNotificationService(
         asyncJobRunner.registerHandler(::runSendDiscussionSurveyReservationCancellationMessage)
         asyncJobRunner.registerHandler(::runSendCalendarEventDigestEmail)
         asyncJobRunner.registerHandler(::runSendDiscussionTimeReminder)
-        asyncJobRunner.registerHandler(::runSendDiscussionSurveyDigest)
+        asyncJobRunner.registerHandler(::runSendDiscussionSurveyCreationNotification)
     }
 
     fun scheduleDiscussionTimeReminders(dbc: Database.Connection, now: HelsinkiDateTime) {
@@ -71,41 +71,26 @@ class CalendarEventNotificationService(
         }
     }
 
-    fun scheduleDiscussionSurveyDigests(dbc: Database.Connection, now: HelsinkiDateTime) {
-        dbc.transaction { tx ->
-            val parentsWithDiscussionSurveys =
-                tx.getParentsWithNewDiscussionSurveysAfter(now.minusHours(24))
-
-            logger.info {
-                "Scheduling survey creation digests for ${parentsWithDiscussionSurveys.size} recipients"
-            }
-            asyncJobRunner.plan(
-                tx,
-                payloads =
-                    parentsWithDiscussionSurveys
-                        .map { recipient ->
-                            recipient.surveys.map {
-                                AsyncJob.SendDiscussionSurveyCreationNotificationEmail(
-                                    recipientId = recipient.parentId,
-                                    language = recipient.language,
-                                    eventId = it,
-                                )
-                            }
-                        }
-                        .flatten(),
-                runAt = now,
-            )
-        }
-    }
-
-    fun runSendDiscussionSurveyDigest(
+    fun runSendDiscussionSurveyCreationNotification(
         db: Database.Connection,
         clock: EvakaClock,
         msg: AsyncJob.SendDiscussionSurveyCreationNotificationEmail,
     ) {
-
-        val eventData = db.read {
-            it.getCalendarEventById(msg.eventId) ?: throw NotFound("No discussion survey found")
+        val eventData = db.read { it.getCalendarEventById(msg.eventId) }
+        if (eventData == null) {
+            logger.info {
+                "Skipping discussion survey notification, the survey no longer exists (recipientId: ${msg.recipientId}, eventId: ${msg.eventId})"
+            }
+            return
+        }
+        val isRecipient = db.read {
+            it.getDiscussionSurveyRecipients(msg.eventId, msg.recipientId).isNotEmpty()
+        }
+        if (!isRecipient) {
+            logger.info {
+                "Skipping discussion survey notification, the recipient has nothing to reserve (recipientId: ${msg.recipientId}, eventId: ${msg.eventId})"
+            }
+            return
         }
         val fromAddress = emailEnv.sender(Language.fi)
         val content =
@@ -240,6 +225,24 @@ class CalendarEventNotificationService(
                 "${eventTime.id} - ${msg.recipientId}",
             )
             ?.also { emailClient.send(it) }
+        if (!msg.reservedByCitizen) {
+            db.transaction { tx ->
+                citizenPushNotifications.plan(
+                    tx,
+                    clock.now(),
+                    msg.recipientId,
+                    CitizenPushNotification.DiscussionTime(
+                        eventTime.id,
+                        DiscussionTimePushNotificationEvent.RESERVED,
+                        eventTime.date,
+                        eventTime.startTime,
+                        eventTime.endTime,
+                        childName = tx.getPushChildNames(listOf(child.id)).getValue(child.id),
+                        surveyTitle = msg.eventTitle,
+                    ),
+                )
+            }
+        }
 
         logger.info {
             "Successfully sent discussion time reservation email (recipientId: ${msg.recipientId}, eventTimeId: ${eventTime.id})."

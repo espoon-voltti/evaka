@@ -509,6 +509,12 @@ class EvakaPushNotificationMessageProvider : PushNotificationMessageProvider {
         return PushNotificationContent(
             title =
                 when (notification.event) {
+                    DiscussionTimePushNotificationEvent.RESERVED ->
+                        when (language) {
+                            UiLanguage.FI -> "Keskusteluaika varattu"
+                            UiLanguage.SV -> "Diskussionstid bokad"
+                            UiLanguage.EN -> "Discussion time booked"
+                        }
                     DiscussionTimePushNotificationEvent.CANCELLED ->
                         when (language) {
                             UiLanguage.FI -> "Keskusteluaika peruttu"
