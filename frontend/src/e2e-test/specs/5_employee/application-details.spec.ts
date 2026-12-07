@@ -5,7 +5,7 @@
 import FiniteDateRange from 'lib-common/finite-date-range'
 import type { ApplicationId } from 'lib-common/generated/api-types/shared'
 import HelsinkiDateTime from 'lib-common/helsinki-date-time'
-import { fromUuid } from 'lib-common/id-type'
+import { fromUuid, randomId } from 'lib-common/id-type'
 
 import config from '../../config'
 import { execSimpleApplicationAction, runPendingAsyncJobs } from '../../dev-api'
@@ -230,6 +230,28 @@ test.describe('Application details', () => {
     )
     await applicationReadView.acceptDecision('DAYCARE')
     await applicationReadView.assertApplicationStatus('Paikka vastaanotettu')
+  })
+
+  test('Whitespace-only phone numbers do not block saving and are saved as empty', async () => {
+    const application = {
+      ...applicationFixture(testChild2, { ...testAdult, phone: ' ' }),
+      id: randomId<ApplicationId>()
+    }
+    await createApplications({ body: [application] })
+
+    await applicationReadView.navigateToApplication(application.id)
+    await applicationReadView.waitUntilLoaded()
+    // The guardian's stored phone is whitespace, the second guardian's is typed in as whitespace
+    let editView = await applicationReadView.startEditing()
+    await editView.fillSecondGuardianContactInfo(' ', 'second@evaka.test')
+    await editView.saveApplication()
+    await applicationReadView.waitUntilLoaded()
+
+    await applicationReadView.reload()
+    await applicationReadView.waitUntilLoaded()
+    editView = await applicationReadView.startEditing()
+    await editView.assertApplicantPhone('')
+    await editView.assertSecondGuardianPhone('')
   })
 
   test('Service worker can create, edit and delete application notes', async () => {

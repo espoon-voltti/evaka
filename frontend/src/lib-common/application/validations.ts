@@ -244,6 +244,9 @@ export const validateApplication = (
     apiData.hasOtherGuardian &&
     apiData.otherGuardianLivesInSameAddress === false
 
+  const guardianPhone = form.contactInfo.guardianPhone.trim()
+  const otherGuardianPhone = form.contactInfo.otherGuardianPhone.trim()
+
   // Some fields are not required of an employee filling a paper application,
   // but anything they did fill in must still be formatted correctly.
   const formatIfPresent = (
@@ -405,8 +408,8 @@ export const validateApplication = (
         required
       ),
       guardianPhone: citizen
-        ? validate(form.contactInfo.guardianPhone, required, phone)
-        : formatIfPresent(form.contactInfo.guardianPhone, true, phone),
+        ? validate(guardianPhone, required, phone)
+        : formatIfPresent(guardianPhone, true, phone),
       guardianEmail: citizen
         ? form.contactInfo.noGuardianEmail &&
           form.contactInfo.guardianEmail.length === 0
@@ -451,10 +454,10 @@ export const validateApplication = (
         ? validateIf(
             otherGuardianSeparated &&
               form.contactInfo.otherGuardianAgreementStatus === 'NOT_AGREED',
-            form.contactInfo.otherGuardianPhone,
+            otherGuardianPhone,
             phone
           )
-        : formatIfPresent(form.contactInfo.otherGuardianPhone, true, phone),
+        : formatIfPresent(otherGuardianPhone, true, phone),
       otherGuardianEmail: citizen
         ? validateIf(
             otherGuardianSeparated &&
