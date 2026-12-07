@@ -101,16 +101,18 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
           ACTOR: ${{ github.triggering_actor }}
+          EVENT_ACTION: ${{ github.event.action }}
           GH_TOKEN: ${{ github.token }}
           # The Lambda takes one call at a time and throttles the rest.
           AWS_MAX_ATTEMPTS: '10'
         run: |
           set -euo pipefail
-          payload=$(jq -cn --argjson pr "$PR" --arg sha "$SHA" --arg actor "$ACTOR" \
+          up_payload=$(jq -cn --argjson pr "$PR" --arg sha "$SHA" --arg actor "$ACTOR" \
             '{action: "up", pr: $pr, sha: $sha, actor: $actor}')
+          down_payload=$(jq -cn --argjson pr "$PR" --arg actor "$ACTOR" '{action: "down", pr: $pr, actor: $actor}')
           invoke() {
             if ! aws lambda invoke --function-name "$FUNCTION" --cli-binary-format raw-in-base64-out \
-              --cli-read-timeout 310 --payload "$payload" result.json > invoke.json 2> invoke.err; then
+              --cli-read-timeout 310 --payload "$1" result.json > invoke.json 2> invoke.err; then
               error=$(grep -m1 -oE '\([A-Za-z]+(Exception|Error)\)' invoke.err | tr -d '()' || true)
               echo "Could not call the preview Lambda (${error:-AWS CLI error})"
               exit 1
@@ -124,12 +126,19 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$SHA&event=pull_request" \
               --jq '.workflow_runs | length > 0 and all(.status == "completed")' | grep -qx true
           }
+          # Adding the label starts over from the dev data. If the label was
+          # removed just before, that run's removal may have skipped itself
+          # (it saw the label back) or been cancelled.
+          if [ "$EVENT_ACTION" = labeled ]; then
+            invoke "$down_payload"
+            jq -r '.message' result.json
+          fi
           # "waiting" means the commit's images are not in ECR yet (the Build
           # workflow's ecr-push and ecr-push-preview jobs copy them), an
           # environment is still being removed, or the data task is starting.
           last_try=false
           for _ in $(seq 1 90); do
-            invoke
+            invoke "$up_payload"
             jq -r '.message' result.json
             case "$(jq -r '.status' result.json)" in
               deploying)
