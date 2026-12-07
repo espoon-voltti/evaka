@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
 # A pull request labelled "preview" runs at https://pr-<number>.prevaka.espoon-voltti.fi
-# (Finland only, basic auth), redeployed on every push with fresh dev data.
+# (Finland only, basic auth), starting from the dev data. A push redeploys the
+# app and keeps the data.
 # Removing the label or closing the pull request removes it, and every preview
 # is removed at 20:00 Europe/Helsinki (and at 04:00 if started after that).
 # Starts, stops and readiness are posted to Slack. The environments are run by
@@ -124,8 +125,8 @@ jobs:
               --jq '.workflow_runs | length > 0 and all(.status == "completed")' | grep -qx true
           }
           # "waiting" means the commit's images are not in ECR yet (the Build
-          # workflow's ecr-push and ecr-push-preview jobs copy them) or the
-          # previous environment is still being removed.
+          # workflow's ecr-push and ecr-push-preview jobs copy them), an
+          # environment is still being removed, or the data task is starting.
           last_try=false
           for _ in $(seq 1 90); do
             invoke
