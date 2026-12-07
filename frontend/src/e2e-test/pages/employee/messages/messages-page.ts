@@ -13,6 +13,7 @@ import {
   Combobox,
   TreeDropdown,
   Element,
+  Modal,
   Select,
   FileUpload,
   SecondaryRecipient
@@ -339,6 +340,8 @@ export class MessageEditor extends Element {
   fileUpload = new FileUpload(this.findByDataQa('upload-message-attachment'))
   sendButton = this.findByDataQa('send-message-btn')
   discardButton = this.findByDataQa('discard-draft-btn')
+  linkButton = this.findByDataQa('link-button')
+  linkPopoverUrl = this.findByDataQa('link-popover-url')
 
   filtersButton = this.findByDataQa('filters-btn')
   filtersButtonCount = this.findAllByDataQa('filters-btn').count()
@@ -453,6 +456,24 @@ export class MessageEditor extends Element {
     await this.recipientSelection.close()
     await this.inputContent.fill(content)
     await expect(this).toHaveAttribute('data-status', 'clean')
+  }
+
+  async linkContent(text: string, url: string) {
+    await this.inputContent.locator.evaluate(
+      (el: HTMLTextAreaElement, text) => {
+        const start = el.value.indexOf(text)
+        el.focus()
+        el.setSelectionRange(start, start + text.length)
+      },
+      text
+    )
+    await this.linkButton.click()
+    // The modal is rendered outside the editor element
+    const modal = new Modal(
+      new Element(this.locator.page().locator('[data-qa="link-modal"]'))
+    )
+    await new TextInput(modal.findByDataQa('link-url-input')).fill(url)
+    await modal.submit()
   }
 
   async assertRecipient(recipientName: string) {
