@@ -1184,6 +1184,7 @@ test.describe('Sending and receiving messages', () => {
       'https://example.com/menu'
     )
     await messageEditor.sendButton.click()
+    await expect(messageEditor).toBeHidden()
     await runPendingAsyncJobs(mockedDateAt10.addMinutes(1))
 
     await openCitizenPage(mockedDateAt11, '/messages')
