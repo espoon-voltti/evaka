@@ -491,6 +491,7 @@ enum class Audit(
     CitizenChildrenRead,
     CitizenFeeDecisionDownloadPdf,
     CitizenVoucherValueDecisionDownloadPdf,
+    DataRemovalDeletedCitizenUserCleanUp,
     DataRemovalDuplicateLinkCleared,
     DataRemovalExpiredUnset,
     DataRemovalKoskiSyncFrozen,
