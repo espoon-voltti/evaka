@@ -307,19 +307,13 @@ class SchemaConventionsTest : PureJdbiTest(resetDbBeforeEach = false) {
     fun `every column with a foreign key should have at least one index that has the column as the first key`() {
         val permittedViolations =
             setOf(
-                ColumnRef("case_process_history", "entered_by"),
                 ColumnRef("daycare", "finance_decision_handler"),
-                ColumnRef("decision", "resolved_by"),
-                ColumnRef("fridge_child", "created_by_user"),
-                ColumnRef("fridge_child", "modified_by_user"),
-                ColumnRef("holiday_questionnaire_answer", "modified_by"),
                 ColumnRef("pairing", "employee_id"),
                 ColumnRef("pairing", "mobile_device_id"),
                 ColumnRef("pairing", "unit_id"),
                 // this is intentional, because the table may have a large number of rows (> 10
                 // million)
                 ColumnRef("password_blacklist", "source"),
-                ColumnRef("payment", "sent_by"),
             )
         val violations =
             foreignKeys
