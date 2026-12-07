@@ -5406,6 +5406,10 @@ CREATE INDEX "fk$calendar_event_created_by" ON public.calendar_event USING btree
 
 CREATE INDEX "fk$calendar_event_modified_by" ON public.calendar_event USING btree (modified_by);
 
+-- Name: fk$case_process_history_entered_by; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$case_process_history_entered_by" ON public.case_process_history USING btree (entered_by);
+
 -- Name: fk$child_attendance_arrived_added_by; Type: INDEX; Schema: public
 
 CREATE INDEX "fk$child_attendance_arrived_added_by" ON public.child_attendance USING btree (arrived_added_by) WHERE (arrived_added_by IS NOT NULL);
@@ -5498,6 +5502,10 @@ CREATE INDEX "fk$decision_reasoning_individual_selection_created_by" ON public.d
 
 CREATE INDEX "fk$decision_reasoning_individual_selection_reasoning_id" ON public.decision_reasoning_individual_selection USING btree (reasoning_id);
 
+-- Name: fk$decision_resolved_by; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$decision_resolved_by" ON public.decision USING btree (resolved_by) WHERE (resolved_by IS NOT NULL);
+
 -- Name: fk$fee_decision_process_id; Type: INDEX; Schema: public
 
 CREATE UNIQUE INDEX "fk$fee_decision_process_id" ON public.fee_decision USING btree (process_id);
@@ -5513,6 +5521,18 @@ CREATE INDEX "fk$foster_parent_modified_by" ON public.foster_parent USING btree 
 -- Name: fk$fridge_child_created_by_application; Type: INDEX; Schema: public
 
 CREATE INDEX "fk$fridge_child_created_by_application" ON public.fridge_child USING btree (created_by_application) WHERE (created_by_application IS NOT NULL);
+
+-- Name: fk$fridge_child_created_by_user; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$fridge_child_created_by_user" ON public.fridge_child USING btree (created_by_user) WHERE (created_by_user IS NOT NULL);
+
+-- Name: fk$fridge_child_modified_by_user; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$fridge_child_modified_by_user" ON public.fridge_child USING btree (modified_by_user) WHERE (modified_by_user IS NOT NULL);
+
+-- Name: fk$holiday_questionnaire_answer_modified_by; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$holiday_questionnaire_answer_modified_by" ON public.holiday_questionnaire_answer USING btree (modified_by);
 
 -- Name: fk$invoice_correction_created_by; Type: INDEX; Schema: public
 
@@ -5557,6 +5577,10 @@ CREATE INDEX "fk$nekku_special_diet_choices_field_id" ON public.nekku_special_di
 -- Name: fk$other_assistance_measure_modified_by; Type: INDEX; Schema: public
 
 CREATE INDEX "fk$other_assistance_measure_modified_by" ON public.other_assistance_measure USING btree (modified_by);
+
+-- Name: fk$payment_sent_by; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$payment_sent_by" ON public.payment USING btree (sent_by) WHERE (sent_by IS NOT NULL);
 
 -- Name: fk$placement_draft_created_by; Type: INDEX; Schema: public
 
