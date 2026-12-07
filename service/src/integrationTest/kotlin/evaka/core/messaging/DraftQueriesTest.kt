@@ -55,12 +55,14 @@ class DraftQueriesTest : PureJdbiTest(resetDbBeforeEach = true) {
                 recipientNames = recipientNames,
                 urgent = false,
                 sensitive = false,
+                contentAnnotations =
+                    listOf(MessageContentAnnotation.Link(0, 7, "https://example.com/")),
             )
         update(id, fullContent)
         assertContent(fullContent)
 
-        update(id, fullContent.copy(title = "Dogs"))
-        assertContent(fullContent.copy(title = "Dogs"))
+        update(id, fullContent.copy(title = "Dogs", contentAnnotations = emptyList()))
+        assertContent(fullContent.copy(title = "Dogs", contentAnnotations = emptyList()))
 
         db.transaction { it.deleteDraft(accountId, id) }
         assertEquals(0, db.read { it.getDrafts(accountId) }.size)
@@ -75,6 +77,7 @@ class DraftQueriesTest : PureJdbiTest(resetDbBeforeEach = true) {
         assertEquals(expected.title, actual.title)
         assertEquals(expected.type, actual.type)
         assertEquals(expected.content, actual.content)
+        assertEquals(expected.contentAnnotations, actual.contentAnnotations)
         assertEquals(expected.recipients, actual.recipients)
         assertEquals(expected.recipientNames, actual.recipientNames)
     }

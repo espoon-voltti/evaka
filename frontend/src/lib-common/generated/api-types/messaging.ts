@@ -114,6 +114,7 @@ export interface CreateMessageResponse {
 export interface DeletedMessageContent {
   attachments: Attachment[]
   content: string
+  contentAnnotations: MessageContentAnnotation[]
   title: string | null
 }
 
@@ -123,6 +124,7 @@ export interface DeletedMessageContent {
 export interface DraftContent {
   attachments: Attachment[]
   content: string
+  contentAnnotations: MessageContentAnnotation[]
   createdAt: HelsinkiDateTime
   id: MessageDraftId
   recipientNames: string[]
@@ -166,6 +168,7 @@ export interface Group {
 export interface Message {
   attachments: Attachment[]
   content: string
+  contentAnnotations: MessageContentAnnotation[]
   contentDeletedAt: HelsinkiDateTime | null
   contentId: MessageContentId
   id: MessageId
@@ -205,12 +208,38 @@ export interface MessageChild {
   preferredName: string
 }
 
+
+export namespace MessageContentAnnotation {
+  /**
+  * Generated from evaka.core.messaging.MessageContentAnnotation.Link
+  */
+  export interface Link {
+    type: 'LINK'
+    end: number
+    start: number
+    url: string
+  }
+}
+
+/**
+* Generated from evaka.core.messaging.MessageContentAnnotation
+*/
+export type MessageContentAnnotation = MessageContentAnnotation.Link
+
+
+/**
+* Generated from evaka.core.messaging.MessageContentAnnotationType
+*/
+export type MessageContentAnnotationType =
+  | 'LINK'
+
 /**
 * Generated from evaka.core.messaging.MessageCopy
 */
 export interface MessageCopy {
   attachments: Attachment[]
   content: string
+  contentAnnotations: MessageContentAnnotation[]
   contentDeletedAt: HelsinkiDateTime | null
   contentId: MessageContentId
   messageId: MessageId
@@ -376,6 +405,7 @@ export interface PagedSentMessages {
 export interface PostMessageBody {
   attachmentIds: AttachmentId[]
   content: string
+  contentAnnotations: MessageContentAnnotation[]
   draftId: MessageDraftId | null
   filters: PostMessageFilters | null
   recipientNames: string[]
@@ -504,6 +534,7 @@ export interface SelectableRecipientsResponse {
 export interface SentMessage {
   attachments: Attachment[]
   content: string
+  contentAnnotations: MessageContentAnnotation[]
   contentDeletedAt: HelsinkiDateTime | null
   contentId: MessageContentId
   firstMessageContentDeletedAt: HelsinkiDateTime | null
@@ -556,6 +587,7 @@ export interface UnreadCountByAccountAndGroup {
 */
 export interface UpdatableDraftContent {
   content: string
+  contentAnnotations: MessageContentAnnotation[]
   recipientNames: string[]
   recipients: DraftRecipient[]
   sensitive: boolean

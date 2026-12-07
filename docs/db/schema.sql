@@ -3478,7 +3478,8 @@ CREATE TABLE public.message_content (
     created timestamp with time zone DEFAULT now() NOT NULL,
     updated timestamp with time zone DEFAULT now() NOT NULL,
     author_id uuid NOT NULL,
-    content text NOT NULL
+    content text NOT NULL,
+    content_annotations jsonb
 );
 
 -- Name: message_draft; Type: TABLE; Schema: public
@@ -3495,7 +3496,8 @@ CREATE TABLE public.message_draft (
     urgent boolean DEFAULT false NOT NULL,
     sensitive boolean DEFAULT false NOT NULL,
     modified_at timestamp with time zone NOT NULL,
-    recipients jsonb DEFAULT '[]'::jsonb NOT NULL
+    recipients jsonb DEFAULT '[]'::jsonb NOT NULL,
+    content_annotations jsonb
 );
 
 -- Name: message_recipients; Type: TABLE; Schema: public

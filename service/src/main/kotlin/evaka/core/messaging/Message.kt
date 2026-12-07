@@ -21,6 +21,7 @@ import evaka.core.shared.MessageThreadId
 import evaka.core.shared.PersonId
 import evaka.core.shared.config.SealedSubclassSimpleName
 import evaka.core.shared.db.DatabaseEnum
+import evaka.core.shared.domain.BadRequest
 import evaka.core.shared.domain.FiniteDateRange
 import evaka.core.shared.domain.HelsinkiDateTime
 import java.time.LocalDate
@@ -28,6 +29,56 @@ import org.jdbi.v3.core.mapper.Nested
 import org.jdbi.v3.core.mapper.PropagateNull
 import org.jdbi.v3.json.Json
 import tools.jackson.databind.annotation.JsonTypeIdResolver
+
+enum class MessageContentAnnotationType {
+    LINK,
+}
+
+/**
+ * Gives a range of message content a meaning that plain text cannot express. The range is in UTF-16
+ * code units of the content, and `end` is exclusive.
+ */
+@JsonTypeInfo(
+    use = JsonTypeInfo.Id.NAME,
+    include = JsonTypeInfo.As.EXISTING_PROPERTY,
+    property = "type",
+)
+sealed class MessageContentAnnotation(val type: MessageContentAnnotationType) {
+    /** The range is the visible text of a link to [url]. */
+    @JsonTypeName("LINK")
+    data class Link(val start: Int, val end: Int, val url: String) :
+        MessageContentAnnotation(MessageContentAnnotationType.LINK)
+}
+
+private val linkUrl = Regex("^https?://\\S+$")
+private const val LINK_URL_MAX_LENGTH = 2048
+
+/**
+ * Throws [BadRequest] unless the annotations are in content order, don't overlap, stay within the
+ * content, and every link points to an http or https URL.
+ */
+fun validateContentAnnotations(content: String, annotations: List<MessageContentAnnotation>) {
+    var previousEnd = 0
+    annotations.forEach { annotation ->
+        when (annotation) {
+            is MessageContentAnnotation.Link -> {
+                if (
+                    annotation.start < previousEnd ||
+                        annotation.start >= annotation.end ||
+                        annotation.end > content.length
+                ) {
+                    throw BadRequest("Message content annotation has an invalid range")
+                }
+                if (
+                    annotation.url.length > LINK_URL_MAX_LENGTH || !linkUrl.matches(annotation.url)
+                ) {
+                    throw BadRequest("Message link must be an http or https URL")
+                }
+                previousEnd = annotation.end
+            }
+        }
+    }
+}
 
 data class Message(
     val id: MessageId,
@@ -37,6 +88,7 @@ data class Message(
     @Json val recipients: Set<MessageAccount>,
     val sentAt: HelsinkiDateTime,
     val content: String,
+    @Json val contentAnnotations: List<MessageContentAnnotation>,
     val readAt: HelsinkiDateTime? = null,
     @Json val attachments: List<Attachment>,
     val recipientNames: Set<String>? = null,
@@ -124,6 +176,7 @@ sealed interface CitizenMessageThread {
 data class SentMessage(
     val contentId: MessageContentId,
     val content: String,
+    @Json val contentAnnotations: List<MessageContentAnnotation>,
     val contentDeletedAt: HelsinkiDateTime?,
     val firstMessageContentDeletedAt: HelsinkiDateTime?,
     val sentAt: HelsinkiDateTime,
@@ -137,6 +190,7 @@ data class SentMessage(
 
 data class DeletedMessageContent(
     val content: String,
+    @Json val contentAnnotations: List<MessageContentAnnotation>,
     @Json val attachments: List<Attachment>,
     val title: String?,
 )
@@ -298,4 +352,5 @@ data class NewMessageStub(
     val content: String,
     val urgent: Boolean,
     val sensitive: Boolean,
+    val contentAnnotations: List<MessageContentAnnotation> = emptyList(),
 )

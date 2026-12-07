@@ -103,6 +103,7 @@ const messageToUpdatableDraftWithAccount = (
   recipients: { id: string; isStarter: boolean; text: string }[]
 ): Draft => ({
   content: m.content,
+  contentAnnotations: m.contentAnnotations,
   urgent: m.urgent,
   sensitive: false,
   recipients: recipients.map((r) => ({
@@ -122,6 +123,7 @@ const getEmptyMessage = (
   sender,
   title,
   content: '',
+  contentAnnotations: [],
   urgent: false,
   sensitive: false,
   attachments: [],

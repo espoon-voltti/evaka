@@ -497,6 +497,7 @@ export const MessageContextProvider = React.memo(
                       recipients: [], // recipientNames should be used when viewing sent messages
                       readAt: HelsinkiDateTime.now(),
                       content: message.content,
+                      contentAnnotations: message.contentAnnotations,
                       attachments: message.attachments,
                       recipientNames: message.recipientNames,
                       contentDeletedAt: message.contentDeletedAt
@@ -543,6 +544,7 @@ export const MessageContextProvider = React.memo(
                 ],
                 readAt: message.readAt,
                 content: message.content,
+                contentAnnotations: message.contentAnnotations,
                 attachments: message.attachments,
                 recipientNames: message.recipientNames,
                 contentDeletedAt: message.contentDeletedAt

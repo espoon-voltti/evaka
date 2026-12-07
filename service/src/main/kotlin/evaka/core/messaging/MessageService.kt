@@ -187,7 +187,12 @@ class MessageService(
             }
         // For each recipient group, create a thread, message and message_recipients while re-using
         // content
-        val contentId = tx.insertMessageContent(content = msg.content, sender = sender)
+        val contentId =
+            tx.insertMessageContent(
+                content = msg.content,
+                sender = sender,
+                contentAnnotations = msg.contentAnnotations,
+            )
         tx.reAssociateMessageAttachments(attachmentIds = attachments, messageContentId = contentId)
         val threadAndMessageIds =
             tx.insertThreadsWithMessages(
