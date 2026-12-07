@@ -26,8 +26,8 @@
     "nodemon": "3.1.14",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
-    "oxlint-tsgolint": "7.0.2009",
     "prettier": "3.10.1",
+    "tsrs": "7.1.0-rc.1",
     "tsx": "4.23.15",
     "typescript": "7.0.2"
   },
