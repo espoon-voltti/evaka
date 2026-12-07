@@ -7,61 +7,146 @@ import { toASCII } from 'punycode'
 import { LinkifyIt } from 'linkify-it'
 import React, { useMemo } from 'react'
 
+import type { MessageContentAnnotation } from 'lib-common/generated/api-types/messaging'
+
 import ExternalLink from './ExternalLink'
 
 export interface Props {
   text: string
+  annotations?: MessageContentAnnotation[]
 }
 
-export default React.memo(function Linkify({ text }: Props) {
+export default React.memo(function Linkify({ text, annotations }: Props) {
   const children = useMemo(
     () =>
-      parseLinks(text).map((part, i): React.ReactNode => {
+      parseLinks(text, annotations).map((part, i): React.ReactNode => {
         switch (part.type) {
           case 'text':
             return part.text
           case 'link':
             return (
-              <ExternalLink key={i} newTab href={part.href} text={part.href} />
+              <ExternalLink
+                key={i}
+                newTab
+                href={part.href}
+                text={part.text ?? part.href}
+              />
             )
         }
       }),
-    [text]
+    [text, annotations]
   )
   return <>{children}</>
 })
 
-type Part = { type: 'text'; text: string } | { type: 'link'; href: string }
+type Part =
+  | { type: 'text'; text: string }
+  | { type: 'link'; href: string; text?: string }
 
-export function parseLinks(text: string): Part[] {
-  if (!linkify.test(text)) return [{ type: 'text', text }]
+export interface Link {
+  start: number
+  end: number
+  href: string
+  /** Whether the link comes from an annotation instead of a URL in the text */
+  annotated: boolean
+}
 
-  const matches = linkify.match(text)
-  if (matches === null) return [{ type: 'text', text }]
+/**
+ * Returns the links of the text in text order. A link annotation makes its
+ * range a link, and a bare URL elsewhere in the text is a link to itself.
+ */
+export function findLinks(
+  text: string,
+  annotations: MessageContentAnnotation[] = []
+): Link[] {
+  const links: Link[] = []
+  let lastIndex = 0
+  const addBareLinksUntil = (end: number) => {
+    for (const match of linkify.match(text.substring(lastIndex, end)) ?? []) {
+      const href = parseHttpUrl(match.raw)
+      if (href !== undefined) {
+        links.push({
+          start: lastIndex + match.index,
+          end: lastIndex + match.lastIndex,
+          href,
+          annotated: false
+        })
+      }
+    }
+  }
+  for (const annotation of annotations) {
+    const href = parseHttpUrl(annotation.url)
+    // The server validates annotations on save, but a link is only ever
+    // rendered when it fits this text and is safe to follow
+    if (
+      href === undefined ||
+      annotation.start < lastIndex ||
+      annotation.start >= annotation.end ||
+      annotation.end > text.length
+    ) {
+      continue
+    }
+    addBareLinksUntil(annotation.start)
+    links.push({
+      start: annotation.start,
+      end: annotation.end,
+      href,
+      annotated: true
+    })
+    lastIndex = annotation.end
+  }
+  addBareLinksUntil(text.length)
+  return links
+}
 
+/**
+ * Splits the text into plain text and links. An annotated link shows its
+ * range of the text, and a bare URL shows the URL itself.
+ */
+export function parseLinks(
+  text: string,
+  annotations?: MessageContentAnnotation[]
+): Part[] {
   const parts: Part[] = []
   let lastIndex = 0
-  for (const match of matches) {
-    const { index, lastIndex: nextIndex, raw: href } = match
-    if (index !== lastIndex) {
-      parts.push({ type: 'text', text: text.substring(lastIndex, index) })
+  for (const link of findLinks(text, annotations)) {
+    if (link.start !== lastIndex) {
+      parts.push({ type: 'text', text: text.substring(lastIndex, link.start) })
     }
+    parts.push(
+      link.annotated
+        ? {
+            type: 'link',
+            href: link.href,
+            text: text.substring(link.start, link.end)
+          }
+        : { type: 'link', href: link.href }
+    )
+    lastIndex = link.end
+  }
+  if (lastIndex !== text.length || parts.length === 0) {
+    parts.push({ type: 'text', text: text.substring(lastIndex) })
+  }
+  return parts
+}
 
-    const parsedLink = new URL(href)
+/**
+ * Returns the URL in normalized form if it is an http or https URL, and
+ * undefined otherwise.
+ */
+export function parseHttpUrl(url: string): string | undefined {
+  try {
+    const parsedLink = new URL(url)
+    if (parsedLink.protocol !== 'http:' && parsedLink.protocol !== 'https:') {
+      return undefined
+    }
     // prevents IDN homograph attacks; the URL API already
     // converts the hostname to punycode, but not on all browsers
     parsedLink.host = toASCII(parsedLink.host)
-    const link = parsedLink.toString()
-
-    parts.push({ type: 'link', href: link })
-    lastIndex = nextIndex
+    return parsedLink.toString()
+  } catch {
+    return undefined
   }
-
-  if (lastIndex !== text.length) {
-    parts.push({ type: 'text', text: text.substring(lastIndex) })
-  }
-
-  return parts
 }
 
 const linkify = new LinkifyIt({
