@@ -119,7 +119,7 @@ test.describe('Decision draft reasonings', () => {
     ).toBeHidden()
   })
 
-  test('Generic preview marks a not-ready reasoning with the not-ready pill', async () => {
+  test('Generic preview marks a not-ready reasoning with the not-ready pill, and the PDF preview can still be downloaded', async () => {
     await Fixture.decisionReasoningGeneric({
       collectionType: 'PRESCHOOL',
       validFrom: LocalDate.of(2021, 1, 1),
@@ -139,6 +139,9 @@ test.describe('Decision draft reasonings', () => {
     await expect(
       preschoolGenericCard.findByDataQa('not-ready-pill')
     ).toBeVisible()
+    expect(await draftPage.downloadPreviewPdf('PRESCHOOL')).toMatch(
+      /^ESIKATSELU_/
+    )
   })
 
   test('Picker shows only individual reasonings eligible for the decision type', async () => {

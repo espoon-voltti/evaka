@@ -4,6 +4,7 @@
 
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import isEqual from 'lodash/isEqual'
 import React, { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
 import { useLocation } from 'wouter'
@@ -40,6 +41,7 @@ import { useTranslation } from '../../state/i18n'
 import { useTitle } from '../../utils/useTitle'
 import { renderResult } from '../async-rendering'
 
+import DecisionPdfPreviewLink from './DecisionPdfPreviewLink'
 import {
   decisionDraftsQuery,
   decisionUnitsQuery,
@@ -243,6 +245,10 @@ export default React.memo(function DecisionDraftLegacy() {
   const noDecisionsPlanned =
     decisions.filter(({ planned }) => planned).length === 0
 
+  const hasUnsavedChanges = decisionDraftGroup
+    .map((group) => !isEqual(decisions, group.decisions))
+    .getOrElse(false)
+
   return (
     <Container>
       <ContentArea $opaque>
@@ -359,6 +365,11 @@ export default React.memo(function DecisionDraftLegacy() {
                             minDate={minDate(decision.type)}
                             maxDate={maxDate(decision.type)}
                             locale={lang}
+                          />
+                          <DecisionPdfPreviewLink
+                            applicationId={applicationId}
+                            decision={decision}
+                            hasUnsavedChanges={hasUnsavedChanges}
                           />
                         </FixedSpaceRow>
                       )

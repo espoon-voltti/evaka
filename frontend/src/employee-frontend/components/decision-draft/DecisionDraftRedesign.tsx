@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+import isEqual from 'lodash/isEqual'
 import React, { useContext, useMemo, useState } from 'react'
 import styled from 'styled-components'
 import { useLocation } from 'wouter'
@@ -247,6 +248,10 @@ const DecisionDraftRedesignInner = React.memo(
     }, [primaryDecision, connectedDecision, units, isClubDecision])
     const dataIncomplete = incompleteUnit !== null
 
+    const hasUnsavedChanges =
+      !isEqual(primaryDecision, initialPrimaryDecision) ||
+      !isEqual(connectedDecision, initialConnectedDecision)
+
     const noDecisionsPlanned =
       !primaryDecision.planned && !connectedDecision?.planned
     // A lone decision is always sent, so it needs no checkbox — unless it arrived
@@ -302,7 +307,9 @@ const DecisionDraftRedesignInner = React.memo(
 
             <DecisionCardWrapper>
               <DecisionCard
+                applicationId={applicationId}
                 decision={primaryDecision}
+                hasUnsavedChanges={hasUnsavedChanges}
                 primaryDecisionType={primaryDecision.type}
                 showPlannedCheckbox={showPrimaryPlannedCheckbox}
                 childName={childName}
@@ -319,7 +326,9 @@ const DecisionDraftRedesignInner = React.memo(
               />
               {connectedDecision && (
                 <DecisionCard
+                  applicationId={applicationId}
                   decision={connectedDecision}
+                  hasUnsavedChanges={hasUnsavedChanges}
                   primaryDecisionType={primaryDecision.type}
                   showPlannedCheckbox={true}
                   childName={childName}

@@ -50,6 +50,18 @@ export class DecisionDraftPage {
     await this.page.findByDataQa('modal-cancelBtn').click()
   }
 
+  async downloadPreviewPdf(type: DecisionType): Promise<string> {
+    const [download] = await Promise.all([
+      this.page.waitForDownload(),
+      this.page.findByDataQa(`preview-pdf-${type}`).click()
+    ])
+    return download.suggestedFilename()
+  }
+
+  async assertPreviewPdfDisabled(type: DecisionType) {
+    await expect(this.page.findByDataQa(`preview-pdf-${type}`)).toBeDisabled()
+  }
+
   async save() {
     await this.page.findByDataQa('save-decisions-button').click()
   }
