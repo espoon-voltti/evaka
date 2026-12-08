@@ -48,10 +48,14 @@ export default React.memo(function ChildIncomeStatementView() {
   const t = useTranslation()
   useTitle(t, t.income.view.title)
   const result = useQueryResult(incomeStatementQuery({ incomeStatementId }))
+  const [, navigate] = useLocation()
 
   return renderResult(result, (incomeStatement) => (
     <Container>
-      <ReturnButton label={t.common.return} />
+      <ReturnButton
+        label={t.common.return}
+        onClick={() => navigate('/income')}
+      />
       <Main>
         <ContentArea $opaque>
           <FixedSpaceRow $spacing="L">

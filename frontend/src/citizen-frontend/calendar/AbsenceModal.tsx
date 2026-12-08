@@ -270,7 +270,7 @@ export default React.memo(function AbsenceModal({
                           <br />
                           <br />
                           <Link
-                            to={`/children/${child.id}/absence-application`}
+                            to={`/children/${child.id}/absence-application?returnTo=calendar`}
                           >
                             {
                               i18n.calendar.absenceModal
