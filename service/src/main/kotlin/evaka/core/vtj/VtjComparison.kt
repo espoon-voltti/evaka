@@ -38,7 +38,14 @@ fun compareVtjPersons(soap: VtjPerson, dvv: VtjPerson): List<VtjFieldDifference>
             dvv.restrictedDetails?.endDate,
         )
         date("dateOfDeath", soap.dateOfDeath, dvv.dateOfDeath)
-        text("residenceCode", soap.residenceCode, dvv.residenceCode)
+        // SOAP keeps the residence code of a person who has moved abroad, but DVV ends it
+        if (
+            !(dvv.residenceCode.isNullOrEmpty() &&
+                soap.residentialAddress?.streetAddress.isNullOrBlank() &&
+                dvv.residentialAddress?.streetAddress.isNullOrBlank())
+        ) {
+            text("residenceCode", soap.residenceCode, dvv.residenceCode)
+        }
         code("municipalityOfResidence", soap.municipalityOfResidence, dvv.municipalityOfResidence)
         code(
             "municipalityOfResidenceCode",

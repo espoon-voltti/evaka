@@ -85,7 +85,14 @@ fun compareStoredVtjPersons(
         text("streetAddress", predicted.streetAddress, stored.streetAddress)
         text("postalCode", predicted.postalCode, stored.postalCode)
         text("postOffice", predicted.postOffice, stored.postOffice)
-        text("residenceCode", predicted.residenceCode, stored.residenceCode)
+        // SOAP keeps the residence code of a person who has moved abroad, but DVV ends it
+        if (
+            !(predicted.residenceCode.isEmpty() &&
+                predicted.streetAddress.isEmpty() &&
+                stored.streetAddress.isEmpty())
+        ) {
+            text("residenceCode", predicted.residenceCode, stored.residenceCode)
+        }
         code(
             "municipalityOfResidence",
             predicted.municipalityOfResidence,

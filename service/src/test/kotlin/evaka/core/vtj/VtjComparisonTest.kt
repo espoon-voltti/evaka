@@ -41,6 +41,44 @@ class VtjComparisonTest {
     }
 
     @Test
+    fun `a residence code that only SOAP has is a difference only when there is a domestic address`() {
+        val soap = person.copy(residenceCode = "900000046J1B023 ")
+
+        assertEquals(
+            listOf("residenceCode"),
+            compareVtjPersons(soap, person.copy(residenceCode = null)).map { it.field },
+        )
+
+        // A person who has moved abroad
+        assertEquals(
+            emptyList(),
+            compareVtjPersons(
+                soap.copy(residentialAddress = null),
+                person.copy(residentialAddress = null, residenceCode = null),
+            ),
+        )
+
+        // A street address on one side only is not a move abroad
+        val withoutStreet = PersonAddress("", "02100", "Espoo")
+        assertEquals(
+            listOf("residentialAddress.streetAddress", "residenceCode"),
+            compareVtjPersons(
+                    soap.copy(residentialAddress = withoutStreet),
+                    person.copy(residenceCode = null),
+                )
+                .map { it.field },
+        )
+        assertEquals(
+            listOf("residentialAddress.streetAddress", "residenceCode"),
+            compareVtjPersons(
+                    soap,
+                    person.copy(residentialAddress = withoutStreet, residenceCode = null),
+                )
+                .map { it.field },
+        )
+    }
+
+    @Test
     fun `a text difference has the masks and tells if only the case or the spaces differ`() {
         val dvv =
             person.copy(

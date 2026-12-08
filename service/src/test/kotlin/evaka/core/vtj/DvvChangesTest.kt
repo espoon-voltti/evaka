@@ -330,6 +330,36 @@ class DvvChangesTest {
         assertEquals(before.firstName, result.person.firstName)
     }
 
+    @Test
+    fun `a residence code that only the refreshed data has is a difference only when there is a domestic address`() {
+        val predicted = stored("070644-937X").copy(streetAddress = "Lauttasaarentie 32 B 23")
+        val refreshed = predicted.copy(residenceCode = "900000046J1B023 ")
+
+        assertEquals(
+            listOf("residenceCode"),
+            compareStoredVtjPersons(predicted, refreshed).map { it.field },
+        )
+
+        // A person who has moved abroad
+        assertEquals(
+            emptyList(),
+            compareStoredVtjPersons(
+                predicted.copy(streetAddress = ""),
+                refreshed.copy(streetAddress = ""),
+            ),
+        )
+
+        // A street address on one side only is not a move abroad
+        assertEquals(
+            listOf("streetAddress", "residenceCode"),
+            compareStoredVtjPersons(predicted.copy(streetAddress = ""), refreshed).map { it.field },
+        )
+        assertEquals(
+            listOf("streetAddress", "residenceCode"),
+            compareStoredVtjPersons(predicted, refreshed.copy(streetAddress = "")).map { it.field },
+        )
+    }
+
     private fun stored(ssn: String) =
         StoredVtjPerson(
             ssn = Ssn.from(ssn),
