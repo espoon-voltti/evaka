@@ -134,15 +134,16 @@ fun Database.Read.getCitizenChildDocument(id: ChildDocumentId): ChildDocumentCit
                     dt.id as template_id,
                     dt.name as template_name,
                     dt.type as template_type,
-                    dt.placement_types as template_placement_types,
-                    dt.language as template_language,
+                    coalesce(dp.placement_types, dt.placement_types) as template_placement_types,
+                    coalesce(dp.language, dt.language) as template_language,
                     dt.legal_basis as template_legal_basis,
+                    dt.confidential as template_confidential,
                     dt.confidentiality_basis as template_confidentiality_basis,
                     dt.confidentiality_duration_years as template_confidentiality_duration_years,
                     dt.validity as template_validity,
                     dt.published as template_published,
                     dt.content as template_content,
-                    dt.archive_externally as template_archive_externally,
+                    coalesce(dp.archive_externally, false) as template_archive_externally,
                     dt.deletion_retention_days as template_deletion_retention_days,
                     dt.deletion_retention_basis as template_deletion_retention_basis,
                     cdd.id AS decision_id,
@@ -153,6 +154,7 @@ fun Database.Read.getCitizenChildDocument(id: ChildDocumentId): ChildDocumentCit
                     cdd.annulment_reason AS decision_annulment_reason
                 FROM child_document cd
                 JOIN document_template dt on cd.template_id = dt.id
+                LEFT JOIN document_process dp ON dp.id = dt.process_id
                 JOIN person p on cd.child_id = p.id
                 LEFT JOIN child_document_latest_published_version latest_version ON latest_version.child_document_id = cd.id
                 LEFT JOIN child_document_decision cdd ON cdd.id = cd.decision_id

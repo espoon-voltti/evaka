@@ -948,7 +948,7 @@ export const fi = {
     childDocuments: {
       title: {
         internal: 'Pedagogiset asiakirjat',
-        decision: 'Muut päätökset',
+        decision: 'Muut päätökset ja kuulemiskirjeet',
         external: 'Huoltajien täytettävät asiakirjat'
       },
       table: {
@@ -968,10 +968,37 @@ export const fi = {
       },
       addNew: {
         internal: 'Luo uusi pedagoginen asiakirja',
-        decision: 'Luo uusi päätös',
+        decision: 'Luo uusi päätös tai kuulemiskirje',
         external: 'Luo huoltajille täytettävä asiakirja'
       },
       select: 'Valitse asiakirja',
+      cases: {
+        title: 'Asiat',
+        openNew: 'Avaa uusi asia',
+        selectProcess: 'Valitse asia',
+        document: 'Asiakirja',
+        noCases: 'Ei asioita',
+        step: (step: number) => `Vaihe ${step}`,
+        phases: {
+          INITIAL: 'Vireilletulo',
+          PREPARATION: 'Valmistelu',
+          DECIDING: 'Päätöksenteko',
+          COMPLETED: 'Toimeenpano'
+        },
+        startStep: (documentShortName: string) => `Luo ${documentShortName}`,
+        repeatStep: (documentShortName: string) =>
+          `Luo uusi ${documentShortName}`,
+        selectTemplate: 'Valitse asiakirjapohja',
+        close: 'Päätä asia',
+        closeConfirmTitle: 'Päätetäänkö asia?',
+        closeConfirmText:
+          'Asia päätetään ilman viimeistä vaihetta. Päätettyyn asiaan ei voi enää lisätä asiakirjoja.'
+      },
+      plainDocuments: {
+        title: 'Muut asiakirjat',
+        noDocuments: 'Ei asiakirjoja',
+        addNew: 'Luo uusi asiakirja'
+      },
       removeConfirmation: 'Haluatko varmasti poistaa asiakirjan?',
       confirmation:
         'Oletko varma, että haluat avata tämän asiakirjan lapselle? Kaikki asiakirjat julkaistaan huoltajille ja arkistoidaan automaattisesti toimintakauden päättyessä',
@@ -1014,6 +1041,7 @@ export const fi = {
         }
       },
       editor: {
+        caseIdentifier: 'Asianumero',
         lockedErrorTitle: 'Asiakirja on tilapäisesti lukittu',
         lockedError:
           'Toinen käyttäjä muokkaa asiakirjaa. Yritä myöhemmin uudelleen.',
@@ -5063,6 +5091,7 @@ export const fi = {
       LEOPS: 'Esiopetuksen suunnitelma',
       CITIZEN_BASIC: 'Huoltajan kanssa täytettävä asiakirja',
       OTHER_DECISION: 'Päätösasiakirja',
+      HEARING_INVITATION: 'Kuulemiskirje',
       OTHER: 'Muu lapsen asiakirja'
     },
     documentTypeInfos: {
@@ -5070,6 +5099,8 @@ export const fi = {
         'Tämä on asiakirja, jonka sekä kuntalainen, että henkilökunta voivat täyttää. Halutessaan henkilökunta voi vastata kysymyksiin ensin, minkä jälkeen asiakirjan voi lähettää kuntalaiselle täytettäväksi eVakaan.',
       OTHER_DECISION:
         'Tällä tehdään kaikki päätöspohjat hakemuksiin liittyviä päätöksiä lukuunottamatta',
+      HEARING_INVITATION:
+        'Kutsu huoltajien kuulemiseen. Lähetetään huoltajille myös Suomi.fi-viestinä, ja avaa asian, johon myöhemmin tehtävä päätös liitetään.',
       OTHER: 'Työntekijän täyttämä lapsen pedagoginen asiakirja tai suunnitelma'
     },
     languages: {
@@ -5077,8 +5108,66 @@ export const fi = {
       SV: 'Ruotsinkielinen',
       EN: 'Englanninkielinen'
     },
+    processes: {
+      addStepTitle: 'Uusi vaihe',
+      editStepTitle: 'Muokkaa vaihetta',
+      stepType: 'Asiakirjan tyyppi',
+      documentShortName: 'Asiakirjan lyhyt nimi',
+      documentShortNamePlaceholder: 'esim. hakemus tai päätös',
+      editStep: 'Muokkaa vaihetta',
+      deleteStep: 'Poista vaihe',
+      deleteStepConfirmTitle: 'Poistetaanko vaihe?',
+      importTemplate: 'Tuo asiakirjapohja',
+      noTemplatesInStep: 'Vaiheessa ei ole vielä asiakirjapohjia.',
+      title: 'Asianhallinnan prosessit',
+      plainTemplatesTitle: 'Muut asiakirjapohjat',
+      newProcess: 'Uusi prosessi',
+      newProcessTitle: 'Uusi prosessi',
+      editProcess: 'Muokkaa prosessia',
+      noProcesses: 'Ei prosesseja',
+      noTemplates: 'Ei asiakirjapohjia',
+      stepCount: (count: number) =>
+        count === 1 ? '1 vaihe' : `${count} vaihetta`,
+      step: (step: number) => `Vaihe ${step}`,
+      newStep: (step: number) => `Vaihe ${step} (uusi vaihe)`,
+      status: {
+        DRAFT: 'Luonnos',
+        ACTIVE: 'Käytössä',
+        FUTURE: 'Tulossa käyttöön',
+        ENDED: 'Päättynyt',
+        NOT_VALID: 'Ei voimassa'
+      },
+      validity: 'Voimassa',
+      settings: 'Prosessin asetukset',
+      name: 'Prosessin nimi',
+      language: 'Kieli',
+      processDefinitionNumber: 'Tehtäväluokka',
+      archiveDurationMonths: 'Arkistointiaika (kuukautta)',
+      placementTypes: 'Käytössä sijoituksilla',
+      archiveExternally: 'Siirrettävä ulkoiseen arkistoon ennen poistoa',
+      steps: 'Vaiheet',
+      addStep: 'Lisää vaihe',
+      addTemplate: 'Lisää asiakirjapohja',
+      noSteps: 'Prosessissa ei ole vielä vaiheita.',
+      publish: 'Julkaise prosessi',
+      publishConfirmTitle: 'Julkaistaanko prosessi?',
+      publishConfirmText:
+        'Julkaisun jälkeen vaiheita ei voi lisätä, poistaa tai järjestää uudelleen. Jos rakenne muuttuu, luodaan uusi prosessi. Vaiheisiin voi edelleen lisätä asiakirjapohjia.',
+      delete: 'Poista prosessi',
+      deleteConfirmTitle: 'Poistetaanko prosessi?',
+      warnings: {
+        neverValid:
+          'Prosessi ei ole voimassa, koska kaikissa vaiheissa ei ole yhtä aikaa voimassa olevaa julkaistua asiakirjapohjaa.',
+        incomplete: (typeName: string) =>
+          `Prosessi on keskeneräinen: viimeinen vaihe ei voi olla tyyppiä ${typeName}. Prosessia ei voi julkaista.`,
+        emptyStep: (step: number) =>
+          `Vaiheessa ${step} ei ole asiakirjapohjaa.`,
+        gap: (step: number, range: string) =>
+          `Aukko: vaiheella ${step} ei ole julkaistua asiakirjapohjaa ajalla ${range}. Tällä ajalla asioita ei voi viedä tähän vaiheeseen.`
+      }
+    },
     templatesPage: {
-      add: 'Luo uusi',
+      add: 'Uusi asiakirjapohja',
       name: 'Nimi',
       type: 'Tyyppi',
       language: 'Kieli',
@@ -5088,7 +5177,7 @@ export const fi = {
       published: 'Julkaistu',
       draft: 'Luonnos',
       export: 'Vie tiedostoon',
-      import: 'Tuo tiedostosta',
+      import: 'Tuo asiakirjapohja tiedostosta',
       filters: {
         validity: 'Voimassaolo',
         active: 'Käytössä',
@@ -5102,6 +5191,13 @@ export const fi = {
     },
     templateModal: {
       title: 'Uusi asiakirjapohja',
+      process: 'Prosessi',
+      processStep: 'Vaihe',
+      processSettingsFromProcess: 'Prosessin asetukset',
+      requiresProcess:
+        'Tämän tyyppinen asiakirjapohja kuuluu aina prosessiin. Tuo se prosessin sivulla oikeaan vaiheeseen.',
+      typeMismatch: (fileType: string, stepType: string) =>
+        `Tiedoston asiakirjapohja on tyyppiä ${fileType}, mutta vaiheen asiakirjat ovat tyyppiä ${stepType}.`,
       name: 'Nimi',
       type: 'Asiakirjan tyyppi',
       placementTypes: 'Käytössä sijoituksilla',
@@ -5125,6 +5221,7 @@ export const fi = {
       }
     },
     templateEditor: {
+      editBasics: 'Muokkaa lomakkeen perustietoja',
       confidential: 'Salassapidettävä',
       addSection: 'Uusi osio',
       titleNewSection: 'Uusi osio',
@@ -5191,7 +5288,7 @@ export const fi = {
       PUSH_NOTIFICATIONS: 'Mobiilinotifikaatiot',
       SERVICE_APPLICATIONS: 'Palveluntarpeen muutoshakemukset',
       STAFF_ATTENDANCE_INTEGRATION: 'Työvuoro­suunnittelu­integraatio',
-      OTHER_DECISION: 'Muut päätökset',
+      OTHER_DECISION: 'Muut päätökset ja kuulemiskirjeet',
       CITIZEN_BASIC_DOCUMENT: 'Huoltajien täytettävät dokumentit'
     }
   },

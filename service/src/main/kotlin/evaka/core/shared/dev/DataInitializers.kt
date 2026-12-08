@@ -60,6 +60,8 @@ import evaka.core.shared.DaycareId
 import evaka.core.shared.DecisionGenericReasoningId
 import evaka.core.shared.DecisionId
 import evaka.core.shared.DecisionIndividualReasoningId
+import evaka.core.shared.DocumentProcessId
+import evaka.core.shared.DocumentProcessStepId
 import evaka.core.shared.DocumentTemplateId
 import evaka.core.shared.EmployeeId
 import evaka.core.shared.EmployeePinId
@@ -1501,16 +1503,59 @@ VALUES (${bind(row.id)}, ${bind(row.groupId)}, ${bind(row.amount)}, ${bind(row.s
     .exactlyOne()
 
 @IgnorableReturnValue
-fun Database.Transaction.insert(row: DevDocumentTemplate): DocumentTemplateId = createUpdate {
+fun Database.Transaction.insert(row: DevDocumentProcess): DocumentProcessId = createUpdate {
     sql(
         """
-INSERT INTO document_template (id, name, type, placement_types, language, confidential, confidentiality_duration_years, confidentiality_basis, legal_basis, validity, process_definition_number, archive_duration_months, published, archive_externally, end_decision_when_unit_changes, deletion_retention_days, deletion_retention_basis, content)
-VALUES (${bind(row.id)}, ${bind(row.name)}, ${bind(row.type)}, ${bind(row.placementTypes)}, ${bind(row.language)}, ${bind(row.confidentiality != null)}, ${bind(row.confidentiality?.durationYears)}, ${bind(row.confidentiality?.basis)}, ${bind(row.legalBasis)}, ${bind(row.validity)}, ${bind(row.processDefinitionNumber)}, ${bind(row.archiveDurationMonths)}, ${bind(row.published)}, ${bind(row.archiveExternally)}, ${bind(row.endDecisionWhenUnitChanges)}, ${bind(row.deletionRetentionDays)}, ${bind(row.deletionRetentionBasis)}, ${bind(row.content)})
+INSERT INTO document_process (id, name, language, process_definition_number, archive_duration_months, placement_types, archive_externally, published)
+VALUES (${bind(row.id)}, ${bind(row.name)}, ${bind(row.language)}, ${bind(row.processDefinitionNumber)}, ${bind(row.archiveDurationMonths)}, ${bind(row.placementTypes)}, ${bind(row.archiveExternally)}, ${bind(row.published)})
 """,
     )
 }
     .executeAndReturnGeneratedKeys()
     .exactlyOne()
+
+@IgnorableReturnValue
+fun Database.Transaction.insert(row: DevDocumentTemplate): DocumentTemplateId {
+    val processId =
+        row.processId
+            ?: row.processDefinitionNumber?.let { processDefinitionNumber ->
+                insert(
+                    DevDocumentProcess(
+                        name = row.name,
+                        language = row.language,
+                        processDefinitionNumber = processDefinitionNumber,
+                        archiveDurationMonths = row.archiveDurationMonths ?: 120,
+                        placementTypes = row.placementTypes,
+                        archiveExternally = row.archiveExternally,
+                        published = true,
+                    ),
+                )
+            }
+    // the step is created on first use, so fixtures only need to give the step number
+    val processStepId: DocumentProcessStepId? = processId?.let {
+        createQuery {
+            sql(
+                """
+INSERT INTO document_process_step (process_id, step_number, type, document_short_name)
+VALUES (${bind(it)}, ${bind(row.processStep ?: 1)}, ${bind(row.type)}, 'asiakirja')
+ON CONFLICT (process_id, step_number) DO UPDATE SET process_id = excluded.process_id
+RETURNING id
+""",
+            )
+        }
+            .exactlyOne()
+    }
+    return createUpdate {
+        sql(
+            """
+INSERT INTO document_template (id, name, type, placement_types, language, process_id, process_step_id, confidential, confidentiality_duration_years, confidentiality_basis, legal_basis, validity, published, end_decision_when_unit_changes, deletion_retention_days, deletion_retention_basis, content)
+VALUES (${bind(row.id)}, ${bind(row.name)}, ${bind(row.type)}, ${bind(row.placementTypes.takeIf { processId == null })}, ${bind(row.language.takeIf { processId == null })}, ${bind(processId)}, ${bind(processStepId)}, ${bind(row.confidentiality != null)}, ${bind(row.confidentiality?.durationYears)}, ${bind(row.confidentiality?.basis)}, ${bind(row.legalBasis)}, ${bind(row.validity)}, ${bind(row.published)}, ${bind(row.endDecisionWhenUnitChanges)}, ${bind(row.deletionRetentionDays)}, ${bind(row.deletionRetentionBasis)}, ${bind(row.content)})
+""",
+        )
+    }
+        .executeAndReturnGeneratedKeys()
+        .exactlyOne()
+}
 
 @IgnorableReturnValue
 fun Database.Transaction.insert(row: DevChildDocument): ChildDocumentId {

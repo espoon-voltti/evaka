@@ -206,7 +206,7 @@ const ChildDocumentReadViewInner = React.memo(
     decisionMakerOptions: Employee[]
     acceptedDecisions: AcceptedChildDecisions[]
   }) {
-    const { data: document } = documentAndPermissions
+    const { data: document, caseProcess } = documentAndPermissions
     const { i18n } = useTranslation()
     const [, navigate] = useLocation()
     useTitle(document.template.name, { hideDefault: true })
@@ -443,6 +443,20 @@ const ChildDocumentReadViewInner = React.memo(
             )}
             <DocumentBasics document={document} />
             <OptionalLabelledValue
+              label={i18n.childInformation.childDocuments.editor.caseIdentifier}
+              value={
+                caseProcess
+                  ? `${caseProcess.caseIdentifier}${
+                      document.template.process &&
+                      document.template.process.stepCount > 1
+                        ? ` · ${i18n.childInformation.childDocuments.cases.step(document.template.process.step)} / ${document.template.process.stepCount}`
+                        : ''
+                    }`
+                  : undefined
+              }
+              data-qa="case-identifier"
+            />
+            <OptionalLabelledValue
               label={
                 i18n.childInformation.childDocuments.decisions.annulReasonLabel
               }
@@ -528,6 +542,7 @@ const ChildDocumentReadViewInner = React.memo(
                             i18n.childInformation.childDocuments.editor
                               .deleteDraftConfirmTitle
                           }
+                          data-qa="delete-draft-button"
                         />
                       )}
                     {permittedActions.includes('PREV_STATUS') &&

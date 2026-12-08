@@ -2,188 +2,54 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import orderBy from 'lodash/orderBy'
 import React, { useMemo, useState } from 'react'
 import styled from 'styled-components'
-import { Link } from 'wouter'
 
-import type DateRange from 'lib-common/date-range'
-import { openEndedLocalDateRange } from 'lib-common/form/fields'
+import { combine } from 'lib-common/api'
 import { array, object, oneOf, required, value } from 'lib-common/form/form'
 import { useBoolean, useForm, useFormFields } from 'lib-common/form/hooks'
-import type {
-  DocumentTemplateSummary,
-  ChildDocumentType
-} from 'lib-common/generated/api-types/document'
+import type { ChildDocumentType } from 'lib-common/generated/api-types/document'
 import { childDocumentTypes } from 'lib-common/generated/api-types/document'
-import type {
-  DocumentTemplateId,
-  UiLanguage
-} from 'lib-common/generated/api-types/shared'
+import type { UiLanguage } from 'lib-common/generated/api-types/shared'
 import { uiLanguages } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
-import { useMutationResult, useQueryResult } from 'lib-common/query'
+import { useQueryResult } from 'lib-common/query'
 import AddButton from 'lib-components/atoms/buttons/AddButton'
-import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
 import { SelectF } from 'lib-components/atoms/dropdowns/Select'
 import { CheckboxF } from 'lib-components/atoms/form/Checkbox'
 import MultiSelect from 'lib-components/atoms/form/MultiSelect'
 import Container, { ContentArea } from 'lib-components/layout/Container'
-import { Table, Tbody, Td, Th, Thead, Tr } from 'lib-components/layout/Table'
+import { Table, Tbody, Th, Thead, Tr } from 'lib-components/layout/Table'
 import {
   FixedSpaceColumn,
   FixedSpaceRow
 } from 'lib-components/layout/flex-helpers'
-import { DateRangePickerF } from 'lib-components/molecules/date-picker/DateRangePicker'
-import { H1, Label } from 'lib-components/typography'
+import { H1, H2, InformationText, Label } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import {
-  faCheck,
-  faCopy,
-  faFileExport,
-  faFileImport,
-  faPen,
-  faTimes,
-  faTrash
-} from 'lib-icons'
+import { faFileImport } from 'lib-icons'
 
-import { exportTemplate } from '../../../generated/api-clients/document'
 import { useTranslation } from '../../../state/i18n'
 import { renderResult } from '../../async-rendering'
-import { FlexRow } from '../../common/styled/containers'
+import { ProcessCard } from '../processes/ProcessComponents'
+import { CreateProcessModal } from '../processes/ProcessSettings'
+import { processSteps, processWarnings } from '../processes/process-steps'
 import {
-  deleteDocumentTemplateMutation,
-  documentTemplateSummariesQuery,
-  updateDocumentTemplateValidityMutation
+  documentProcessesQuery,
+  documentTemplateSummariesQuery
 } from '../queries'
 
 import TemplateImportModal from './TemplateImportModal'
 import type { TemplateModalMode } from './TemplateModal'
 import TemplateModal from './TemplateModal'
+import TemplateRow from './TemplateRow'
 
-const validityForm = required(openEndedLocalDateRange())
-
-const ValidityEditor = React.memo(function ValidityEditor({
-  id,
-  validity,
-  onClose
-}: {
-  id: DocumentTemplateId
-  validity: DateRange
-  onClose: () => void
-}) {
-  const { i18n, lang } = useTranslation()
-  const { mutateAsync: updateDocumentTemplateValidity, isIdle } =
-    useMutationResult(updateDocumentTemplateValidityMutation)
-  const form = useForm(
-    validityForm,
-    () => openEndedLocalDateRange.fromRange(validity),
-    i18n.validationErrors
-  )
-
-  return (
-    <FixedSpaceRow $alignItems="center">
-      <DateRangePickerF bind={form} locale={lang} />
-      <IconOnlyButton
-        icon={faCheck}
-        aria-label={i18n.common.save}
-        onClick={async () => {
-          const result = await updateDocumentTemplateValidity({
-            templateId: id,
-            body: form.value()
-          })
-          if (result.isSuccess) {
-            onClose()
-          }
-        }}
-        disabled={!form.isValid() || !isIdle}
-      />
-      <IconOnlyButton
-        icon={faTimes}
-        aria-label={i18n.common.cancel}
-        onClick={onClose}
-        disabled={!isIdle}
-      />
-    </FixedSpaceRow>
-  )
-})
-
-const TemplateRow = React.memo(function TemplateRow({
-  template,
-  onDuplicate,
-  editingValidity,
-  onEditValidity,
-  onCloseEditValidity
-}: {
-  template: DocumentTemplateSummary
-  onDuplicate: () => void
-  editingValidity: boolean
-  onEditValidity: () => void
-  onCloseEditValidity: () => void
-}) {
-  const { i18n } = useTranslation()
-  const { mutateAsync: deleteDocumentTemplate } = useMutationResult(
-    deleteDocumentTemplateMutation
-  )
-  const exportUrl = useMemo(
-    () => exportTemplate({ templateId: template.id }).url.toString(),
-    [template.id]
-  )
-
-  return (
-    <Tr key={template.id} data-qa="template-row">
-      <Td data-qa="name">
-        <Link to={`/document-templates/${template.id}`}>{template.name}</Link>
-      </Td>
-      <Td>{i18n.documentTemplates.documentTypes[template.type]}</Td>
-      <Td>{i18n.documentTemplates.languages[template.language]}</Td>
-      <Td>
-        {editingValidity ? (
-          <ValidityEditor
-            id={template.id}
-            validity={template.validity}
-            onClose={onCloseEditValidity}
-          />
-        ) : (
-          <FixedSpaceRow $alignItems="center">
-            <span>{template.validity.format()}</span>
-            <IconOnlyButton
-              icon={faPen}
-              aria-label={i18n.common.edit}
-              onClick={onEditValidity}
-            />
-          </FixedSpaceRow>
-        )}
-      </Td>
-      <Td>{template.documentCount}</Td>
-      <Td>
-        {template.published
-          ? i18n.documentTemplates.templatesPage.published
-          : i18n.documentTemplates.templatesPage.draft}
-      </Td>
-      <Td>
-        <FixedSpaceRow>
-          <IconOnlyButton
-            icon={faCopy}
-            aria-label={i18n.common.copy}
-            onClick={onDuplicate}
-            data-qa="duplicate"
-          />
-          <IconOnlyButton
-            icon={faTrash}
-            aria-label={i18n.common.remove}
-            disabled={template.documentCount > 0}
-            onClick={() => deleteDocumentTemplate({ templateId: template.id })}
-          />
-          <a data-qa="export" href={exportUrl} target="_blank" rel="noreferrer">
-            <FontAwesomeIcon icon={faFileExport} fontSize="20px" />
-          </a>
-        </FixedSpaceRow>
-      </Td>
-    </Tr>
-  )
-})
+const SectionHeader = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+`
 
 const FilterLabel = styled(Label)`
   min-width: 180px;
@@ -207,6 +73,9 @@ export default React.memo(function DocumentTemplatesPage() {
   const t = i18n.documentTemplates
 
   const templates = useQueryResult(documentTemplateSummariesQuery())
+  const processes = useQueryResult(documentProcessesQuery())
+  const [processModalOpen, setProcessModalOpen] = useState(false)
+  const today = useMemo(() => LocalDate.todayInHelsinkiTz(), [])
 
   const [importModalOpen, { on: openImportModal, off: closeImportModal }] =
     useBoolean(false)
@@ -332,22 +201,9 @@ export default React.memo(function DocumentTemplatesPage() {
           </FixedSpaceRow>
         </FixedSpaceColumn>
         <Gap />
-        <FlexRow $justifyContent="flex-end">
-          <AddButton
-            flipped
-            onClick={openImportModal}
-            icon={faFileImport}
-            text={i18n.documentTemplates.templatesPage.import}
-            data-qa="import-template"
-          />
-          <Gap $horizontal $size="m" />
-          <AddButton
-            flipped
-            onClick={() => setTemplateModalMode({ type: 'new' })}
-            text={i18n.documentTemplates.templatesPage.add}
-            data-qa="create-template-button"
-          />
-        </FlexRow>
+        {processModalOpen && (
+          <CreateProcessModal onClose={() => setProcessModalOpen(false)} />
+        )}
         {templateModalMode && (
           <TemplateModal
             mode={templateModalMode}
@@ -359,48 +215,122 @@ export default React.memo(function DocumentTemplatesPage() {
             onClose={closeImportModal}
             onContinue={(data) => {
               closeImportModal()
-              setTemplateModalMode({ type: 'import', data })
+              setTemplateModalMode({ type: 'import', data, step: null })
             }}
           />
         )}
-        {renderResult(filteredTemplates, (data) => (
-          <>
-            <Table>
-              <Thead>
-                <Tr>
-                  <Th>{i18n.documentTemplates.templatesPage.name}</Th>
-                  <Th>{i18n.documentTemplates.templatesPage.type}</Th>
-                  <Th>{i18n.documentTemplates.templatesPage.language}</Th>
-                  <Th>{i18n.documentTemplates.templatesPage.validity}</Th>
-                  <Th>{i18n.documentTemplates.templatesPage.documentCount}</Th>
-                  <Th>{i18n.documentTemplates.templatesPage.status}</Th>
-                  <Th />
-                </Tr>
-              </Thead>
-              <Tbody>
-                {orderBy(
-                  data,
-                  [(t) => t.validity.start, (t) => t.name],
-                  ['desc', 'asc']
-                ).map((template) => (
-                  <TemplateRow
-                    key={template.id}
-                    template={template}
-                    onDuplicate={() =>
-                      setTemplateModalMode({
-                        type: 'duplicate',
-                        from: template.id
-                      })
-                    }
-                    editingValidity={editingValidityId === template.id}
-                    onEditValidity={() => setEditingValidityId(template.id)}
-                    onCloseEditValidity={() => setEditingValidityId(null)}
+        {renderResult(
+          combine(templates, processes, filteredTemplates),
+          ([allTemplates, allProcesses, visibleTemplates]) => {
+            const visibleIds = new Set(visibleTemplates.map((t) => t.id))
+            const processCards = orderBy(allProcesses, (p) => p.name)
+              .map((process) => {
+                const steps = processSteps(process, allTemplates)
+                return {
+                  process,
+                  steps,
+                  warnings: processWarnings(steps, today)
+                }
+              })
+              .filter(({ process, steps }) =>
+                steps.every((s) => s.templates.length === 0)
+                  ? language.value().length === 0 ||
+                    language.value().includes(process.language)
+                  : steps.some((s) =>
+                      s.templates.some((t) => visibleIds.has(t.id))
+                    )
+              )
+            const plainTemplates = visibleTemplates.filter(
+              (t) => t.process === null
+            )
+            return (
+              <>
+                <Gap />
+                <SectionHeader>
+                  <H2 $noMargin>{t.processes.title}</H2>
+                  <AddButton
+                    flipped
+                    onClick={() => setProcessModalOpen(true)}
+                    text={t.processes.newProcess}
+                    data-qa="create-process-button"
                   />
-                ))}
-              </Tbody>
-            </Table>
-          </>
-        ))}
+                </SectionHeader>
+                <Gap $size="s" />
+                <FixedSpaceColumn data-qa="process-list">
+                  {processCards.length === 0 && (
+                    <InformationText>{t.processes.noProcesses}</InformationText>
+                  )}
+                  {processCards.map(({ process, steps, warnings }) => (
+                    <ProcessCard
+                      key={process.id}
+                      process={process}
+                      steps={steps}
+                      warnings={warnings}
+                      visibleTemplateIds={visibleIds}
+                      onOpenTemplateModal={setTemplateModalMode}
+                    />
+                  ))}
+                </FixedSpaceColumn>
+                <Gap $size="XXL" />
+                <SectionHeader>
+                  <H2 $noMargin>{t.processes.plainTemplatesTitle}</H2>
+                  <FixedSpaceRow $spacing="L">
+                    <AddButton
+                      flipped
+                      onClick={openImportModal}
+                      icon={faFileImport}
+                      text={t.templatesPage.import}
+                      data-qa="import-template"
+                    />
+                    <AddButton
+                      flipped
+                      onClick={() =>
+                        setTemplateModalMode({ type: 'new', step: null })
+                      }
+                      text={t.templatesPage.add}
+                      data-qa="create-template-button"
+                    />
+                  </FixedSpaceRow>
+                </SectionHeader>
+                <Table data-qa="plain-templates-table">
+                  <Thead>
+                    <Tr>
+                      <Th>{t.templatesPage.name}</Th>
+                      <Th>{t.templatesPage.type}</Th>
+                      <Th>{t.templatesPage.language}</Th>
+                      <Th>{t.templatesPage.validity}</Th>
+                      <Th>{t.templatesPage.documentCount}</Th>
+                      <Th>{t.templatesPage.status}</Th>
+                      <Th />
+                    </Tr>
+                  </Thead>
+                  <Tbody>
+                    {orderBy(
+                      plainTemplates,
+                      [(t) => t.validity.start, (t) => t.name],
+                      ['desc', 'asc']
+                    ).map((template) => (
+                      <TemplateRow
+                        key={template.id}
+                        template={template}
+                        showLanguage
+                        onDuplicate={() =>
+                          setTemplateModalMode({
+                            type: 'duplicate',
+                            from: template.id
+                          })
+                        }
+                        editingValidity={editingValidityId === template.id}
+                        onEditValidity={() => setEditingValidityId(template.id)}
+                        onCloseEditValidity={() => setEditingValidityId(null)}
+                      />
+                    ))}
+                  </Tbody>
+                </Table>
+              </>
+            )
+          }
+        )}
       </ContentArea>
     </Container>
   )

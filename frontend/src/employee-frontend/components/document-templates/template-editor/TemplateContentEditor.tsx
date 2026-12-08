@@ -2,34 +2,20 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-import React, { useCallback, useContext, useMemo, useState } from 'react'
+import React, { useState } from 'react'
 import styled from 'styled-components'
 import { useLocation } from 'wouter'
 
 import { swapElements } from 'lib-common/array'
-import { openEndedLocalDateRange } from 'lib-common/form/fields'
-import {
-  useForm,
-  useFormElems,
-  useFormField,
-  useFormFields
-} from 'lib-common/form/hooks'
-import type {
-  DocumentTemplate,
-  ChildDocumentType
-} from 'lib-common/generated/api-types/document'
-import { childDocumentTypes } from 'lib-common/generated/api-types/document'
-import { uiLanguages } from 'lib-common/generated/api-types/shared'
+import { useForm, useFormElems, useFormField } from 'lib-common/form/hooks'
+import type { DocumentTemplate } from 'lib-common/generated/api-types/document'
 import LocalDate from 'lib-common/local-date'
 import { useMutationResult } from 'lib-common/query'
 import { AddButtonRow } from 'lib-components/atoms/buttons/AddButton'
 import { AsyncButton } from 'lib-components/atoms/buttons/AsyncButton'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
-import { SelectF } from 'lib-components/atoms/dropdowns/Select'
-import Checkbox, { CheckboxF } from 'lib-components/atoms/form/Checkbox'
-import { InputFieldF } from 'lib-components/atoms/form/InputField'
-import MultiSelect from 'lib-components/atoms/form/MultiSelect'
+import Checkbox from 'lib-components/atoms/form/Checkbox'
 import {
   localeByTemplateLanguage,
   TemplateLanguageProvider
@@ -41,26 +27,15 @@ import {
   FixedSpaceRow
 } from 'lib-components/layout/flex-helpers'
 import { ConfirmedMutation } from 'lib-components/molecules/ConfirmedMutation'
-import ExpandingInfo from 'lib-components/molecules/ExpandingInfo'
 import LabelValueList from 'lib-components/molecules/LabelValueList'
 import { InfoBox } from 'lib-components/molecules/MessageBoxes'
-import { DateRangePickerF } from 'lib-components/molecules/date-picker/DateRangePicker'
-import { H1, H2, Label } from 'lib-components/typography'
+import { H1, H2 } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import { placementTypes as placementTypeValues } from 'lib-customizations/common'
-import {
-  featureFlags,
-  additionalPlacementTypesForDocumentTemplates
-} from 'lib-customizations/employee'
+import { featureFlags } from 'lib-customizations/employee'
 import { faPen } from 'lib-icons'
 
 import { useTranslation } from '../../../state/i18n'
-import { UserContext } from '../../../state/user'
-import {
-  documentTemplateForm,
-  getTemplateFormInitialState,
-  templateContentForm
-} from '../forms'
+import { getTemplateFormInitialState, templateContentForm } from '../forms'
 import {
   forceUnpublishDocumentTemplateMutation,
   publishDocumentTemplateMutation,
@@ -68,9 +43,11 @@ import {
   updateDocumentTemplateContentMutation
 } from '../queries'
 
-import DeletionRulesEditor, {
-  useDeletionBasisOptions
-} from './DeletionRulesEditor'
+import TemplateBasicsFields, {
+  ProcessLink,
+  templateBasicsFromTemplate,
+  useTemplateBasicsForm
+} from './TemplateBasicsFields'
 import TemplateSectionModal from './TemplateSectionModal'
 import TemplateSectionView from './TemplateSectionView'
 
@@ -244,7 +221,7 @@ const BasicsSection = React.memo(function BasicsSection({
           <Button
             appearance="inline"
             onClick={() => setEditing(true)}
-            text="Muokkaa lomakkeen perustietoja"
+            text={i18n.documentTemplates.templateEditor.editBasics}
             icon={faPen}
           />
         )}
@@ -278,26 +255,67 @@ const BasicsSection = React.memo(function BasicsSection({
                     }
                   ]
                 : []),
+              ...(template.process
+                ? [
+                    {
+                      label: i18n.documentTemplates.templateModal.process,
+                      value: (
+                        <ProcessLink processId={template.process.id}>
+                          {template.process.name}
+                        </ProcessLink>
+                      )
+                    },
+                    {
+                      label: i18n.documentTemplates.templateModal.processStep,
+                      value: `${i18n.documentTemplates.processes.step(template.process.step)} · ${template.process.documentShortName}`
+                    }
+                  ]
+                : []),
               {
                 label: i18n.documentTemplates.templateModal.placementTypes,
                 value: template.placementTypes
                   .map((t) => i18n.placement.type[t])
                   .join(', ')
               },
-              {
-                label:
-                  i18n.documentTemplates.templateModal.processDefinitionNumber,
-                value: template.processDefinitionNumber
-              },
-              {
-                label:
-                  i18n.documentTemplates.templateModal.archiveDurationMonths,
-                value: template.archiveDurationMonths ?? '-'
-              },
-              {
-                label: 'Asiakirja arkistoitavissa',
-                value: template.archiveExternally ? 'Kyllä' : 'Ei'
-              },
+              ...(template.process
+                ? [
+                    {
+                      label:
+                        i18n.documentTemplates.templateModal
+                          .processDefinitionNumber,
+                      value: template.processDefinitionNumber
+                    },
+                    {
+                      label:
+                        i18n.documentTemplates.templateModal
+                          .archiveDurationMonths,
+                      value: template.archiveDurationMonths ?? '-'
+                    },
+                    {
+                      label:
+                        i18n.documentTemplates.templateModal.archiveExternally,
+                      value: template.archiveExternally
+                        ? i18n.common.yes
+                        : i18n.common.no
+                    },
+                    ...(template.confidentiality
+                      ? [
+                          {
+                            label:
+                              i18n.documentTemplates.templateModal
+                                .confidentialityDuration,
+                            value: template.confidentiality.durationYears
+                          },
+                          {
+                            label:
+                              i18n.documentTemplates.templateModal
+                                .confidentialityBasis,
+                            value: template.confidentiality.basis
+                          }
+                        ]
+                      : [])
+                  ]
+                : []),
               {
                 label: i18n.documentTemplates.templateModal.deletionRetention,
                 value: `${template.deletionRetentionDays} ${i18n.common.days} ${
@@ -324,7 +342,7 @@ const BasicsSection = React.memo(function BasicsSection({
         </GrovingDiv>
         <FixedSpaceColumn $spacing="xxs">
           <span>{template.legalBasis}</span>
-          {template.confidentiality && (
+          {template.confidential && (
             <span>{i18n.documentTemplates.templateEditor.confidential}</span>
           )}
         </FixedSpaceColumn>
@@ -340,221 +358,14 @@ const BasicsEditor = React.memo(function BasicsEditor({
   template: DocumentTemplate
   onClose: () => void
 }) {
-  const { i18n, lang } = useTranslation()
-  const { featureConfig } = useContext(UserContext)
-  const allowEnglishForAllTypes =
-    featureConfig?.allowEnglishChildDocumentsForAllTypes
-
-  const typeOptions = useMemo(
-    () =>
-      childDocumentTypes.map((option) => ({
-        domValue: option,
-        value: option,
-        label: i18n.documentTemplates.documentTypes[option]
-      })),
-    [i18n.documentTemplates]
-  )
-
-  const deletionBasisOptions = useDeletionBasisOptions()
-
-  const getLanguageOptions = useCallback(
-    (type: ChildDocumentType) => {
-      const englishAllowed = type === 'CITIZEN_BASIC' || allowEnglishForAllTypes
-      return uiLanguages
-        .filter((option) => option !== 'EN' || englishAllowed)
-        .map((option) => ({
-          domValue: option,
-          value: option,
-          label: i18n.documentTemplates.languages[option]
-        }))
-    },
-    [i18n.documentTemplates, allowEnglishForAllTypes]
-  )
-
-  const form = useForm(
-    documentTemplateForm,
-    () => ({
-      name: template.name,
-      type: {
-        domValue: template.type,
-        options: typeOptions
-      },
-      placementTypes: template.placementTypes,
-      language: {
-        domValue: template.language,
-        options: getLanguageOptions(template.type)
-      },
-      confidential: template.confidentiality !== null,
-      confidentialityDurationYears:
-        template.confidentiality?.durationYears?.toString() ?? '',
-      confidentialityBasis: template.confidentiality?.basis ?? '',
-      legalBasis: template.legalBasis,
-      validity: openEndedLocalDateRange.fromRange(template.validity),
-      processDefinitionNumber: template.processDefinitionNumber ?? '',
-      archiveDurationMonths: template.archiveDurationMonths?.toString() ?? '0',
-      archiveExternally: template.archiveExternally ?? false,
-      endDecisionWhenUnitChanges: template.endDecisionWhenUnitChanges ?? true,
-      deletionRetentionDays: template.deletionRetentionDays.toString(),
-      deletionRetentionBasis: {
-        domValue: template.deletionRetentionBasis,
-        options: deletionBasisOptions
-      }
-    }),
-    {
-      ...i18n.validationErrors
-    },
-    {
-      onUpdate: (_, next, form) => {
-        const shape = form.shape()
-        const type = shape.type.validate(next.type)
-        if (type.isValid) {
-          const options = getLanguageOptions(type.value)
-          return {
-            ...next,
-            language: {
-              options,
-              domValue: options.some(
-                (o) => o.domValue === next.language.domValue
-              )
-                ? next.language.domValue
-                : 'FI'
-            }
-          }
-        } else {
-          return next
-        }
-      }
-    }
-  )
-
-  const {
-    name,
-    type,
-    placementTypes,
-    language,
-    confidential,
-    confidentialityDurationYears,
-    confidentialityBasis,
-    legalBasis,
-    validity,
-    processDefinitionNumber,
-    archiveDurationMonths,
-    archiveExternally,
-    endDecisionWhenUnitChanges,
-    deletionRetentionDays,
-    deletionRetentionBasis
-  } = useFormFields(form)
+  const { i18n } = useTranslation()
+  const form = useTemplateBasicsForm(templateBasicsFromTemplate(template), {
+    includeMigratedTypes: true
+  })
 
   return (
     <FixedSpaceColumn>
-      <div>
-        <Label>{i18n.documentTemplates.templateModal.name}</Label>
-        <InputFieldF bind={name} hideErrorsBeforeTouched data-qa="name-input" />
-        <Gap />
-        <Label>{i18n.documentTemplates.templateModal.validity}</Label>
-        <DateRangePickerF bind={validity} locale={lang} />
-        <Gap />
-        <Label>{i18n.documentTemplates.templateModal.type}</Label>
-        <SelectF bind={type} data-qa="type-select" />
-        <Gap />
-        {type.isValid() && getDocumentCategory(type.value()) === 'decision' && (
-          <>
-            <CheckboxF
-              bind={endDecisionWhenUnitChanges}
-              label={
-                i18n.documentTemplates.templateModal.endDecisionWhenUnitChanges
-              }
-            />
-            <Gap />
-          </>
-        )}
-        <Label>{i18n.documentTemplates.templateModal.placementTypes}</Label>
-        <MultiSelect
-          value={placementTypes.state}
-          options={[
-            ...placementTypeValues,
-            ...(additionalPlacementTypesForDocumentTemplates ?? [])
-          ]}
-          onChange={placementTypes.set}
-          getOptionId={(pt) => pt}
-          getOptionLabel={(pt) => i18n.placement.type[pt]}
-          placeholder={i18n.common.select}
-        />
-        <Gap />
-        <Label>{i18n.documentTemplates.templateModal.language}</Label>
-        <SelectF bind={language} />
-        <Gap />
-        <Label>{i18n.documentTemplates.templateModal.legalBasis}</Label>
-        <InputFieldF bind={legalBasis} hideErrorsBeforeTouched />
-        <Gap />
-        <CheckboxF
-          bind={confidential}
-          label={i18n.documentTemplates.templateModal.confidential}
-        />
-        {confidential.state && (
-          <>
-            <Gap />
-            <Label>
-              {i18n.documentTemplates.templateModal.confidentialityDuration}
-            </Label>
-            <InputFieldF
-              data-qa="confidentiality-duration-years"
-              bind={confidentialityDurationYears}
-              type="number"
-              hideErrorsBeforeTouched
-            />
-            <Gap />
-            <Label>
-              {i18n.documentTemplates.templateModal.confidentialityBasis}
-            </Label>
-            <InputFieldF
-              data-qa="confidentiality-basis"
-              bind={confidentialityBasis}
-              hideErrorsBeforeTouched
-            />
-          </>
-        )}
-        <Gap />
-        <ExpandingInfo
-          info={
-            i18n.documentTemplates.templateModal.processDefinitionNumberInfo
-          }
-          width="auto"
-        >
-          <Label>
-            {i18n.documentTemplates.templateModal.processDefinitionNumber}
-          </Label>
-        </ExpandingInfo>
-        <InputFieldF
-          bind={processDefinitionNumber}
-          hideErrorsBeforeTouched
-          data-qa="process-definition-number"
-        />
-        {processDefinitionNumber.state.trim().length > 0 && (
-          <>
-            <Gap />
-            <Label>
-              {i18n.documentTemplates.templateModal.archiveDurationMonths}
-            </Label>
-            <InputFieldF
-              bind={archiveDurationMonths}
-              type="number"
-              hideErrorsBeforeTouched
-            />
-          </>
-        )}
-        <Gap />
-        <CheckboxF
-          bind={archiveExternally}
-          label={i18n.documentTemplates.templateModal.archiveExternally}
-          data-qa="archive-externally-checkbox"
-        />
-        <Gap />
-        <DeletionRulesEditor
-          retentionDays={deletionRetentionDays}
-          retentionBasis={deletionRetentionBasis}
-        />
-      </div>
+      <TemplateBasicsFields form={form} />
       <FixedSpaceRow $justifyContent="flex-end">
         <Button onClick={onClose} text={i18n.common.cancel} />
         <MutateButton

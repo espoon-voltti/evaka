@@ -6,10 +6,13 @@ package evaka.core.caseprocess
 
 import evaka.core.document.childdocument.ChildDocumentDetails
 import evaka.core.document.childdocument.DocumentStatus
+import evaka.core.document.isLastStep
+import evaka.core.document.isMultiStep
 import evaka.core.shared.ApplicationId
 import evaka.core.shared.ArchiveProcessType
 import evaka.core.shared.CaseProcessId
 import evaka.core.shared.ChildDocumentId
+import evaka.core.shared.DocumentProcessId
 import evaka.core.shared.EvakaUserId
 import evaka.core.shared.FeatureConfig
 import evaka.core.shared.FeeDecisionId
@@ -87,6 +90,7 @@ fun Database.Transaction.insertCaseProcess(
     organization: String,
     archiveDurationMonths: Int,
     migrated: Boolean = false,
+    documentProcessId: DocumentProcessId? = null,
 ): CaseProcess {
     execute {
         sql(
@@ -96,7 +100,7 @@ fun Database.Transaction.insertCaseProcess(
     return createQuery {
         sql(
             """
-    INSERT INTO case_process (process_definition_number, year, number, organization, archive_duration_months, migrated)
+    INSERT INTO case_process (process_definition_number, year, number, organization, archive_duration_months, migrated, document_process_id)
     VALUES (
         ${bind(processDefinitionNumber)}, 
         ${bind(year)},
@@ -107,7 +111,8 @@ fun Database.Transaction.insertCaseProcess(
         ), 0) + 1,
         ${bind(organization)},
         ${bind(archiveDurationMonths)},
-        ${bind(migrated)}
+        ${bind(migrated)},
+        ${bind(documentProcessId)}
     )
     RETURNING id, case_identifier, process_definition_number, year, number, organization, archive_duration_months, migrated, '[]'::jsonb AS history
 """,
@@ -159,6 +164,15 @@ fun Database.Read.getCaseProcessByChildDocumentId(documentId: ChildDocumentId): 
         ?.let { processId -> getCaseProcess(processId) }
 }
 
+/** Child documents belonging to a case process, in the order they were created. */
+fun Database.Read.getCaseProcessDocuments(processId: CaseProcessId): List<ChildDocumentId> =
+    createQuery {
+        sql(
+            "SELECT id FROM child_document WHERE process_id = ${bind(processId)} ORDER BY created_at",
+        )
+    }
+    .toList()
+
 fun Database.Read.getCaseProcessByApplicationId(applicationId: ApplicationId): CaseProcess? {
     return createQuery {
         sql("SELECT process_id FROM application WHERE id = ${bind(applicationId)}")
@@ -187,19 +201,33 @@ fun Database.Read.getCaseProcessByVoucherValueDecisionId(
         ?.let { processId -> getCaseProcess(processId) }
 }
 
-fun Database.Transaction.deleteProcessById(processId: CaseProcessId) {
-    execute { sql("DELETE FROM case_process WHERE id = ${bind(processId)}") }
-}
-
+/** Applications own their case process exclusively, so it always goes with them. */
 fun Database.Transaction.deleteCaseProcesses(processIds: List<CaseProcessId>) {
     if (processIds.isEmpty()) return
     execute { sql("DELETE FROM case_process WHERE id = ANY(${bind(processIds)})") }
 }
 
-fun deleteProcessByDocumentId(tx: Database.Transaction, documentId: ChildDocumentId) {
-    tx.createQuery { sql("SELECT process_id FROM child_document WHERE id = ${bind(documentId)}") }
-        .exactlyOneOrNull<CaseProcessId?>()
-        ?.also { processId -> tx.deleteProcessById(processId) }
+fun Database.Read.getChildDocumentCaseProcessId(documentId: ChildDocumentId): CaseProcessId? =
+    createQuery {
+        sql("SELECT process_id FROM child_document WHERE id = ${bind(documentId)}")
+    }
+    .exactlyOneOrNull()
+
+/**
+ * Deletes the given case processes, but only those that no longer have any document attached. A
+ * case process may hold several documents, and the survivors would lose their case identifier.
+ */
+fun Database.Transaction.deleteOrphanedCaseProcesses(processIds: List<CaseProcessId>) {
+    if (processIds.isEmpty()) return
+    execute {
+        sql(
+            """
+    DELETE FROM case_process cp
+    WHERE cp.id = ANY(${bind(processIds)})
+        AND NOT EXISTS (SELECT 1 FROM child_document cd WHERE cd.process_id = cp.id)
+""",
+        )
+    }
 }
 
 fun Database.Transaction.insertCaseProcessHistoryRow(
@@ -234,6 +262,14 @@ fun updateDocumentCaseProcessHistory(
     now: HelsinkiDateTime,
     userId: EvakaUserId,
 ) {
+    // In a multi-step process the earlier steps only gather input for the case: the last step's
+    // document drives the phases, and it keeps the case at least in preparation while it exists
+    val step = document.template.process
+    if (step != null && !step.isLastStep) return
+    val minimumState =
+        if (step != null && step.isMultiStep) CaseProcessState.PREPARATION
+        else CaseProcessState.INITIAL
+
     val process = tx.getCaseProcessByChildDocumentId(document.id) ?: return
 
     val currentProcessState = process.history.lastOrNull()?.state ?: return
@@ -263,14 +299,14 @@ fun updateDocumentCaseProcessHistory(
                 else CaseProcessState.COMPLETED
             }
         }
-    val newStateIndex = CaseProcessState.entries.indexOf(newProcessState)
+    val newStateIndex = CaseProcessState.entries.indexOf(maxOf(newProcessState, minimumState))
 
     when {
         newStateIndex > currentStateIndex -> {
             // moving forwards
             tx.insertCaseProcessHistoryRow(
                 processId = process.id,
-                state = newProcessState,
+                state = CaseProcessState.entries[newStateIndex],
                 now = now,
                 userId = userId,
             )

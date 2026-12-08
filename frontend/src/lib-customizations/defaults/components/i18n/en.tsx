@@ -200,8 +200,7 @@ const components: Translations = {
     organizationName:
       'City of Espoo pre-primary education and early childhood education',
     archiveDurationMonths: 'Archiving period',
-    primaryDocument: 'Primary document',
-    secondaryDocuments: 'Other documents',
+    documents: 'Documents',
     documentId: 'Document identifier',
     createdAt: 'Creation date',
     createdBy: 'Creator',

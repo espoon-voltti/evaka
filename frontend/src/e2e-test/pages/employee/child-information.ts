@@ -420,50 +420,31 @@ export class PedagogicalDocumentsSection extends Section {
 }
 
 export class ChildDocumentsSection extends Section {
-  createInternalDocumentButton: Element
-  createDecisionDocumentButton: Element
-  createExternalDocumentButton: Element
-  internalHeader: Element
-  decisionHeader: Element
-  externalHeader: Element
+  openNewCaseButton: Element
+  createPlainDocumentButton: Element
+  casesHeader: Element
+  plainHeader: Element
   createModalTemplateSelect: Select
+  createModalProcessSelect: Select
+  createModalCaseTemplateName: Element
   modalOk: Element
   modalConfirm: Checkbox
 
   constructor(page: Page, root: Element) {
     super(page, root)
-    this.createInternalDocumentButton = page.findByDataQa(
-      'create-internal-document'
-    )
-    this.createDecisionDocumentButton = page.findByDataQa(
-      'create-decision-document'
-    )
-    this.createExternalDocumentButton = page.findByDataQa(
-      'create-external-document'
-    )
-    this.internalHeader = page.findByDataQa('child-documents-title-internal')
-    this.decisionHeader = page.findByDataQa('child-documents-title-decision')
-    this.externalHeader = page.findByDataQa('child-documents-title-external')
+    this.openNewCaseButton = page.findByDataQa('open-new-case')
+    this.createPlainDocumentButton = page.findByDataQa('create-plain-document')
+    this.casesHeader = page.findByDataQa('child-documents-title-cases')
+    this.plainHeader = page.findByDataQa('child-documents-title-plain')
     this.createModalTemplateSelect = new Select(
       page.findByDataQa('template-select')
     )
+    this.createModalProcessSelect = new Select(
+      page.findByDataQa('process-select')
+    )
+    this.createModalCaseTemplateName = page.findByDataQa('case-template-name')
     this.modalOk = page.findByDataQa('modal-okBtn')
     this.modalConfirm = new Checkbox(page.findByDataQa('confirmation'))
-  }
-
-  async assertInternalChildDocuments(expectedRows: { id: UUID }[]) {
-    const rows = this.page
-      .findByDataQa('table-of-internal-child-documents')
-      .findAllByDataQa('child-document-row')
-    await expect(rows).toHaveCount(expectedRows.length)
-    await Promise.all(
-      expectedRows.map(async (expected, index) => {
-        const row = rows.nth(index)
-        await expect(
-          row.findByDataQa(`child-document-${expected.id}`)
-        ).toBeVisible()
-      })
-    )
   }
 
   async openChildDocument(id: UUID) {
@@ -474,55 +455,60 @@ export class ChildDocumentsSection extends Section {
     return new ChildDocumentPage(this.page)
   }
 
-  readonly internalChildDocumentRows = this.page
-    .findByDataQa('table-of-internal-child-documents')
+  async assertPlainDocuments(expectedRows: { id: UUID }[]) {
+    await expect(this.plainDocumentRows).toHaveCount(expectedRows.length)
+    await Promise.all(
+      expectedRows.map(async (expected, index) => {
+        await expect(
+          this.plainDocumentRows
+            .nth(index)
+            .findByDataQa(`child-document-${expected.id}`)
+        ).toBeVisible()
+      })
+    )
+  }
+
+  readonly caseCards = this.page
+    .findByDataQa('child-document-cases')
+    .findAllByDataQa('case-card')
+
+  caseCard(nth: number) {
+    const card = this.caseCards.nth(nth)
+    return {
+      title: card.findByDataQa('case-title'),
+      identifier: card.findByDataQa('case-identifier'),
+      phase: card.findByDataQa('case-phase'),
+      documentRows: card.findAllByDataQa('child-document-row'),
+      nextStepButton: card.findByDataQa('next-step'),
+      repeatStepButton: card.findByDataQa('repeat-step'),
+      closeCaseButton: card.findByDataQa('close-case')
+    }
+  }
+
+  readonly caseDocumentRows = this.page
+    .findByDataQa('child-document-cases')
     .findAllByDataQa('child-document-row')
 
-  internalChildDocuments(nth: number) {
-    const row = this.page
-      .findByDataQa('table-of-internal-child-documents')
-      .findAllByDataQa('child-document-row')
-      .nth(nth)
+  caseDocuments(nth: number) {
+    return this.documentRow(this.caseDocumentRows.nth(nth))
+  }
 
+  readonly plainDocumentRows = this.page
+    .findByDataQa('plain-child-documents')
+    .findAllByDataQa('child-document-row')
+
+  plainDocuments(nth: number) {
+    return this.documentRow(this.plainDocumentRows.nth(nth))
+  }
+
+  private documentRow(row: Element) {
     return {
       openLink: row.findByDataQa('open-document'),
       status: row.findByDataQa('document-status'),
       modified: row.findByDataQa('document-modified-at'),
-      published: row.findByDataQa('document-published-at')
-    }
-  }
-
-  readonly externalChildDocumentRows = this.page
-    .findByDataQa('table-of-external-child-documents')
-    .findAllByDataQa('child-document-row')
-
-  externalChildDocuments(nth: number) {
-    const row = this.page
-      .findByDataQa('table-of-external-child-documents')
-      .findAllByDataQa('child-document-row')
-      .nth(nth)
-
-    return {
-      openLink: row.findByDataQa('open-document'),
-      status: row.findByDataQa('document-status'),
+      published: row.findByDataQa('document-published-at'),
       sent: row.findByDataQa('document-sent-at'),
-      answered: row.findByDataQa('document-answered-at')
-    }
-  }
-
-  readonly decisionChildDocumentRows = this.page
-    .findByDataQa('table-of-decision-child-documents')
-    .findAllByDataQa('child-document-row')
-
-  decisionChildDocuments(nth: number) {
-    const row = this.page
-      .findByDataQa('table-of-decision-child-documents')
-      .findAllByDataQa('child-document-row')
-      .nth(nth)
-
-    return {
-      openLink: row.findByDataQa('open-document'),
-      status: row.findByDataQa('document-status'),
+      answered: row.findByDataQa('document-answered-at'),
       validity: row.findByDataQa('decision-validity'),
       setDecisionValidity: async (start: LocalDate, end: LocalDate | null) => {
         await row.findByDataQa('edit-decision-validity').click()

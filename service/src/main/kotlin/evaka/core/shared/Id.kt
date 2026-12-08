@@ -84,6 +84,10 @@ sealed interface DatabaseTable {
 
     sealed class DecisionIndividualReasoning : DatabaseTable
 
+    sealed class DocumentProcess : DatabaseTable
+
+    sealed class DocumentProcessStep : DatabaseTable
+
     sealed class DocumentTemplate : DatabaseTable
 
     sealed class Employee : DatabaseTable
@@ -288,6 +292,10 @@ typealias DecisionId = Id<DatabaseTable.Decision>
 typealias DecisionGenericReasoningId = Id<DatabaseTable.DecisionGenericReasoning>
 
 typealias DecisionIndividualReasoningId = Id<DatabaseTable.DecisionIndividualReasoning>
+
+typealias DocumentProcessId = Id<DatabaseTable.DocumentProcess>
+
+typealias DocumentProcessStepId = Id<DatabaseTable.DocumentProcessStep>
 
 typealias DocumentTemplateId = Id<DatabaseTable.DocumentTemplate>
 
