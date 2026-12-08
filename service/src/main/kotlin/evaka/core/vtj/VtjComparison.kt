@@ -14,6 +14,10 @@ import java.time.temporal.ChronoUnit
  */
 data class VtjFieldDifference(val field: String, val details: Map<String, Any?> = emptyMap())
 
+/**
+ * A blank address field, residence code or native language equals a missing one, because eVaka
+ * stores both as an empty string.
+ */
 fun compareVtjPersons(soap: VtjPerson, dvv: VtjPerson): List<VtjFieldDifference> {
     val differences =
         VtjDifferences(
@@ -26,7 +30,11 @@ fun compareVtjPersons(soap: VtjPerson, dvv: VtjPerson): List<VtjFieldDifference>
         text("ssn", soap.ssn.value, dvv.ssn.value)
         address("residentialAddress", soap.residentialAddress, dvv.residentialAddress)
         mailingAddressPeriods(soap.mailingAddressPeriods, dvv.mailingAddressPeriods)
-        code("nativeLanguage", soap.nativeLanguage?.code, dvv.nativeLanguage?.code)
+        code(
+            "nativeLanguage",
+            soap.nativeLanguage?.code?.takeIf { it.isNotBlank() },
+            dvv.nativeLanguage?.code?.takeIf { it.isNotBlank() },
+        )
         code(
             "restrictedDetails.enabled",
             soap.restrictedDetails?.enabled ?: false,
@@ -40,11 +48,15 @@ fun compareVtjPersons(soap: VtjPerson, dvv: VtjPerson): List<VtjFieldDifference>
         date("dateOfDeath", soap.dateOfDeath, dvv.dateOfDeath)
         // SOAP keeps the residence code of a person who has moved abroad, but DVV ends it
         if (
-            !(dvv.residenceCode.isNullOrEmpty() &&
+            !(dvv.residenceCode.isNullOrBlank() &&
                 soap.residentialAddress?.streetAddress.isNullOrBlank() &&
                 dvv.residentialAddress?.streetAddress.isNullOrBlank())
         ) {
-            text("residenceCode", soap.residenceCode, dvv.residenceCode)
+            text(
+                "residenceCode",
+                soap.residenceCode?.takeIf { it.isNotBlank() },
+                dvv.residenceCode?.takeIf { it.isNotBlank() },
+            )
         }
         code("municipalityOfResidence", soap.municipalityOfResidence, dvv.municipalityOfResidence)
         code(

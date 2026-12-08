@@ -30,12 +30,19 @@ class VtjComparisonTest {
     }
 
     @Test
-    fun `a blank address field equals a missing one`() {
+    fun `a blank field equals a missing one`() {
         assertEquals(
             emptyList(),
             compareVtjPersons(
                 person.copy(residentialAddress = PersonAddress("", "", "")),
                 person.copy(residentialAddress = null),
+            ),
+        )
+        assertEquals(
+            emptyList(),
+            compareVtjPersons(
+                person.copy(residenceCode = "", nativeLanguage = NativeLanguage(code = "")),
+                person.copy(residenceCode = null, nativeLanguage = null),
             ),
         )
     }
