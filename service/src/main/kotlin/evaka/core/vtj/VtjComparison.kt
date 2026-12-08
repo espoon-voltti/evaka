@@ -150,7 +150,10 @@ class VtjDifferences(private val restricted: Boolean) {
         text("$field.postalCode", soapAddress.postalCode, dvvAddress.postalCode)
         text("$field.postOffice", soapAddress.postOffice, dvvAddress.postOffice)
         text("$field.streetAddressSe", soapAddress.streetAddressSe, dvvAddress.streetAddressSe)
-        text("$field.postOfficeSe", soapAddress.postOfficeSe, dvvAddress.postOfficeSe)
+        // DVV often has no Swedish name for a post office, and then eVaka uses the Finnish name
+        if (dvvAddress.postOfficeSe != null) {
+            text("$field.postOfficeSe", soapAddress.postOfficeSe, dvvAddress.postOfficeSe)
+        }
     }
 
     fun mailingAddressPeriods(soap: List<MailingAddressPeriod>, dvv: List<MailingAddressPeriod>) {

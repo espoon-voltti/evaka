@@ -48,6 +48,30 @@ class VtjComparisonTest {
     }
 
     @Test
+    fun `a Swedish post office name that only SOAP has is not a difference`() {
+        val address = PersonAddress("PL 12", "65101", "VAASA")
+        fun withMailingAddress(address: PersonAddress) =
+            person.copy(
+                mailingAddressPeriods =
+                    listOf(
+                        MailingAddressPeriod(
+                            AddressPeriodType.MAILING,
+                            DateRange(LocalDate.of(2026, 1, 1), null),
+                            address,
+                        ),
+                    ),
+            )
+
+        assertEquals(
+            emptyList(),
+            compareVtjPersons(
+                withMailingAddress(address.copy(postOfficeSe = "VASA")),
+                withMailingAddress(address),
+            ),
+        )
+    }
+
+    @Test
     fun `a residence code that only SOAP has is a difference only when there is a domestic address`() {
         val soap = person.copy(residenceCode = "900000046J1B023 ")
 

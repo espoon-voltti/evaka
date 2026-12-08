@@ -360,6 +360,56 @@ class DvvChangesTest {
         )
     }
 
+    @Test
+    fun `the Finnish post office of a Swedish speaker's mailing address is not a difference when the postal code is the same`() {
+        val period =
+            AddressPeriodRow(
+                AddressPeriodType.MAILING,
+                DateRange(LocalDate.of(2020, 1, 27), null),
+                "Vaasagatan 34 016",
+                "65100",
+                "VAASA",
+            )
+        val predicted = stored("140965-924V").copy(language = "sv", addressPeriods = setOf(period))
+        val refreshed = predicted.copy(addressPeriods = setOf(period.copy(postOffice = "VASA")))
+
+        assertEquals(emptyList(), compareStoredVtjPersons(predicted, refreshed))
+        assertEquals(
+            listOf("mailingAddressPeriods.MAILING[0].postOffice"),
+            compareStoredVtjPersons(
+                    predicted.copy(language = "fi"),
+                    refreshed.copy(language = "fi"),
+                )
+                .map { it.field },
+        )
+
+        // The stored post office of another postal code is not used
+        assertEquals(
+            listOf(
+                "mailingAddressPeriods.MAILING[0].postalCode",
+                "mailingAddressPeriods.MAILING[0].postOffice",
+            ),
+            compareStoredVtjPersons(
+                    predicted,
+                    predicted.copy(
+                        addressPeriods =
+                            setOf(period.copy(postalCode = "65101", postOffice = "VASA")),
+                    ),
+                )
+                .map { it.field },
+        )
+
+        // A blank stored post office is not used
+        assertEquals(
+            listOf("mailingAddressPeriods.MAILING[0].postOffice"),
+            compareStoredVtjPersons(
+                    predicted,
+                    predicted.copy(addressPeriods = setOf(period.copy(postOffice = ""))),
+                )
+                .map { it.field },
+        )
+    }
+
     private fun stored(ssn: String) =
         StoredVtjPerson(
             ssn = Ssn.from(ssn),
