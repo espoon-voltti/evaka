@@ -138,23 +138,35 @@ fun isValidOn(start: DvvDate?, end: DvvDate?, date: LocalDate): Boolean =
         (end?.asLocalDate()?.let { it >= date } ?: true)
 
 /**
- * For example `Lauttasaarentie 32 B 18`: the apartment number has no leading zeros, `000` means no
- * apartment, and the division letter follows the apartment number.
+ * The street address in the format of VTJ. Examples with the [apartmentMarker] `as`:
+ *
+ * | katunumero | huoneistokirjain | huoneistonumero | jakokirjain | Result                  |
+ * |------------|------------------|-----------------|-------------|-------------------------|
+ * | 32         | B                | 018             |             | Lauttasaarentie 32 B 18 |
+ * | 1          |                  | 004             |             | Kiisajärvi 1 as 4       |
+ * | 1          |                  | 106             | t           | Norrbölevägen 1 as 106t |
+ * | 9          | A                | 000             | a           | Kauppakatu 9 Aa         |
+ * | 9          |                  | 000             |             | Kauppakatu 9            |
  */
-private fun KotimainenOsoite.streetAddress(streetName: String?): String? {
+private fun KotimainenOsoite.streetAddress(streetName: String?, apartmentMarker: String): String? {
     if (streetName.isNullOrBlank()) return null
-    val apartment = (huoneistonumero?.trimStart('0') ?: "") + (jakokirjain ?: "")
-    return listOf(streetName, katunumero, huoneistokirjain, apartment)
+    val apartmentNumber = huoneistonumero?.trimStart('0').orEmpty()
+    val stair = huoneistokirjain.orEmpty()
+    val division = jakokirjain.orEmpty()
+    val apartment =
+        if (apartmentNumber.isEmpty()) listOf(stair + division)
+        else listOf(stair.ifBlank { apartmentMarker }, apartmentNumber + division)
+    return (listOf(streetName, katunumero) + apartment)
         .filterNot { it.isNullOrBlank() }
         .joinToString(" ")
 }
 
 fun KotimainenOsoite.toPersonAddress(): PersonAddress? =
     PersonAddress(
-            streetAddress = streetAddress(katunimi?.fi ?: katunimi?.sv),
+            streetAddress = streetAddress(katunimi?.fi ?: katunimi?.sv, apartmentMarker = "as"),
             postalCode = postinumero,
             postOffice = postitoimipaikka?.fi ?: postitoimipaikka?.sv,
-            streetAddressSe = streetAddress(katunimi?.sv),
+            streetAddressSe = streetAddress(katunimi?.sv, apartmentMarker = "bst"),
             postOfficeSe = postitoimipaikka?.sv,
         )
         .takeUnless { it.isBlank() }

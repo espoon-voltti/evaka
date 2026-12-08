@@ -8,7 +8,9 @@ import evaka.core.dvv.DvvBasicInfo
 import evaka.core.dvv.DvvBasicInfoResponse
 import evaka.core.dvv.DvvDate
 import evaka.core.dvv.DvvSsn
+import evaka.core.dvv.DvvText
 import evaka.core.dvv.HuoltajaSuppea
+import evaka.core.dvv.KotimainenOsoite
 import evaka.core.identity.Ssn
 import evaka.core.shared.config.defaultJsonMapperBuilder
 import evaka.core.shared.domain.DateRange
@@ -24,7 +26,7 @@ class DvvPersonMapperTest {
     private val today = LocalDate.of(2026, 11, 6)
 
     @Test
-    fun `an apartment number has no leading zeros, and 000 means no apartment, with or without a stair letter`() {
+    fun `an apartment number has no leading zeros, 000 means no apartment, and an apartment without a stair letter has a marker`() {
         val rows = basicInfo("apartment-number-000.json")
 
         val withoutStair = person(rows, "031057-999X")
@@ -49,7 +51,7 @@ class DvvPersonMapperTest {
 
         assertEquals(
             PersonAddress(
-                streetAddress = "Kiisajärvi 1 4",
+                streetAddress = "Kiisajärvi 1 as 4",
                 postalCode = "99950",
                 postOffice = "KARIGASNIEMI",
                 streetAddressSe = null,
@@ -79,8 +81,24 @@ class DvvPersonMapperTest {
         assertEquals("Maringatan 14 C 12", swedishSpeaker.residentialAddress?.streetAddressSe)
 
         val swedishStreet = person(rows, "160185-980N").residentialAddress
-        assertEquals("Norrbölevägen 1 106t", swedishStreet?.streetAddress)
-        assertEquals("Norrbölevägen 1 106t", swedishStreet?.streetAddressSe)
+        assertEquals("Norrbölevägen 1 as 106t", swedishStreet?.streetAddress)
+        assertEquals("Norrbölevägen 1 bst 106t", swedishStreet?.streetAddressSe)
+    }
+
+    @Test
+    fun `without an apartment number, the division letter follows the stair letter`() {
+        val address =
+            KotimainenOsoite(
+                tietoryhma = "VAKINAINEN_KOTIMAINEN_OSOITE",
+                katunimi = DvvText(fi = "Kauppakatu", sv = "Handelsgatan"),
+                katunumero = "9",
+                huoneistokirjain = "A",
+                huoneistonumero = "000",
+                jakokirjain = "a",
+            )
+
+        assertEquals("Kauppakatu 9 Aa", address.toPersonAddress()?.streetAddress)
+        assertEquals("Handelsgatan 9 Aa", address.toPersonAddress()?.streetAddressSe)
     }
 
     @Test
