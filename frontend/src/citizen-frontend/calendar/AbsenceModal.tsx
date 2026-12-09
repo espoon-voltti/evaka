@@ -151,7 +151,7 @@ export default React.memo(function AbsenceModal({
       .reduce((sum, r) => sum + r.durationInDays(), 0) > 1
 
   const selectableChildren = reservationsResponse.children.filter(
-    (child) => child.upcomingPlacementType !== null
+    (child) => child.currentOrNextPlacement !== null
   )
   const notYetReservableHolidayPeriods =
     selectedRange && selectedChildren.isValid()

@@ -917,10 +917,13 @@ class ReservationControllerCitizenIntegrationTest : FullApplicationTest(resetDbB
                             preferredName = "",
                             duplicateOf = null,
                             imageId = null,
-                            upcomingPlacementType = PlacementType.PRESCHOOL_DAYCARE,
+                            currentOrNextPlacement =
+                                CurrentOrNextReservablePlacement(
+                                    type = PlacementType.PRESCHOOL_DAYCARE,
+                                    startDate = localMonday,
+                                    unitName = daycare.name,
+                                ),
                             monthSummaries = emptyList(),
-                            upcomingPlacementStartDate = localMonday,
-                            upcomingPlacementUnitName = daycare.name,
                         ),
                         ReservationChild(
                             id = child2.id,
@@ -929,10 +932,13 @@ class ReservationControllerCitizenIntegrationTest : FullApplicationTest(resetDbB
                             preferredName = "",
                             duplicateOf = null,
                             imageId = null,
-                            upcomingPlacementType = PlacementType.DAYCARE,
+                            currentOrNextPlacement =
+                                CurrentOrNextReservablePlacement(
+                                    type = PlacementType.DAYCARE,
+                                    startDate = localFridayLastWeek,
+                                    unitName = daycare.name,
+                                ),
                             monthSummaries = emptyList(),
-                            upcomingPlacementStartDate = localFridayLastWeek,
-                            upcomingPlacementUnitName = daycare.name,
                         ),
                         ReservationChild(
                             id = child3.id,
@@ -941,10 +947,13 @@ class ReservationControllerCitizenIntegrationTest : FullApplicationTest(resetDbB
                             preferredName = "",
                             duplicateOf = null,
                             imageId = null,
-                            upcomingPlacementType = PlacementType.PRESCHOOL,
+                            currentOrNextPlacement =
+                                CurrentOrNextReservablePlacement(
+                                    type = PlacementType.PRESCHOOL,
+                                    startDate = localMonday,
+                                    unitName = daycare.name,
+                                ),
                             monthSummaries = emptyList(),
-                            upcomingPlacementStartDate = localMonday,
-                            upcomingPlacementUnitName = daycare.name,
                         ),
                         // child4 has no placements => not included
                     ),
@@ -1108,10 +1117,13 @@ class ReservationControllerCitizenIntegrationTest : FullApplicationTest(resetDbB
                             preferredName = "",
                             duplicateOf = null,
                             imageId = null,
-                            upcomingPlacementType = PlacementType.DAYCARE,
+                            currentOrNextPlacement =
+                                CurrentOrNextReservablePlacement(
+                                    type = PlacementType.DAYCARE,
+                                    startDate = localSundayLastWeek,
+                                    unitName = roundTheClockDaycare.name,
+                                ),
                             monthSummaries = emptyList(),
-                            upcomingPlacementStartDate = localSundayLastWeek,
-                            upcomingPlacementUnitName = roundTheClockDaycare.name,
                         ),
                         ReservationChild(
                             id = child2.id,
@@ -1120,10 +1132,13 @@ class ReservationControllerCitizenIntegrationTest : FullApplicationTest(resetDbB
                             preferredName = "",
                             duplicateOf = null,
                             imageId = null,
-                            upcomingPlacementType = PlacementType.DAYCARE,
+                            currentOrNextPlacement =
+                                CurrentOrNextReservablePlacement(
+                                    type = PlacementType.DAYCARE,
+                                    startDate = localSundayLastWeek,
+                                    unitName = daycare.name,
+                                ),
                             monthSummaries = emptyList(),
-                            upcomingPlacementStartDate = localSundayLastWeek,
-                            upcomingPlacementUnitName = daycare.name,
                         ),
                     ),
                 days =
@@ -1854,10 +1869,13 @@ class ReservationControllerCitizenIntegrationTest : FullApplicationTest(resetDbB
                             preferredName = "",
                             duplicateOf = null,
                             imageId = null,
-                            upcomingPlacementType = PlacementType.DAYCARE,
+                            currentOrNextPlacement =
+                                CurrentOrNextReservablePlacement(
+                                    type = PlacementType.DAYCARE,
+                                    startDate = monday,
+                                    unitName = daycare.name,
+                                ),
                             monthSummaries = emptyList(),
-                            upcomingPlacementStartDate = monday,
-                            upcomingPlacementUnitName = daycare.name,
                         ),
                     ),
                 days =
@@ -1961,10 +1979,13 @@ class ReservationControllerCitizenIntegrationTest : FullApplicationTest(resetDbB
                     preferredName = "",
                     duplicateOf = null,
                     imageId = null,
-                    upcomingPlacementType = PlacementType.PRESCHOOL_DAYCARE,
+                    currentOrNextPlacement =
+                        CurrentOrNextReservablePlacement(
+                            type = PlacementType.PRESCHOOL_DAYCARE,
+                            startDate = monday,
+                            unitName = daycare.name,
+                        ),
                     monthSummaries = emptyList(),
-                    upcomingPlacementStartDate = monday,
-                    upcomingPlacementUnitName = daycare.name,
                 ),
                 ReservationChild(
                     id = child2.id,
@@ -1973,10 +1994,13 @@ class ReservationControllerCitizenIntegrationTest : FullApplicationTest(resetDbB
                     preferredName = "",
                     duplicateOf = null,
                     imageId = null,
-                    upcomingPlacementType = PlacementType.DAYCARE,
+                    currentOrNextPlacement =
+                        CurrentOrNextReservablePlacement(
+                            type = PlacementType.DAYCARE,
+                            startDate = fridayLastWeek,
+                            unitName = daycare.name,
+                        ),
                     monthSummaries = emptyList(),
-                    upcomingPlacementStartDate = fridayLastWeek,
-                    upcomingPlacementUnitName = daycare.name,
                 ),
             ),
             res.children,

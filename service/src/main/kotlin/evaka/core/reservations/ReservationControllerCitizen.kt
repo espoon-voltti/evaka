@@ -100,7 +100,7 @@ class ReservationControllerCitizen(
                     val placements =
                         tx.getReservationPlacements(
                             childIds,
-                            // Include all future placements for upcomingPlacementType computation
+                            // Include all future placements for currentOrNextPlacement computation
                             DateRange(minOf(today, requestedRange.start), null),
                         )
                     val backupPlacements =
@@ -470,9 +470,7 @@ data class ReservationChild(
     val preferredName: String,
     val duplicateOf: PersonId?,
     val imageId: ChildImageId?,
-    val upcomingPlacementType: PlacementType?,
-    val upcomingPlacementStartDate: LocalDate?,
-    val upcomingPlacementUnitName: String?,
+    val currentOrNextPlacement: CurrentOrNextReservablePlacement?,
     val monthSummaries: List<MonthSummary>,
 ) {
     companion object {
@@ -485,9 +483,6 @@ data class ReservationChild(
             val hasHourBasedServiceNeeds = placements.any { p ->
                 p.serviceNeeds.any { sn -> sn.daycareHoursPerMonth != null }
             }
-            val currentOrNextPlacement =
-                placements.find { it.range.includes(today) }
-                    ?: placements.minByOrNull { it.range.start }
             val monthSummaries =
                 if (hasHourBasedServiceNeeds) {
                     days
@@ -542,15 +537,27 @@ data class ReservationChild(
                 preferredName = child.preferredName,
                 duplicateOf = child.duplicateOf,
                 imageId = child.imageId,
-                upcomingPlacementType = placements.find { it.range.end >= today }?.type,
-                upcomingPlacementStartDate =
-                    placements.find { it.range.end >= today }?.range?.start,
-                upcomingPlacementUnitName = placements.find { it.range.end >= today }?.unitName,
+                currentOrNextPlacement =
+                    placements
+                        .find { it.range.end >= today }
+                        ?.let {
+                            CurrentOrNextReservablePlacement(
+                                type = it.type,
+                                startDate = it.range.start,
+                                unitName = it.unitName,
+                            )
+                        },
                 monthSummaries = monthSummaries,
             )
         }
     }
 }
+
+data class CurrentOrNextReservablePlacement(
+    val type: PlacementType,
+    val startDate: LocalDate,
+    val unitName: String,
+)
 
 data class MonthSummary(
     val year: Int,

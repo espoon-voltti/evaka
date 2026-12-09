@@ -173,6 +173,15 @@ export interface ConfirmedRangeDateUpdate {
 }
 
 /**
+* Generated from evaka.core.reservations.CurrentOrNextReservablePlacement
+*/
+export interface CurrentOrNextReservablePlacement {
+  startDate: LocalDate
+  type: PlacementType
+  unitName: string
+}
+
+/**
 * Generated from evaka.core.reservations.AttendanceReservationController.DailyChildReservationResult
 */
 export interface DailyChildReservationResult {
@@ -357,6 +366,7 @@ export type Reservation = Reservation.NoTimes | Reservation.Times
 * Generated from evaka.core.reservations.ReservationChild
 */
 export interface ReservationChild {
+  currentOrNextPlacement: CurrentOrNextReservablePlacement | null
   duplicateOf: PersonId | null
   firstName: string
   id: PersonId
@@ -364,9 +374,6 @@ export interface ReservationChild {
   lastName: string
   monthSummaries: MonthSummary[]
   preferredName: string
-  upcomingPlacementStartDate: LocalDate | null
-  upcomingPlacementType: PlacementType | null
-  upcomingPlacementUnitName: string | null
 }
 
 /**
@@ -581,6 +588,14 @@ export function deserializeJsonConfirmedRangeDateUpdate(json: JsonOf<ConfirmedRa
 }
 
 
+export function deserializeJsonCurrentOrNextReservablePlacement(json: JsonOf<CurrentOrNextReservablePlacement>): CurrentOrNextReservablePlacement {
+  return {
+    ...json,
+    startDate: LocalDate.parseIso(json.startDate)
+  }
+}
+
+
 export function deserializeJsonDailyChildReservationResult(json: JsonOf<DailyChildReservationResult>): DailyChildReservationResult {
   return {
     ...json,
@@ -725,7 +740,7 @@ export function deserializeJsonReservation(json: JsonOf<Reservation>): Reservati
 export function deserializeJsonReservationChild(json: JsonOf<ReservationChild>): ReservationChild {
   return {
     ...json,
-    upcomingPlacementStartDate: (json.upcomingPlacementStartDate != null) ? LocalDate.parseIso(json.upcomingPlacementStartDate) : null
+    currentOrNextPlacement: (json.currentOrNextPlacement != null) ? deserializeJsonCurrentOrNextReservablePlacement(json.currentOrNextPlacement) : null
   }
 }
 

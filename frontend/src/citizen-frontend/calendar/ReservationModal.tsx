@@ -181,7 +181,9 @@ export default React.memo(function ReservationModal({
 
   const selectableChildren = useMemo(
     () =>
-      availableChildren.filter((child) => child.upcomingPlacementType !== null),
+      availableChildren.filter(
+        (child) => child.currentOrNextPlacement !== null
+      ),
     [availableChildren]
   )
 
