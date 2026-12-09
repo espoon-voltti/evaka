@@ -15,6 +15,7 @@ import type { EvakaUser } from './user'
 import FiniteDateRange from '../../finite-date-range'
 import type { GroupId } from './shared'
 import HelsinkiDateTime from '../../helsinki-date-time'
+import type { HolidayPeriod } from './holidayperiod'
 import type { HolidayPeriodEffect } from './holidayperiod'
 import type { JsonOf } from '../../json'
 import LocalDate from '../../local-date'
@@ -27,6 +28,7 @@ import TimeInterval from '../../time-interval'
 import TimeRange from '../../time-range'
 import { deserializeJsonChildServiceNeedInfo } from './absence'
 import { deserializeJsonDailyServiceTimesValue } from './dailyservicetimes'
+import { deserializeJsonHolidayPeriod } from './holidayperiod'
 import { deserializeJsonHolidayPeriodEffect } from './holidayperiod'
 import { deserializeJsonOngoingAttendanceWithUnit } from './attendance'
 
@@ -168,6 +170,15 @@ export interface ConfirmedRangeDateUpdate {
   absenceType: AbsenceType | null
   date: LocalDate
   reservations: Reservation[]
+}
+
+/**
+* Generated from evaka.core.reservations.CurrentOrNextReservablePlacement
+*/
+export interface CurrentOrNextReservablePlacement {
+  startDate: LocalDate
+  type: PlacementType
+  unitName: string
 }
 
 /**
@@ -355,6 +366,7 @@ export type Reservation = Reservation.NoTimes | Reservation.Times
 * Generated from evaka.core.reservations.ReservationChild
 */
 export interface ReservationChild {
+  currentOrNextPlacement: CurrentOrNextReservablePlacement | null
   duplicateOf: PersonId | null
   firstName: string
   id: PersonId
@@ -362,9 +374,6 @@ export interface ReservationChild {
   lastName: string
   monthSummaries: MonthSummary[]
   preferredName: string
-  upcomingPlacementStartDate: LocalDate | null
-  upcomingPlacementType: PlacementType | null
-  upcomingPlacementUnitName: string | null
 }
 
 /**
@@ -456,6 +465,7 @@ export interface UnitAttendanceReservations {
   children: Child[]
   days: OperationalDay[]
   groups: ReservationGroup[]
+  notYetReservableHolidayPeriods: Partial<Record<PersonId, HolidayPeriod[]>>
   unit: string
 }
 
@@ -574,6 +584,14 @@ export function deserializeJsonConfirmedRangeDateUpdate(json: JsonOf<ConfirmedRa
     ...json,
     date: LocalDate.parseIso(json.date),
     reservations: json.reservations.map(e => deserializeJsonReservation(e))
+  }
+}
+
+
+export function deserializeJsonCurrentOrNextReservablePlacement(json: JsonOf<CurrentOrNextReservablePlacement>): CurrentOrNextReservablePlacement {
+  return {
+    ...json,
+    startDate: LocalDate.parseIso(json.startDate)
   }
 }
 
@@ -722,7 +740,7 @@ export function deserializeJsonReservation(json: JsonOf<Reservation>): Reservati
 export function deserializeJsonReservationChild(json: JsonOf<ReservationChild>): ReservationChild {
   return {
     ...json,
-    upcomingPlacementStartDate: (json.upcomingPlacementStartDate != null) ? LocalDate.parseIso(json.upcomingPlacementStartDate) : null
+    currentOrNextPlacement: (json.currentOrNextPlacement != null) ? deserializeJsonCurrentOrNextReservablePlacement(json.currentOrNextPlacement) : null
   }
 }
 
@@ -794,7 +812,10 @@ export function deserializeJsonUnitAttendanceReservations(json: JsonOf<UnitAtten
   return {
     ...json,
     children: json.children.map(e => deserializeJsonChild(e)),
-    days: json.days.map(e => deserializeJsonOperationalDay(e))
+    days: json.days.map(e => deserializeJsonOperationalDay(e)),
+    notYetReservableHolidayPeriods: Object.fromEntries(Object.entries(json.notYetReservableHolidayPeriods).map(
+      ([k, v]) => [k, v !== undefined ? v.map(e => deserializeJsonHolidayPeriod(e)) : v]
+    ))
   }
 }
 

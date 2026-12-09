@@ -2,15 +2,18 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+import groupBy from 'lodash/groupBy'
 import sum from 'lodash/sum'
 
 import type { Result } from 'lib-common/api'
+import type FiniteDateRange from 'lib-common/finite-date-range'
 import type { CitizenCalendarEvent } from 'lib-common/generated/api-types/calendarevent'
 import type { ActiveQuestionnaire } from 'lib-common/generated/api-types/holidayperiod'
 import type {
   ReservableTimeRange,
   Reservation,
-  ReservationChild
+  ReservationChild,
+  ReservationResponseDay
 } from 'lib-common/generated/api-types/reservations'
 import type LocalDate from 'lib-common/local-date'
 import { formatPersonName } from 'lib-common/names'
@@ -98,6 +101,42 @@ export function getSummaryForMonth(
       ...summaryForMonth
     }
   })
+}
+
+export interface NotYetReservableHolidayPeriod {
+  period: FiniteDateRange
+  reservationsOpenOn: LocalDate
+  children: ReservationChild[]
+  affectsAllChildren: boolean
+}
+
+export const getNotYetReservableHolidayPeriods = (
+  days: ReservationResponseDay[],
+  range: FiniteDateRange,
+  selectedChildren: ReservationChild[],
+  allChildren: ReservationChild[]
+): NotYetReservableHolidayPeriod[] => {
+  const effects = days
+    .filter((day) => range.includes(day.date))
+    .flatMap((day) => day.children)
+    .flatMap(({ childId, holidayPeriodEffect }) =>
+      holidayPeriodEffect?.type === 'NotYetReservable'
+        ? [{ childId, ...holidayPeriodEffect }]
+        : []
+    )
+  return Object.values(
+    groupBy(effects, ({ period }) => period.start.formatIso())
+  )
+    .map((periodEffects) => {
+      const affected = new Set(periodEffects.map(({ childId }) => childId))
+      return {
+        period: periodEffects[0].period,
+        reservationsOpenOn: periodEffects[0].reservationsOpenOn,
+        children: selectedChildren.filter(({ id }) => affected.has(id)),
+        affectsAllChildren: allChildren.every(({ id }) => affected.has(id))
+      }
+    })
+    .filter(({ children }) => children.length > 0)
 }
 
 export const getChildImages = (

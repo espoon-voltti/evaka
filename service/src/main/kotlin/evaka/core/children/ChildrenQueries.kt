@@ -18,9 +18,9 @@ fun Database.Read.getChildrenByParent(
     sql(
         """
 WITH children AS (
-    SELECT child_id FROM guardian WHERE guardian_id = :id
+    SELECT child_id FROM guardian WHERE guardian_id = ${bind(id)}
     UNION
-    SELECT child_id FROM foster_parent WHERE parent_id = :id AND valid_during @> :today
+    SELECT child_id FROM foster_parent WHERE parent_id = ${bind(id)} AND valid_during @> ${bind(today)}
 )
 SELECT
     p.id,
@@ -33,35 +33,31 @@ SELECT
     dg.name AS group_name,
     u.id AS unit_id,
     u.name AS unit_name,
-    upcoming_pl.type AS upcoming_placement_type,
-    upcoming_pl.type IS NOT NULL AS has_upcoming_placements,
-    upcoming_pl.start_date AS upcoming_placement_start_date,
-    upcoming_unit.id AS upcoming_unit_id,
-    upcoming_unit.name AS upcoming_unit_name,
-    upcoming_pl.is_calendar_open AS upcoming_placement_is_calendar_open
+    current_or_next_pl.type AS current_or_next_placement_type,
+    current_or_next_pl.start_date AS current_or_next_placement_start_date,
+    current_or_next_pl.is_calendar_open AS current_or_next_placement_is_calendar_open,
+    current_or_next_unit.id AS current_or_next_placement_unit_id,
+    current_or_next_unit.name AS current_or_next_placement_unit_name
 FROM children c
 INNER JOIN person p ON c.child_id = p.id
 LEFT JOIN child_images img ON p.id = img.child_id
-LEFT JOIN placement current_pl ON current_pl.child_id = p.id AND daterange(current_pl.start_date, current_pl.end_date, '[]') @> :today::date
-LEFT JOIN daycare_group_placement dgp ON current_pl.id = dgp.daycare_placement_id AND daterange(dgp.start_date, dgp.end_date, '[]') @> :today::date
+LEFT JOIN placement current_pl ON current_pl.child_id = p.id AND daterange(current_pl.start_date, current_pl.end_date, '[]') @> ${bind(today)}
+LEFT JOIN daycare_group_placement dgp ON current_pl.id = dgp.daycare_placement_id AND daterange(dgp.start_date, dgp.end_date, '[]') @> ${bind(today)}
 LEFT JOIN daycare_group dg ON dgp.daycare_group_id = dg.id
 LEFT JOIN daycare u ON u.id = dg.daycare_id
 LEFT JOIN LATERAL (
   SELECT child_id, type, start_date, unit_id,
-  (start_date <= (:today + (:calendarOpenBeforePlacementDays::int * INTERVAL '1 day'))) AS is_calendar_open
+  (start_date <= (${bind(today)} + (${bind(calendarOpenBeforePlacementDays)} * INTERVAL '1 day'))) AS is_calendar_open
   FROM placement
-  WHERE child_id = p.id AND :today <= end_date
+  WHERE child_id = p.id AND ${bind(today)} <= end_date
   ORDER BY start_date
   LIMIT 1
-) upcoming_pl ON true
-LEFT JOIN daycare upcoming_unit ON upcoming_pl.unit_id = upcoming_unit.id
+) current_or_next_pl ON true
+LEFT JOIN daycare current_or_next_unit ON current_or_next_pl.unit_id = current_or_next_unit.id
 ORDER BY p.date_of_birth, p.last_name, p.first_name, p.duplicate_of
 """,
     )
 }
-    .bind("id", id)
-    .bind("today", today)
-    .bind("calendarOpenBeforePlacementDays", calendarOpenBeforePlacementDays)
     .toList()
 
 fun Database.Read.getCitizenChildIds(today: LocalDate, userId: PersonId): List<ChildId> =

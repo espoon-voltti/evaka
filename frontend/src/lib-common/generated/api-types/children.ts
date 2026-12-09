@@ -25,6 +25,7 @@ export interface AttendanceSummary {
 */
 export interface ChildAndPermittedActions {
   absenceApplicationCreationPossible: boolean
+  currentOrNextPlacement: CurrentOrNextPlacement | null
   duplicateOf: PersonId | null
   firstName: string
   group: Group | null
@@ -35,10 +36,16 @@ export interface ChildAndPermittedActions {
   preferredName: string
   serviceApplicationCreationPossible: boolean
   unit: Unit | null
-  upcomingPlacementIsCalendarOpen: boolean | null
-  upcomingPlacementStartDate: LocalDate | null
-  upcomingPlacementType: PlacementType | null
-  upcomingPlacementUnit: Unit | null
+}
+
+/**
+* Generated from evaka.core.children.CurrentOrNextPlacement
+*/
+export interface CurrentOrNextPlacement {
+  isCalendarOpen: boolean
+  startDate: LocalDate
+  type: PlacementType
+  unit: Unit
 }
 
 /**
@@ -61,6 +68,14 @@ export interface Unit {
 export function deserializeJsonChildAndPermittedActions(json: JsonOf<ChildAndPermittedActions>): ChildAndPermittedActions {
   return {
     ...json,
-    upcomingPlacementStartDate: (json.upcomingPlacementStartDate != null) ? LocalDate.parseIso(json.upcomingPlacementStartDate) : null
+    currentOrNextPlacement: (json.currentOrNextPlacement != null) ? deserializeJsonCurrentOrNextPlacement(json.currentOrNextPlacement) : null
+  }
+}
+
+
+export function deserializeJsonCurrentOrNextPlacement(json: JsonOf<CurrentOrNextPlacement>): CurrentOrNextPlacement {
+  return {
+    ...json,
+    startDate: LocalDate.parseIso(json.startDate)
   }
 }

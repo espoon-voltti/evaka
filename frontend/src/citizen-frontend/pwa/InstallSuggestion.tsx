@@ -38,7 +38,7 @@ export const InstallSuggestion = React.memo(function InstallSuggestion() {
   const children = useQueryResult(user ? childrenQuery() : constantQuery([]))
   const hasPlacedChild = children
     .map((cs) =>
-      cs.some((c) => c.unit !== null || c.upcomingPlacementType !== null)
+      cs.some((c) => c.unit !== null || c.currentOrNextPlacement !== null)
     )
     .getOrElse(false)
 

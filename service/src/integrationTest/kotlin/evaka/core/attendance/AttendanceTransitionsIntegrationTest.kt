@@ -7,6 +7,7 @@ package evaka.core.attendance
 import evaka.core.FullApplicationTest
 import evaka.core.absence.AbsenceCategory
 import evaka.core.absence.AbsenceType
+import evaka.core.absence.getAbsencesOfChildByRange
 import evaka.core.placement.PlacementType
 import evaka.core.preschoolTerm2023
 import evaka.core.shared.ChildId
@@ -18,14 +19,18 @@ import evaka.core.shared.dev.DevCareArea
 import evaka.core.shared.dev.DevDaycare
 import evaka.core.shared.dev.DevDaycareGroup
 import evaka.core.shared.dev.DevDaycareGroupPlacement
+import evaka.core.shared.dev.DevHolidayPeriod
 import evaka.core.shared.dev.DevPerson
 import evaka.core.shared.dev.DevPersonType
 import evaka.core.shared.dev.DevPlacement
+import evaka.core.shared.dev.DevReservation
 import evaka.core.shared.dev.createMobileDeviceToUnit
 import evaka.core.shared.dev.insert
 import evaka.core.shared.dev.insertTestChildAttendance
 import evaka.core.shared.domain.BadRequest
 import evaka.core.shared.domain.Conflict
+import evaka.core.shared.domain.DateRange
+import evaka.core.shared.domain.FiniteDateRange
 import evaka.core.shared.domain.HelsinkiDateTime
 import evaka.core.shared.domain.MockEvakaClock
 import java.time.LocalDate
@@ -471,6 +476,65 @@ class AttendanceTransitionsIntegrationTest : FullApplicationTest(resetDbBeforeEa
         givenChildDeparted()
 
         assertThrows<Conflict> { markFullDayAbsence(AbsenceType.SICKLEAVE) }
+    }
+
+    @Test
+    fun `post absence range - not-yet-reservable holiday period days are skipped`() {
+        givenChildPlacement(PlacementType.DAYCARE)
+        val normalDate = today.plusDays(12)
+        val holidayPeriodDate = today.plusDays(13)
+        db.transaction { tx ->
+            tx.execute {
+                sql(
+                    "UPDATE daycare SET enabled_pilot_features = '{RESERVATIONS}' WHERE id = ${bind(daycare.id)}",
+                )
+            }
+            tx.insert(
+                DevHolidayPeriod(
+                    period = FiniteDateRange(holidayPeriodDate, holidayPeriodDate),
+                    reservationsOpenOn = today.plusDays(1),
+                    reservationDeadline = today.plusDays(1),
+                ),
+            )
+            tx.insert(
+                DevReservation(
+                    childId = child.id,
+                    date = holidayPeriodDate,
+                    startTime = LocalTime.of(8, 0),
+                    endTime = LocalTime.of(16, 0),
+                    createdBy = mobileUser.evakaUserId,
+                ),
+            )
+        }
+
+        // The range covers a normal day and the holiday period day that has a reservation
+        childAttendanceController.postAbsenceRange(
+            dbInstance(),
+            mobileUser,
+            mockClock,
+            daycare.id,
+            child.id,
+            ChildAttendanceController.AbsenceRangeRequest(
+                AbsenceType.OTHER_ABSENCE,
+                FiniteDateRange(normalDate, holidayPeriodDate),
+            ),
+        )
+
+        db.read { tx ->
+            assertEquals(
+                listOf(normalDate),
+                tx.getAbsencesOfChildByRange(child.id, DateRange(today, null)).map { it.date },
+            )
+            assertEquals(
+                listOf(holidayPeriodDate),
+                tx.createQuery {
+                        sql(
+                            "SELECT date FROM attendance_reservation WHERE child_id = ${bind(child.id)}",
+                        )
+                    }
+                    .toList<LocalDate>(),
+            )
+        }
     }
 
     private data class AttendanceMetadata(

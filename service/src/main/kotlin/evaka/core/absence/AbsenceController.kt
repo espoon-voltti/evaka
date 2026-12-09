@@ -7,6 +7,8 @@ package evaka.core.absence
 import evaka.core.Audit
 import evaka.core.AuditContext
 import evaka.core.CitizenCalendarEnv
+import evaka.core.holidayperiod.getNotYetReservableHolidayPeriods
+import evaka.core.holidayperiod.isNotYetReservable
 import evaka.core.reservations.clearOldReservations
 import evaka.core.reservations.deleteReservationsFromHolidayPeriodDates
 import evaka.core.reservations.getReservableRange
@@ -119,14 +121,23 @@ class AbsenceController(
                             clock.now(),
                             featureConfig.citizenReservationThresholdHours,
                         )
+                    val notYetReservableHolidayPeriods =
+                        tx.getNotYetReservableHolidayPeriods(
+                            clock.today(),
+                            children.toSet(),
+                            citizenCalendarEnv.calendarOpenBeforePlacementDays,
+                        )
+                    val savedAbsences = absences.filter {
+                        !notYetReservableHolidayPeriods.isNotYetReservable(it.childId, it.date)
+                    }
                     tx.clearOldReservations(
-                            absences
+                            savedAbsences
                                 .filter { reservableRange.includes(it.date) }
                                 .map { it.childId to it.date },
                         )
                         .also { audit.add(it) }
 
-                    tx.upsertAbsences(clock.now(), user.evakaUserId, absences).also {
+                    tx.upsertAbsences(clock.now(), user.evakaUserId, savedAbsences).also {
                         audit.add(it)
                     }
                 }
@@ -162,9 +173,22 @@ class AbsenceController(
                         children,
                     )
                     tx.batchDeleteAbsences(deletions).also { audit.add(it) }
+                    val notYetReservableHolidayPeriods =
+                        tx.getNotYetReservableHolidayPeriods(
+                            clock.today(),
+                            children.toSet(),
+                            citizenCalendarEnv.calendarOpenBeforePlacementDays,
+                        )
                     tx.addMissingHolidayReservations(
                             user.evakaUserId,
-                            deletions.map { HolidayReservationCreate(it.childId, it.date) },
+                            deletions
+                                .filter {
+                                    !notYetReservableHolidayPeriods.isNotYetReservable(
+                                        it.childId,
+                                        it.date,
+                                    )
+                                }
+                                .map { HolidayReservationCreate(it.childId, it.date) },
                         )
                         .also { audit.add(it) }
                 }

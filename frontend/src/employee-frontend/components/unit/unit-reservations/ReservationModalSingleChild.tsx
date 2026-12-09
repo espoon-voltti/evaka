@@ -29,6 +29,7 @@ import {
 import type { Form, StateOf } from 'lib-common/form/types'
 import { combine, ValidationSuccess } from 'lib-common/form/types'
 import type { ChildServiceNeedInfo } from 'lib-common/generated/api-types/absence'
+import type { HolidayPeriod } from 'lib-common/generated/api-types/holidayperiod'
 import type {
   Child,
   DailyReservationRequest
@@ -57,11 +58,13 @@ import { faPlus, faTrash } from 'lib-icons'
 
 import { useTranslation } from '../../../state/i18n'
 import { renderResult } from '../../async-rendering'
+import NotYetReservableHolidayPeriodsInfo from '../../common/NotYetReservableHolidayPeriodsInfo'
 import { childServiceNeedsQuery, postReservationsMutation } from '../queries'
 
 interface Props {
   onClose: () => void
   child: Child
+  notYetReservableHolidayPeriods: HolidayPeriod[]
   unitId: string
   normalOperationDays: number[]
   shiftCareOperationDays: number[] | undefined
@@ -74,7 +77,8 @@ const reservableDates = new FiniteDateRange(
 const ranges = array(required(localTimeRange()))
 const reservation = union({
   timeRanges: ranges,
-  absent: value<true>()
+  absent: value<true>(),
+  notYetReservable: value<true>()
 })
 
 const weekDay = chained(
@@ -114,26 +118,34 @@ const reservationForm = mapped(
     (childId: ChildId): DailyReservationRequest[] => {
       const dates = [...output.dateRange.dates()]
       switch (output.repetition) {
-        case 'DAILY':
+        case 'DAILY': {
+          const dailyTimes = output.dailyTimes
+          if (dailyTimes.branch === 'notYetReservable') {
+            return []
+          }
           return dates.map((date) => {
-            if (output.dailyTimes.branch === 'absent') {
+            if (dailyTimes.branch === 'absent') {
               return { type: 'ABSENT', childId, date }
             }
             return {
               type: 'RESERVATIONS',
               childId,
               date,
-              reservation: output.dailyTimes.value[0],
-              secondReservation: output.dailyTimes.value[1] ?? null
+              reservation: dailyTimes.value[0],
+              secondReservation: dailyTimes.value[1] ?? null
             }
           })
+        }
         case 'WEEKLY':
           return dates
             .map((date) => {
               const weekDay = output.weeklyTimes.find(
                 (d) => d.index === date.getIsoDayOfWeek()
               )
-              if (weekDay === undefined) {
+              if (
+                weekDay === undefined ||
+                weekDay.times.branch === 'notYetReservable'
+              ) {
                 return undefined
               }
               if (weekDay.times.branch === 'absent') {
@@ -153,20 +165,19 @@ const reservationForm = mapped(
             .filter((irregularDay) =>
               output.dateRange.includes(irregularDay.date)
             )
-            .map((irregularDay) => {
-              if (irregularDay.times.branch === 'absent') {
-                return {
-                  type: 'ABSENT' as const,
-                  childId,
-                  date: irregularDay.date
-                }
+            .flatMap(({ date, times }) => {
+              if (times.branch === 'notYetReservable') {
+                return []
+              }
+              if (times.branch === 'absent') {
+                return { type: 'ABSENT' as const, childId, date }
               }
               return {
                 type: 'RESERVATIONS' as const,
                 childId,
-                date: irregularDay.date,
-                reservation: irregularDay.times.value[0],
-                secondReservation: irregularDay.times.value[1] ?? null
+                date,
+                reservation: times.value[0],
+                secondReservation: times.value[1] ?? null
               }
             })
       }
@@ -235,18 +246,31 @@ type ReservationFormTimes = {
   >
 }
 
-function resetDailyTimes(): ReservationFormTimes {
+function resetTimes(
+  dates: LocalDate[],
+  isNotYetReservable: (date: LocalDate) => boolean
+): StateOf<typeof reservation> {
+  return dates.length > 0 && dates.every(isNotYetReservable)
+    ? { branch: 'notYetReservable', state: true }
+    : { branch: 'timeRanges', state: [{ startTime: '', endTime: '' }] }
+}
+
+function resetDailyTimes(
+  validDates: LocalDate[],
+  isNotYetReservable: (date: LocalDate) => boolean
+): ReservationFormTimes {
   return {
-    dailyTimes: {
-      branch: 'timeRanges',
-      state: [{ startTime: '', endTime: '' }]
-    },
+    dailyTimes: resetTimes(validDates, isNotYetReservable),
     weeklyTimes: [],
     irregularTimes: []
   }
 }
 
-function resetWeeklyTimes(includedWeekDays: number[]): ReservationFormTimes {
+function resetWeeklyTimes(
+  includedWeekDays: number[],
+  validDates: LocalDate[],
+  isNotYetReservable: (date: LocalDate) => boolean
+): ReservationFormTimes {
   return {
     dailyTimes: {
       branch: 'timeRanges',
@@ -255,18 +279,18 @@ function resetWeeklyTimes(includedWeekDays: number[]): ReservationFormTimes {
     weeklyTimes: includedWeekDays.map((dayIndex) => ({
       index: dayIndex,
       enabled: true,
-      times: {
-        branch: 'timeRanges',
-        state: [{ startTime: '', endTime: '' }]
-      }
+      times: resetTimes(
+        validDates.filter((date) => date.getIsoDayOfWeek() === dayIndex),
+        isNotYetReservable
+      )
     })),
     irregularTimes: []
   }
 }
 
 function resetIrregularTimes(
-  selectedRange: FiniteDateRange,
-  isDateValid: (date: LocalDate) => boolean
+  validDates: LocalDate[],
+  isNotYetReservable: (date: LocalDate) => boolean
 ): ReservationFormTimes {
   return {
     dailyTimes: {
@@ -274,15 +298,10 @@ function resetIrregularTimes(
       state: []
     },
     weeklyTimes: [],
-    irregularTimes: [...selectedRange.dates()]
-      .filter((date) => isDateValid(date))
-      .map((date) => ({
-        date,
-        times: {
-          branch: 'timeRanges',
-          state: [{ startTime: '', endTime: '' }]
-        }
-      }))
+    irregularTimes: validDates.map((date) => ({
+      date,
+      times: resetTimes([date], isNotYetReservable)
+    }))
   }
 }
 
@@ -306,6 +325,7 @@ interface ReservationFormProps extends Props {
 const ReservationForm = React.memo(function ReservationForm({
   onClose,
   child,
+  notYetReservableHolidayPeriods,
   normalOperationDays,
   shiftCareOperationDays,
   childServiceNeeds
@@ -358,6 +378,14 @@ const ReservationForm = React.memo(function ReservationForm({
     }
   }, [childServiceNeeds, normalOperationDays, shiftCareOperationDays])
 
+  const isNotYetReservable = useCallback(
+    (date: LocalDate) =>
+      notYetReservableHolidayPeriods.some(({ period }) =>
+        period.includes(date)
+      ),
+    [notYetReservableHolidayPeriods]
+  )
+
   const form = useForm(
     reservationForm,
     () => initialState(LocalDate.todayInSystemTz(), null, i18n),
@@ -375,23 +403,25 @@ const ReservationForm = React.memo(function ReservationForm({
         )
         if (!next.isValid) return nextState
         const [repetition, selectedRange] = next.value
+        const validDates = [...selectedRange.dates()].filter(
+          isDateValidForReservation
+        )
 
         if (!prev.isValid) {
           let resetState: ReservationFormTimes
           switch (repetition) {
             case 'DAILY':
-              resetState = resetDailyTimes()
+              resetState = resetDailyTimes(validDates, isNotYetReservable)
               break
             case 'WEEKLY':
               resetState = resetWeeklyTimes(
-                getIncludedDaysForRange(selectedRange)
+                getIncludedDaysForRange(selectedRange),
+                validDates,
+                isNotYetReservable
               )
               break
             case 'IRREGULAR':
-              resetState = resetIrregularTimes(
-                selectedRange,
-                isDateValidForReservation
-              )
+              resetState = resetIrregularTimes(validDates, isNotYetReservable)
               break
           }
           return {
@@ -410,18 +440,17 @@ const ReservationForm = React.memo(function ReservationForm({
           let resetState: ReservationFormTimes
           switch (repetition) {
             case 'DAILY':
-              resetState = resetDailyTimes()
+              resetState = resetDailyTimes(validDates, isNotYetReservable)
               break
             case 'WEEKLY':
               resetState = resetWeeklyTimes(
-                getIncludedDaysForRange(selectedRange)
+                getIncludedDaysForRange(selectedRange),
+                validDates,
+                isNotYetReservable
               )
               break
             case 'IRREGULAR':
-              resetState = resetIrregularTimes(
-                selectedRange,
-                isDateValidForReservation
-              )
+              resetState = resetIrregularTimes(validDates, isNotYetReservable)
               break
           }
           return {
@@ -489,6 +518,14 @@ const ReservationForm = React.memo(function ReservationForm({
         hideErrorsBeforeTouched={!showAllErrors}
         data-qa="reservation-date-range"
       />
+      {dateRangeValue !== undefined && (
+        <NotYetReservableHolidayPeriodsInfo
+          periods={notYetReservableHolidayPeriods.filter(({ period }) =>
+            period.overlaps(dateRangeValue)
+          )}
+          existingCanBeRemoved={false}
+        />
+      )}
       <Gap $size="m" />
 
       <TimeInputGrid>
@@ -579,6 +616,15 @@ const WeeklyTimeInputs = React.memo(function WeeklyTimeInputs({
       bind={enabled}
     />
   )
+  if (times.state.branch === 'notYetReservable') {
+    return (
+      <ReservationTimes
+        label={<Label>{i18n.common.datetime.weekdaysShort[index]}</Label>}
+        bind={times}
+        showAllErrors={showAllErrors}
+      />
+    )
+  }
   return enabled.value() ? (
     <ReservationTimes
       key={`day-${index}`}
@@ -694,6 +740,7 @@ const ReservationTimes = React.memo(function ReservationTimes({
   bind: BoundForm<typeof reservation>
   showAllErrors: boolean
 }) {
+  const { i18n } = useTranslation()
   const { branch, form } = useFormUnion(bind)
 
   const onAbsent = () => {
@@ -732,6 +779,16 @@ const ReservationTimes = React.memo(function ReservationTimes({
           showAllErrors={showAllErrors}
           onAbsent={onAbsent}
         />
+      )
+    case 'notYetReservable':
+      return (
+        <>
+          {label}
+          <span data-qa="not-yet-reservable">
+            {i18n.unit.attendanceReservations.reservationModal.notYetReservable}
+          </span>
+          <div />
+        </>
       )
   }
 })

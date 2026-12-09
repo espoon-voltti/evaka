@@ -32,6 +32,7 @@ import type {
   AbsenceCategory,
   AbsenceType
 } from 'lib-common/generated/api-types/absence'
+import type { HolidayPeriod } from 'lib-common/generated/api-types/holidayperiod'
 import type {
   Child,
   ChildDatePresence,
@@ -67,6 +68,7 @@ import {
 import { faPlus, fasExclamationTriangle, faTrash } from 'lib-icons'
 
 import { useTranslation } from '../../../state/i18n'
+import NotYetReservableHolidayPeriodsInfo from '../../common/NotYetReservableHolidayPeriodsInfo'
 import {
   childDateExpectedAbsencesQuery,
   upsertChildDatePresenceMutation
@@ -170,10 +172,12 @@ const getAbsenceTypeOptions = (
 
 export default React.memo(function ChildDateModal({
   target: { date, dateInfo, child, childDayRecord },
+  notYetReservableHolidayPeriods,
   unitId,
   onClose
 }: {
   target: ChildDateEditorTarget
+  notYetReservableHolidayPeriods: HolidayPeriod[]
   unitId: DaycareId
   onClose: () => void
 }) {
@@ -304,6 +308,13 @@ export default React.memo(function ChildDateModal({
       <H3>
         <PersonName person={child} format="Preferred Last" />
       </H3>
+
+      <NotYetReservableHolidayPeriodsInfo
+        periods={notYetReservableHolidayPeriods.filter(({ period }) =>
+          period.includes(date)
+        )}
+        existingCanBeRemoved
+      />
 
       {childDayRecord.scheduleType === 'RESERVATION_REQUIRED' && (
         <>

@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+import sortBy from 'lodash/sortBy'
+import uniqBy from 'lodash/uniqBy'
 import React, { useCallback, useMemo, useState } from 'react'
 import styled from 'styled-components'
 
@@ -124,6 +126,22 @@ const GroupMonthCalendar = React.memo(function GroupMonthCalendar({
     [groupMonthCalendar.days, selectedCells]
   )
 
+  const notYetReservableHolidayPeriods = useMemo(
+    () =>
+      sortBy(
+        uniqBy(
+          selectedCells.flatMap(({ childId, date }) =>
+            (
+              groupMonthCalendar.notYetReservableHolidayPeriods[childId] ?? []
+            ).filter(({ period }) => period.includes(date))
+          ),
+          ({ id }) => id
+        ),
+        ({ period }) => period.start.formatIso()
+      ),
+    [groupMonthCalendar.notYetReservableHolidayPeriods, selectedCells]
+  )
+
   const toggleCellSelection = useCallback((cell: SelectedCell) => {
     setSelectedCells((cells) => {
       const removed = cells.filter(
@@ -166,6 +184,7 @@ const GroupMonthCalendar = React.memo(function GroupMonthCalendar({
         <AbsenceModal
           showCategorySelection={showCategorySelection}
           showMissingHolidayReservation={showMissingHolidayReservation}
+          notYetReservableHolidayPeriods={notYetReservableHolidayPeriods}
           onSave={updateAbsences}
           onSuccess={closeModal}
           onClose={closeModal}

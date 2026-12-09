@@ -6,8 +6,10 @@ import { faInfo } from '@fortawesome/free-solid-svg-icons'
 import { useContext, useEffectEvent } from 'react'
 import { useEffect } from 'react'
 
-import type { ChildAndPermittedActions } from 'lib-common/generated/api-types/children'
-import type LocalDate from 'lib-common/local-date'
+import type {
+  ChildAndPermittedActions,
+  CurrentOrNextPlacement
+} from 'lib-common/generated/api-types/children'
 import { formatPersonName } from 'lib-common/names'
 import { useQueryResult } from 'lib-common/query'
 import { colors } from 'lib-common/themes/evaka-theme'
@@ -18,11 +20,7 @@ import { childrenQuery } from './children/queries'
 import { useTranslation } from './localization'
 
 type ChildWithUpcomingPlacement = ChildAndPermittedActions & {
-  upcomingPlacementStartDate: LocalDate
-  upcomingPlacementUnit: {
-    id: string
-    name: string
-  }
+  currentOrNextPlacement: CurrentOrNextPlacement
 }
 
 // Type predicate function that acts as both filter and type guard
@@ -30,10 +28,8 @@ function hasUpcomingPlacement(
   child: ChildAndPermittedActions
 ): child is ChildWithUpcomingPlacement {
   return (
-    child.upcomingPlacementType !== null &&
-    child.upcomingPlacementStartDate !== null &&
-    child.upcomingPlacementUnit !== null &&
-    !child.upcomingPlacementIsCalendarOpen
+    child.currentOrNextPlacement !== null &&
+    !child.currentOrNextPlacement.isCalendarOpen
   )
 }
 
@@ -97,8 +93,8 @@ export const useChildrenStartingNotification = () => {
             iconColor: colors.main.m2,
             children: i18n.calendar.infoToast.childStartsInfo(
               formatPersonName(child, 'FirstFirst'),
-              child.upcomingPlacementStartDate.format(),
-              child.upcomingPlacementUnit.name
+              child.currentOrNextPlacement.startDate.format(),
+              child.currentOrNextPlacement.unit.name
             ),
             onClose: () => dismissChildStartingNotification(userId, child.id),
             dataQa: `${notificationPrefix}-${index}`

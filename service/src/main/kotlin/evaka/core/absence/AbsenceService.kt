@@ -6,6 +6,7 @@ package evaka.core.absence
 
 import com.fasterxml.jackson.annotation.JsonIgnore
 import evaka.core.AuditContext
+import evaka.core.CitizenCalendarEnv
 import evaka.core.EvakaEnv
 import evaka.core.absence.AbsenceType.OTHER_ABSENCE
 import evaka.core.absence.AbsenceType.PLANNED_ABSENCE
@@ -19,10 +20,13 @@ import evaka.core.daycare.getClubTerms
 import evaka.core.daycare.getDaycare
 import evaka.core.daycare.getDaycaresById
 import evaka.core.daycare.getPreschoolTerms
+import evaka.core.holidayperiod.HolidayPeriod
 import evaka.core.holidayperiod.HolidayQuestionnaire
 import evaka.core.holidayperiod.getHolidayPeriodsInRange
 import evaka.core.holidayperiod.getHolidayQuestionnaires
+import evaka.core.holidayperiod.getNotYetReservableHolidayPeriods
 import evaka.core.holidayperiod.getQuestionnaireAnswers
+import evaka.core.holidayperiod.isNotYetReservable
 import evaka.core.placement.PlacementType
 import evaka.core.placement.ScheduleType
 import evaka.core.placement.getPlacementsForChildDuring
@@ -66,6 +70,7 @@ import org.springframework.stereotype.Service
 class AbsenceService(
     private val featureConfig: FeatureConfig,
     private val env: EvakaEnv,
+    private val citizenCalendarEnv: CitizenCalendarEnv,
     private val asyncJobRunner: AsyncJobRunner<AsyncJob>,
     private val absencePushNotifications: AbsencePushNotifications,
 ) {
@@ -75,6 +80,7 @@ class AbsenceService(
         clock: EvakaClock,
         audit: AuditContext,
         body: AbsenceRequest,
+        dropNotYetReservable: Boolean,
     ) {
         val now = clock.now()
         val today = now.toLocalDate()
@@ -105,63 +111,52 @@ class AbsenceService(
                 )
             } ?: emptyMap()
 
-        val deletedAbsences =
-            tx.clearOldCitizenEditableAbsences(
-                body.childIds.flatMap { childId ->
-                    range
-                        .dates()
-                        .filter { operationalDates[childId]?.contains(it) ?: false }
-                        .map { childId to it }
-                },
-                reservableRange = reservableRange,
-            )
-        // Delete reservations on days in the reservable range. Reservations in the
-        // closed range are kept.
-        val deletedReservations =
-            range.intersection(reservableRange)?.dates()?.let { dates ->
-                tx.clearOldReservations(
-                    body.childIds.flatMap { childId ->
-                        dates
-                            .filter { operationalDates[childId]?.contains(it) ?: false }
-                            .map { date -> childId to date }
-                    },
+        val notYetReservableHolidayPeriods =
+            if (dropNotYetReservable)
+                tx.getNotYetReservableHolidayPeriods(
+                    today,
+                    body.childIds,
+                    citizenCalendarEnv.calendarOpenBeforePlacementDays,
                 )
-            }
-
-        val holidayPeriods = tx.getHolidayPeriodsInRange(range)
-        val absenceInserts =
+            else emptyMap()
+        val childDates =
             range
                 .dates()
-                .filter { date ->
-                    val holidayPeriod = holidayPeriods.find { it.period.includes(date) }
-                    holidayPeriod == null || holidayPeriod.reservationsOpenOn <= today
-                }
                 .flatMap { date ->
                     body.childIds
                         .filter { operationalDates[it]?.contains(date) ?: false }
-                        .map { childId ->
-                            FullDayAbsenseUpsert(
-                                childId,
-                                date,
-                                if (
-                                    reservableRange.includes(date) &&
-                                        body.absenceType == OTHER_ABSENCE
-                                ) {
-                                    val plannedAbsenceEnabled =
-                                        childPlannedAbsenceEnabled[childId]?.includes(date) ?: false
-                                    if (plannedAbsenceEnabled) {
-                                        PLANNED_ABSENCE
-                                    } else {
-                                        body.absenceType
-                                    }
-                                } else {
-                                    body.absenceType
-                                },
-                                body.absenceType,
-                            )
-                        }
+                        .filter { !notYetReservableHolidayPeriods.isNotYetReservable(it, date) }
+                        .map { childId -> childId to date }
                 }
                 .toList()
+
+        val deletedAbsences =
+            tx.clearOldCitizenEditableAbsences(childDates, reservableRange = reservableRange)
+        // Delete reservations on days in the reservable range. Reservations in the
+        // closed range are kept.
+        val deletedReservations =
+            tx.clearOldReservations(
+                childDates.filter { (_, date) -> reservableRange.includes(date) },
+            )
+
+        val absenceInserts = childDates.map { (childId, date) ->
+            FullDayAbsenseUpsert(
+                childId,
+                date,
+                if (reservableRange.includes(date) && body.absenceType == OTHER_ABSENCE) {
+                    val plannedAbsenceEnabled =
+                        childPlannedAbsenceEnabled[childId]?.includes(date) ?: false
+                    if (plannedAbsenceEnabled) {
+                        PLANNED_ABSENCE
+                    } else {
+                        body.absenceType
+                    }
+                } else {
+                    body.absenceType
+                },
+                body.absenceType,
+            )
+        }
 
         val insertedAbsences = tx.upsertFullDayAbsences(user.evakaUserId, now, absenceInserts)
 
@@ -173,8 +168,7 @@ class AbsenceService(
             asyncJobRunner.plan(tx, notifications, runAt = now)
         }
 
-        audit.add(deletedAbsences).add(insertedAbsences)
-        deletedReservations?.let { audit.add(it) }
+        audit.add(deletedAbsences).add(insertedAbsences).add(deletedReservations)
     }
 }
 
@@ -448,6 +442,12 @@ fun getGroupMonthCalendar(
         groupName = groupName,
         children = children,
         days = days,
+        notYetReservableHolidayPeriods =
+            tx.getNotYetReservableHolidayPeriods(
+                today,
+                children.map { it.id }.toSet(),
+                calendarOpenBeforePlacementDays,
+            ),
     )
 }
 
@@ -695,6 +695,7 @@ data class GroupMonthCalendar(
     val groupName: String,
     val children: List<GroupMonthCalendarChild>,
     val days: List<GroupMonthCalendarDay>,
+    val notYetReservableHolidayPeriods: Map<ChildId, List<HolidayPeriod>>,
 )
 
 data class GroupMonthCalendarChild(
