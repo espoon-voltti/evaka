@@ -173,9 +173,10 @@ INSERT INTO nekku_customer_type (
 fun Database.Read.getNekkuGroupCustomerMapping(
     groupId: GroupId,
     weekday: NekkuCustomerWeekday,
-): NekkuDaycareCustomerMapping? = createQuery {
-    sql(
-        """
+): NekkuDaycareCustomerMapping? {
+    val mappings = createQuery {
+        sql(
+            """
 SELECT
     dg.nekku_customer_number as customerNumber,
     dg.name as groupName,
@@ -186,9 +187,15 @@ FROM daycare_group dg
 WHERE dg.id = ${bind(groupId)}
     AND ${bind(weekday)} = ANY(nct.weekdays)
             """,
-    )
+        )
+    }
+        .toList<NekkuDaycareCustomerMapping>()
+    if (mappings.size > 1)
+        error(
+            "Nekku customer ${mappings.first().customerNumber} has more than one customer type for $weekday: ${mappings.map { it.customerType }.sorted().joinToString()}",
+        )
+    return mappings.singleOrNull()
 }
-    .exactlyOneOrNull<NekkuDaycareCustomerMapping>()
 
 fun Database.Read.getNekkuUnitNumbers(): List<NekkuUnitNumber> {
     return createQuery { sql("SELECT number, name FROM nekku_customer ORDER BY name ASC") }
