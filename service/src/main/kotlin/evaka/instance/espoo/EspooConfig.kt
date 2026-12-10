@@ -233,12 +233,12 @@ class EspooConfig {
         }
 
     @Bean
-    fun featureConfig(): FeatureConfig =
+    fun featureConfig(env: Environment): FeatureConfig =
         FeatureConfig(
             valueDecisionCapacityFactorEnabled = false,
             citizenReservationThresholdHours = 150,
             freeAbsenceGivesADailyRefund = true,
-            alwaysUseDaycareFinanceDecisionHandler = false, // Doesn't affect Espoo
+            alwaysUseDaycareFinanceDecisionHandler = env.getProperty("voltti.env") == "staging",
             paymentNumberSeriesStart = 1, // Payments are not yet in use in Espoo
             unplannedAbsencesAreContractSurplusDays = false, // Doesn't affect Espoo
             maxContractDaySurplusThreshold = null, // Doesn't affect Espoo
