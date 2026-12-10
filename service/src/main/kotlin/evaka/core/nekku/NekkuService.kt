@@ -359,6 +359,10 @@ fun planNekkuManualOrderJob(
             ?: throw BadRequest("Group $groupId is not open on $date or has no customer number")
     if (!group.isOperationDate(date))
         throw BadRequest("$date is not an operation date for group $groupId")
+    if (date.toNekkuWeekday() !in group.weekdays)
+        throw BadRequest(
+            "The Nekku customer of group $groupId has no customer type for ${date.toNekkuWeekday()}",
+        )
 
     asyncJobRunner.plan(
         tx,
