@@ -11,25 +11,25 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.verify
 
-class DvvModificationsServiceClientIntegrationTest :
-    DvvModificationsServiceIntegrationTestBase(resetDbBeforeEach = false) {
+class MutpaClientIntegrationTest :
+    MutpaModificationsServiceIntegrationTestBase(resetDbBeforeEach = false) {
 
     @Test
     fun `get modification token for today`() {
-        val response = dvvModificationsServiceClient.getFirstModificationToken(LocalDate.now())
+        val response = mutpaClient.getFirstModificationToken(LocalDate.now())
         assertEquals(true, response!!.latestModificationToken > 0)
     }
 
     @Test
     fun `customizer is called in first modification token request`() {
-        dvvModificationsServiceClient.getFirstModificationToken(LocalDate.now())
+        mutpaClient.getFirstModificationToken(LocalDate.now())
         verify(requestCustomizerMock).customize(any())
     }
 
     @Test
     fun `restricted info has been added`() {
-        val response: DvvModificationsResponse =
-            dvvModificationsServiceClient.getModifications("100000000", listOf("020180-999Y"))
+        val response: MutpaModificationsResponse =
+            mutpaClient.getModifications("100000000", listOf("020180-999Y"))
         assertEquals(true, response.muutokset[0].tietoryhmat.size == 2)
         assertEquals("TURVAKIELTO", response.muutokset[0].tietoryhmat[0].tietoryhma)
         val restrictedInfo = response.muutokset[0].tietoryhmat[0] as Turvakielto
@@ -38,8 +38,8 @@ class DvvModificationsServiceClientIntegrationTest :
 
     @Test
     fun `restricted info has been removed and address is provided`() {
-        val response: DvvModificationsResponse =
-            dvvModificationsServiceClient.getModifications("100000000", listOf("030180-999L"))
+        val response: MutpaModificationsResponse =
+            mutpaClient.getModifications("100000000", listOf("030180-999L"))
         assertEquals(true, response.muutokset[0].tietoryhmat.size == 3)
         assertEquals("TURVAKIELTO", response.muutokset[0].tietoryhmat[0].tietoryhma)
 
@@ -50,8 +50,8 @@ class DvvModificationsServiceClientIntegrationTest :
 
     @Test
     fun `person has died`() {
-        val response: DvvModificationsResponse =
-            dvvModificationsServiceClient.getModifications("100000000", listOf("010180-999A"))
+        val response: MutpaModificationsResponse =
+            mutpaClient.getModifications("100000000", listOf("010180-999A"))
         assertEquals("KUOLINPAIVA", response.muutokset[0].tietoryhmat[0].tietoryhma)
         val dead = response.muutokset[0].tietoryhmat[0] as Kuolinpaiva
         assertEquals(true, dead.kuollut)
@@ -60,8 +60,8 @@ class DvvModificationsServiceClientIntegrationTest :
 
     @Test
     fun `name change modification`() {
-        val response: DvvModificationsResponse =
-            dvvModificationsServiceClient.getModifications("100000000", listOf("nimenmuutos"))
+        val response: MutpaModificationsResponse =
+            mutpaClient.getModifications("100000000", listOf("nimenmuutos"))
         assertEquals(true, response.viimeisinKirjausavain.length == 9)
         assertEquals(true, response.muutokset.size == 1)
         assertEquals("HENKILON_NIMI", response.muutokset[0].tietoryhmat[0].tietoryhma)
@@ -69,8 +69,8 @@ class DvvModificationsServiceClientIntegrationTest :
 
     @Test
     fun `guardian is now a sole guardian`() {
-        val response: DvvModificationsResponse =
-            dvvModificationsServiceClient.getModifications(
+        val response: MutpaModificationsResponse =
+            mutpaClient.getModifications(
                 "100000000",
                 listOf("yksinhuoltaja-muutos"),
             )
@@ -80,8 +80,8 @@ class DvvModificationsServiceClientIntegrationTest :
 
     @Test
     fun `custodian info`() {
-        val response: DvvModificationsResponse =
-            dvvModificationsServiceClient.getModifications("100000000", listOf("huoltaja"))
+        val response: MutpaModificationsResponse =
+            mutpaClient.getModifications("100000000", listOf("huoltaja"))
         assertEquals("HUOLTAJA_SUPPEA", response.muutokset[0].tietoryhmat[0].tietoryhma)
         val caretaker = response.muutokset[0].tietoryhmat[0] as HuoltajaSuppea
         assertEquals("010579-9999", caretaker.huoltaja.henkilotunnus)
@@ -90,8 +90,8 @@ class DvvModificationsServiceClientIntegrationTest :
 
     @Test
     fun `ssn change`() {
-        val response: DvvModificationsResponse =
-            dvvModificationsServiceClient.getModifications("100000000", listOf("010181-999K"))
+        val response: MutpaModificationsResponse =
+            mutpaClient.getModifications("100000000", listOf("010181-999K"))
         assertEquals("HENKILOTUNNUS_KORJAUS", response.muutokset[0].tietoryhmat[0].tietoryhma)
         val ssnModified = response.muutokset[0].tietoryhmat[0] as HenkilotunnusKorjaus
         assertEquals(Muutosattribuutti.LISATTY, ssnModified.muutosattribuutti)
@@ -101,7 +101,7 @@ class DvvModificationsServiceClientIntegrationTest :
 
     @Test
     fun `customizer is called in modifications request`() {
-        dvvModificationsServiceClient.getModifications("100000000", listOf("020180-999Y"))
+        mutpaClient.getModifications("100000000", listOf("020180-999Y"))
         verify(requestCustomizerMock).customize(any())
     }
 }

@@ -34,7 +34,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
-class DvvModificationsServiceClientSslTest {
+class MutpaClientSslTest {
     @TempDir lateinit var tempDir: Path
 
     private fun createXroadEnv(

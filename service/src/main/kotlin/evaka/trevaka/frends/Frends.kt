@@ -4,7 +4,7 @@
 
 package evaka.trevaka.frends
 
-import evaka.core.vtj.mutpa.DvvModificationRequestCustomizer
+import evaka.core.vtj.mutpa.MutpaRequestCustomizer
 import okhttp3.Credentials
 import okhttp3.Interceptor
 import org.apache.hc.client5.http.classic.HttpClient
@@ -26,7 +26,7 @@ fun newFrendsHttpClient(apiKey: String): HttpClient =
         }
         .build()
 
-fun dvvModificationRequestCustomizer(apiKey: String) = DvvModificationRequestCustomizer { request ->
+fun mutpaRequestCustomizer(apiKey: String) = MutpaRequestCustomizer { request ->
     request.header(HEADER_NAME_API_KEY, apiKey)
 }
 

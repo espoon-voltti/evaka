@@ -68,7 +68,7 @@ import evaka.core.titania.cleanTitaniaErrors
 import evaka.core.varda.VardaUpdateService
 import evaka.core.varda.freezeVardaSync
 import evaka.core.vtj.VtjSyncService
-import evaka.core.vtj.mutpa.DvvModificationsBatchRefreshService
+import evaka.core.vtj.mutpa.MutpaModificationsBatchRefreshService
 import evaka.core.vtj.updateMailingAddressesFromPeriods
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.opentelemetry.api.trace.Tracer
@@ -88,6 +88,7 @@ enum class ScheduledJob(
         ScheduledJobs::completeChildDocumentsWithExpiredTemplate,
         ScheduledJobSettings(enabled = true, schedule = JobSchedule.nightly()),
     ),
+    // The name is in the environment variables EVAKA_JOB_DVV_UPDATE_*, which the municipalities set
     DvvUpdate(
         ScheduledJobs::dvvUpdate,
         ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),
@@ -356,7 +357,7 @@ class ScheduledJobs(
     private val vardaUpdateService: VardaUpdateService,
     private val evakaEnv: EvakaEnv,
     private val featureConfig: FeatureConfig,
-    private val dvvModificationsBatchRefreshService: DvvModificationsBatchRefreshService,
+    private val mutpaModificationsBatchRefreshService: MutpaModificationsBatchRefreshService,
     private val pendingDecisionNotificationService: PendingDecisionNotificationService,
     private val invoiceGenerator: InvoiceGenerator,
     private val koskiUpdateService: KoskiUpdateService,
@@ -487,7 +488,7 @@ WHERE id IN (SELECT id FROM attendances_to_end)
     }
 
     fun dvvUpdate(db: Database.Connection, clock: EvakaClock) {
-        dvvModificationsBatchRefreshService.scheduleBatch(db, clock)
+        mutpaModificationsBatchRefreshService.scheduleBatch(db, clock)
     }
 
     fun syncMissingVtjRelations(db: Database.Connection, clock: EvakaClock) {

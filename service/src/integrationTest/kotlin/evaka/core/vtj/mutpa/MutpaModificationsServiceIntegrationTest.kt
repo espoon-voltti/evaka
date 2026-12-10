@@ -4,7 +4,7 @@
 
 package evaka.core.vtj.mutpa
 
-import evaka.core.VtjDvvMode
+import evaka.core.VtjMutpaMode
 import evaka.core.family.Creator
 import evaka.core.family.createParentship
 import evaka.core.family.getParentships
@@ -40,11 +40,11 @@ import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
-class DvvModificationsServiceIntegrationTest :
-    DvvModificationsServiceIntegrationTestBase(resetDbBeforeEach = true) {
+class MutpaModificationsServiceIntegrationTest :
+    MutpaModificationsServiceIntegrationTestBase(resetDbBeforeEach = true) {
     @BeforeEach
     fun beforeEach() {
-        db.transaction { tx -> tx.storeDvvModificationToken("100", "101", 0, 0) }
+        db.transaction { tx -> tx.storeMutpaModificationToken("100", "101", 0, 0) }
     }
 
     @Test
@@ -53,54 +53,54 @@ class DvvModificationsServiceIntegrationTest :
             testPerson.copy(firstName = "Harri", lastName = "Huoltaja", ssn = "010579-9999")
         MockVtjClient.addPersons(caretaker)
 
-        db.read { assertEquals("101", it.getNextDvvModificationToken()) }
+        db.read { assertEquals("101", it.getNextMutpaModificationToken()) }
 
-        val updated = updatePeopleFromDvv(listOf("nimenmuutos"))
+        val updated = updatePeopleFromMutpa(listOf("nimenmuutos"))
 
         db.read {
             assertEquals(1, updated)
-            assertEquals("102", it.getNextDvvModificationToken())
-            val createdDvvModificationToken = it.getDvvModificationToken("101")
-            assertEquals("101", createdDvvModificationToken.token)
-            assertEquals("102", createdDvvModificationToken.nextToken)
-            assertEquals(1, createdDvvModificationToken.ssnsSent)
-            assertEquals(1, createdDvvModificationToken.modificationsReceived)
+            assertEquals("102", it.getNextMutpaModificationToken())
+            val createdMutpaModificationToken = it.getMutpaModificationToken("101")
+            assertEquals("101", createdMutpaModificationToken.token)
+            assertEquals("102", createdMutpaModificationToken.nextToken)
+            assertEquals(1, createdMutpaModificationToken.ssnsSent)
+            assertEquals(1, createdMutpaModificationToken.modificationsReceived)
         }
 
-        db.transaction { tx -> tx.deleteDvvModificationToken("101") }
+        db.transaction { tx -> tx.deleteMutpaModificationToken("101") }
     }
 
     @Test
-    fun `the first run seeds the token from DVV and reads the modifications`() {
-        db.transaction { tx -> tx.deleteDvvModificationToken("100") }
+    fun `the first run seeds the token from muutosrajapinta and reads the modifications`() {
+        db.transaction { tx -> tx.deleteMutpaModificationToken("100") }
         val ssn = "010179-9992"
         createTestPerson(testPerson.copy(firstName = "Ville", lastName = "Vanhanimi", ssn = ssn))
         MockVtjClient.addPersons(
             testPerson.copy(firstName = "Urkki", lastName = "Uusinimi", ssn = ssn),
         )
 
-        assertEquals(1, updatePeopleFromDvv(listOf(ssn)))
+        assertEquals(1, updatePeopleFromMutpa(listOf(ssn)))
 
         db.read {
             assertEquals(
-                DvvModificationToken("seed-2020-01-01", "100000021", 0, 0),
-                it.getDvvModificationToken("seed-2020-01-01"),
+                MutpaModificationToken("seed-2020-01-01", "100000021", 0, 0),
+                it.getMutpaModificationToken("seed-2020-01-01"),
             )
             assertEquals(
-                DvvModificationToken("100000021", "100000022", 1, 1),
-                it.getDvvModificationToken("100000021"),
+                MutpaModificationToken("100000021", "100000022", 1, 1),
+                it.getMutpaModificationToken("100000021"),
             )
-            assertEquals("100000022", it.getNextDvvModificationToken())
+            assertEquals("100000022", it.getNextMutpaModificationToken())
             assertEquals("Urkki", it.getPersonBySSN(ssn)?.firstName)
         }
     }
 
     @Test
     fun `a seeded first run with no modifications is continued by the next run`() {
-        db.transaction { tx -> tx.deleteDvvModificationToken("100") }
+        db.transaction { tx -> tx.deleteMutpaModificationToken("100") }
 
-        assertEquals(0, updatePeopleFromDvv(emptyList(), LocalDate.of(2020, 1, 1)))
-        assertEquals(0, updatePeopleFromDvv(emptyList(), LocalDate.of(2020, 1, 2)))
+        assertEquals(0, updatePeopleFromMutpa(emptyList(), LocalDate.of(2020, 1, 1)))
+        assertEquals(0, updatePeopleFromMutpa(emptyList(), LocalDate.of(2020, 1, 2)))
 
         db.read {
             assertEquals(
@@ -108,7 +108,7 @@ class DvvModificationsServiceIntegrationTest :
                 it.createQuery { sql("SELECT token FROM dvv_modification_token ORDER BY created") }
                     .toList<String>(),
             )
-            assertEquals("100000023", it.getNextDvvModificationToken())
+            assertEquals("100000023", it.getNextMutpaModificationToken())
         }
     }
 
@@ -118,8 +118,8 @@ class DvvModificationsServiceIntegrationTest :
         val clock =
             MockEvakaClock(HelsinkiDateTime.of(LocalDate.of(2020, 1, 1), LocalTime.of(3, 0)))
 
-        DvvModificationsBatchRefreshService(mock(), dvvModificationsService)
-            .doDvvModificationsRefresh(
+        MutpaModificationsBatchRefreshService(mock(), mutpaModificationsService)
+            .doMutpaModificationsRefresh(
                 db,
                 clock,
                 AsyncJob.DvvModificationsRefresh(requestingUserId = UUID.randomUUID()),
@@ -133,17 +133,17 @@ class DvvModificationsServiceIntegrationTest :
 
     @Test
     fun `modification token is not updated if there is an exception during update`() {
-        db.read { assertEquals("101", it.getNextDvvModificationToken()) }
+        db.read { assertEquals("101", it.getNextMutpaModificationToken()) }
 
-        assertThrows<Exception> { updatePeopleFromDvv(listOf("rikkinainen_tietue")) }
+        assertThrows<Exception> { updatePeopleFromMutpa(listOf("rikkinainen_tietue")) }
 
-        db.read { assertEquals("101", it.getNextDvvModificationToken()) }
+        db.read { assertEquals("101", it.getNextMutpaModificationToken()) }
     }
 
     @Test
     fun `person date of death`() {
         createTestPerson(testPerson.copy(ssn = "010180-999A"))
-        updatePeopleFromDvv(listOf("010180-999A"))
+        updatePeopleFromMutpa(listOf("010180-999A"))
         assertEquals(
             LocalDate.parse("2019-07-30"),
             db.read { it.getPersonBySSN("010180-999A") }?.dateOfDeath,
@@ -181,7 +181,7 @@ class DvvModificationsServiceIntegrationTest :
             )
         }
 
-        updatePeopleFromDvv(listOf("010180-999A"))
+        updatePeopleFromMutpa(listOf("010180-999A"))
 
         val dateOfDeath = LocalDate.of(2019, 7, 30)
         db.read { tx ->
@@ -224,7 +224,7 @@ class DvvModificationsServiceIntegrationTest :
                 restrictedDetailsEndDate = LocalDate.of(2030, 1, 1),
             ),
         )
-        updatePeopleFromDvv(listOf("020180-999Y"))
+        updatePeopleFromMutpa(listOf("020180-999Y"))
         // The mailing address period must not come back on the next nightly update
         db.transaction { it.updateMailingAddressesFromPeriods(LocalDate.of(2020, 1, 2)) }
         val modifiedPerson = db.read { it.getPersonBySSN("020180-999Y") }!!
@@ -248,7 +248,7 @@ class DvvModificationsServiceIntegrationTest :
                 municipalityOfResidenceCode = "049",
             ),
         )
-        updatePeopleFromDvv(listOf("020180-998X"))
+        updatePeopleFromMutpa(listOf("020180-998X"))
         val modifiedPerson = db.read { it.getPersonBySSN("020180-998X") }!!
         assertEquals(true, modifiedPerson.restrictedDetailsEnabled)
         assertEquals("", modifiedPerson.municipalityOfResidence)
@@ -277,7 +277,7 @@ class DvvModificationsServiceIntegrationTest :
                 restrictedDetailsEndDate = LocalDate.of(2030, 1, 1),
             ),
         )
-        updatePeopleFromDvv(listOf("030180-999L"))
+        updatePeopleFromMutpa(listOf("030180-999L"))
         val modifiedPerson = db.read { it.getPersonBySSN("030180-999L") }!!
         assertEquals(false, modifiedPerson.restrictedDetailsEnabled)
         assertEquals(LocalDate.parse("2030-01-01"), modifiedPerson.restrictedDetailsEndDate)
@@ -300,7 +300,7 @@ class DvvModificationsServiceIntegrationTest :
                 municipalityOfResidence = "Helsinki",
             ),
         )
-        updatePeopleFromDvv(listOf("040180-9998"))
+        updatePeopleFromMutpa(listOf("040180-9998"))
         val modifiedPerson = db.read { it.getPersonBySSN("040180-9998") }!!
         assertEquals("Uusitie 17 A 2", modifiedPerson.streetAddress)
         assertEquals("02940", modifiedPerson.postalCode)
@@ -313,7 +313,7 @@ class DvvModificationsServiceIntegrationTest :
     fun `person ssn change`() {
         val testId = createTestPerson(testPerson.copy(ssn = "010181-999K"))
         // Should update SSN from 010181-999K to 010181-999C
-        updatePeopleFromDvv(listOf("010181-999K"))
+        updatePeopleFromMutpa(listOf("010181-999K"))
         assertEquals(testId, db.read { it.getPersonBySSN("010281-999C") }?.id)
         assertEquals(null, db.read { it.getPersonBySSN("010281-999K") })
     }
@@ -324,7 +324,7 @@ class DvvModificationsServiceIntegrationTest :
         createTestPerson(person)
         MockVtjClient.addPersons(person.copy(ssn = "030182-9983", streetAddress = "Uusitie 17"))
 
-        updatePeopleFromDvv(listOf("020182-998E"))
+        updatePeopleFromMutpa(listOf("020182-998E"))
 
         val updated = db.read { it.getPersonById(person.id) }!!
         assertEquals("030182-9983", updated.ssn?.value)
@@ -343,13 +343,13 @@ class DvvModificationsServiceIntegrationTest :
         MockVtjClient.addPersons(caretaker, custodian)
         MockVtjClient.addDependants(caretaker, custodian)
 
-        updatePeopleFromDvv(listOf("050180-999W"))
-        val dvvCustodian = db.read { it.getPersonBySSN("050118A999W") }!!
-        assertEquals("Harri", dvvCustodian.firstName)
-        assertEquals("Huollettava", dvvCustodian.lastName)
+        updatePeopleFromMutpa(listOf("050180-999W"))
+        val mutpaCustodian = db.read { it.getPersonBySSN("050118A999W") }!!
+        assertEquals("Harri", mutpaCustodian.firstName)
+        assertEquals("Huollettava", mutpaCustodian.lastName)
         assertTrue(
             db.read { tx ->
-                tx.getChildGuardians(dvvCustodian.id)
+                tx.getChildGuardians(mutpaCustodian.id)
                     .mapNotNull { tx.getPersonById(it) }
                     .any { guardian -> guardian.ssn!!.value == caretaker.ssn }
             },
@@ -367,14 +367,14 @@ class DvvModificationsServiceIntegrationTest :
         MockVtjClient.addPersons(caretaker, custodian)
         MockVtjClient.addDependants(caretaker, custodian)
 
-        updatePeopleFromDvv(listOf("060118A999J"))
-        val dvvCaretaker = db.read { it.getPersonBySSN("060180-999J") }!!
-        assertEquals("Harri", dvvCaretaker.firstName)
-        assertEquals("Huoltaja", dvvCaretaker.lastName)
+        updatePeopleFromMutpa(listOf("060118A999J"))
+        val mutpaCaretaker = db.read { it.getPersonBySSN("060180-999J") }!!
+        assertEquals("Harri", mutpaCaretaker.firstName)
+        assertEquals("Huoltaja", mutpaCaretaker.lastName)
 
         assertTrue(
             db.read { tx ->
-                tx.getGuardianChildIds(dvvCaretaker.id)
+                tx.getGuardianChildIds(mutpaCaretaker.id)
                     .mapNotNull { tx.getPersonById(it) }
                     .any { child -> child.ssn!!.value == custodian.ssn }
             },
@@ -397,14 +397,14 @@ class DvvModificationsServiceIntegrationTest :
         MockVtjClient.addPersons(caretaker, custodian)
         MockVtjClient.addDependants(caretaker, custodian)
 
-        updatePeopleFromDvv(listOf("yksinhuoltaja-muutos"))
-        val dvvCaretaker = db.read { it.getPersonBySSN(caretaker.ssn!!) }!!
-        assertEquals("Harri", dvvCaretaker.firstName)
-        assertEquals("Huoltaja", dvvCaretaker.lastName)
+        updatePeopleFromMutpa(listOf("yksinhuoltaja-muutos"))
+        val mutpaCaretaker = db.read { it.getPersonBySSN(caretaker.ssn!!) }!!
+        assertEquals("Harri", mutpaCaretaker.firstName)
+        assertEquals("Huoltaja", mutpaCaretaker.lastName)
 
         assertTrue(
             db.read { tx ->
-                tx.getGuardianChildIds(dvvCaretaker.id)
+                tx.getGuardianChildIds(mutpaCaretaker.id)
                     .mapNotNull { tx.getPersonById(it) }
                     .any { child -> child.ssn!!.value == custodian.ssn }
             },
@@ -417,7 +417,7 @@ class DvvModificationsServiceIntegrationTest :
             testPerson.copy(ssn = "140921A999X", streetAddress = "Tuntemattoman katuosoite")
         createTestPerson(targetPerson)
         MockVtjClient.addPersons(targetPerson)
-        updatePeopleFromDvv(listOf("tuntematon_muutos"))
+        updatePeopleFromMutpa(listOf("tuntematon_muutos"))
         val updatedPerson = db.read { it.getPersonBySSN(targetPerson.ssn!!) }!!
         assertEquals(targetPerson.streetAddress, updatedPerson.streetAddress)
     }
@@ -433,7 +433,7 @@ class DvvModificationsServiceIntegrationTest :
         createTestPerson(personWithOldName)
         MockVtjClient.addPersons(personWithNewName)
 
-        updatePeopleFromDvv(listOf(SSN))
+        updatePeopleFromMutpa(listOf(SSN))
         val updatedPerson = db.read { it.getPersonBySSN(SSN) }!!
         assertEquals("Urkki", updatedPerson.firstName)
         assertEquals("Uusinimi", updatedPerson.lastName)
@@ -441,7 +441,7 @@ class DvvModificationsServiceIntegrationTest :
 
     @Test
     fun `in the compare mode, the refresh job gets the modifications of the person and saves the VTJ result as before`() {
-        whenever(evakaEnv.vtjDvvMode).thenReturn(VtjDvvMode.COMPARE)
+        whenever(evakaEnv.vtjMutpaMode).thenReturn(VtjMutpaMode.COMPARE)
         val ssn = "010179-9992"
         createTestPerson(testPerson.copy(firstName = "Ville", lastName = "Vanhanimi", ssn = ssn))
         MockVtjClient.addPersons(
@@ -450,7 +450,7 @@ class DvvModificationsServiceIntegrationTest :
         val clock =
             MockEvakaClock(HelsinkiDateTime.of(LocalDate.of(2020, 1, 1), LocalTime.of(3, 0)))
 
-        dvvModificationsService.updatePersonsFromDvv(db, clock, listOf(ssn))
+        mutpaModificationsService.updatePersonsFromMutpa(db, clock, listOf(ssn))
 
         val payloads = db.read { tx ->
             tx.createQuery { sql("SELECT payload FROM async_job WHERE type = 'UpdateFromVtj'") }
@@ -474,38 +474,41 @@ class DvvModificationsServiceIntegrationTest :
     @Test
     fun `paging works`() {
         // The mock server has been rigged so that if the token is negative, it will return the
-        // requested batch with ajanTasalla=false and next token = token + 1 causing the dvv client
-        // to do a request for the subsequent page, until token is 0 and then it will return
-        // ajanTasalla=true. So if the paging works correctly there should be
+        // requested batch with ajanTasalla=false and next token = token + 1 causing the
+        // VTJ-muutosrajapinta client to do a request for the subsequent page, until token is 0 and
+        // then it will return ajanTasalla=true. So if the paging works correctly there should be
         // Math.abs(original_token) + 1 identical records
-        db.transaction { it.storeDvvModificationToken("10000", "-2", 0, 0) }
+        db.transaction { it.storeMutpaModificationToken("10000", "-2", 0, 0) }
         createTestPerson(testPerson.copy(ssn = "010180-999A"))
-        assertEquals(3, updatePeopleFromDvv(listOf("010180-999A")))
+        assertEquals(3, updatePeopleFromMutpa(listOf("010180-999A")))
         db.read {
-            assertEquals("1", it.getNextDvvModificationToken())
+            assertEquals("1", it.getNextMutpaModificationToken())
             assertEquals(
                 LocalDate.parse("2019-07-30"),
                 it.getPersonBySSN("010180-999A")?.dateOfDeath,
             )
             assertEquals(
-                DvvModificationToken("-2", "-1", 1, 1),
-                it.getDvvModificationToken("-2"),
+                MutpaModificationToken("-2", "-1", 1, 1),
+                it.getMutpaModificationToken("-2"),
             )
-            assertEquals(DvvModificationToken("-1", "0", 1, 1), it.getDvvModificationToken("-1"))
-            assertEquals(DvvModificationToken("0", "1", 1, 1), it.getDvvModificationToken("0"))
+            assertEquals(
+                MutpaModificationToken("-1", "0", 1, 1),
+                it.getMutpaModificationToken("-1"),
+            )
+            assertEquals(MutpaModificationToken("0", "1", 1, 1), it.getMutpaModificationToken("0"))
         }
     }
 
     @Test
     fun `after a failure on a page the next run continues from that page`() {
-        db.transaction { it.storeDvvModificationToken("10000", "-2", 0, 0) }
+        db.transaction { it.storeMutpaModificationToken("10000", "-2", 0, 0) }
 
         // The mock server fails when the token is 0, which is the third page
-        assertThrows<Exception> { updatePeopleFromDvv(listOf("fail-on-token-0")) }
-        db.read { assertEquals("0", it.getNextDvvModificationToken()) }
+        assertThrows<Exception> { updatePeopleFromMutpa(listOf("fail-on-token-0")) }
+        db.read { assertEquals("0", it.getNextMutpaModificationToken()) }
 
-        assertEquals(0, updatePeopleFromDvv(emptyList()))
-        db.read { assertEquals("1", it.getNextDvvModificationToken()) }
+        assertEquals(0, updatePeopleFromMutpa(emptyList()))
+        db.read { assertEquals("1", it.getNextMutpaModificationToken()) }
     }
 
     @Test
@@ -524,7 +527,7 @@ class DvvModificationsServiceIntegrationTest :
             val children = tx.getParentships(headOfChildId = person!!.id, childId = null)
             assertEquals(listOf(), children)
         }
-        updatePeopleFromDvv(listOf(ssn))
+        updatePeopleFromMutpa(listOf(ssn))
         db.read { tx ->
             val person = tx.getPersonBySSN(ssn)
             val children = tx.getParentships(headOfChildId = person!!.id, childId = null)
@@ -552,7 +555,7 @@ class DvvModificationsServiceIntegrationTest :
             val children = tx.getParentships(headOfChildId = person!!.id, childId = null)
             assertEquals(listOf(), children)
         }
-        updatePeopleFromDvv(listOf(ssn), currentDate)
+        updatePeopleFromMutpa(listOf(ssn), currentDate)
         db.read { tx ->
             val person = tx.getPersonBySSN(ssn)
             val children = tx.getParentships(headOfChildId = person!!.id, childId = null)
@@ -580,7 +583,7 @@ class DvvModificationsServiceIntegrationTest :
             val children = tx.getParentships(headOfChildId = person!!.id, childId = null)
             assertEquals(listOf(), children)
         }
-        updatePeopleFromDvv(listOf(ssn), currentDate)
+        updatePeopleFromMutpa(listOf(ssn), currentDate)
         db.read { tx ->
             val person = tx.getPersonBySSN(ssn)
             val children = tx.getParentships(headOfChildId = person!!.id, childId = null)
@@ -624,7 +627,7 @@ class DvvModificationsServiceIntegrationTest :
             val children = tx.getParentships(headOfChildId = person!!.id, childId = null)
             assertEquals(listOf(), children)
         }
-        updatePeopleFromDvv(listOf(ssn))
+        updatePeopleFromMutpa(listOf(ssn))
         db.read { tx ->
             val person = tx.getPersonBySSN(ssn)
             val children = tx.getParentships(headOfChildId = person!!.id, childId = null)
@@ -632,12 +635,12 @@ class DvvModificationsServiceIntegrationTest :
         }
     }
 
-    private fun updatePeopleFromDvv(
+    private fun updatePeopleFromMutpa(
         ssns: List<String>,
         currentDate: LocalDate = LocalDate.of(2020, 1, 1),
     ): Int {
         val clock = MockEvakaClock(HelsinkiDateTime.of(currentDate, LocalTime.of(3, 0)))
-        val updatedCount = dvvModificationsService.updatePersonsFromDvv(db, clock, ssns)
+        val updatedCount = mutpaModificationsService.updatePersonsFromMutpa(db, clock, ssns)
 
         asyncJobRunner.runPendingJobsSync(clock)
 

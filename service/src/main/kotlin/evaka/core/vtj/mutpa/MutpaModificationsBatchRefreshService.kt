@@ -17,22 +17,22 @@ import org.springframework.stereotype.Service
 private val logger = KotlinLogging.logger {}
 
 @Service
-class DvvModificationsBatchRefreshService(
+class MutpaModificationsBatchRefreshService(
     private val asyncJobRunner: AsyncJobRunner<AsyncJob>,
-    private val dvvModificationsService: DvvModificationsService,
+    private val mutpaModificationsService: MutpaModificationsService,
 ) {
     init {
-        asyncJobRunner.registerHandler(::doDvvModificationsRefresh)
+        asyncJobRunner.registerHandler(::doMutpaModificationsRefresh)
     }
 
-    fun doDvvModificationsRefresh(
+    fun doMutpaModificationsRefresh(
         db: Database.Connection,
         clock: EvakaClock,
         msg: AsyncJob.DvvModificationsRefresh,
     ) {
         val ssns = db.read { it.getPersonSsnsToUpdate() }
         logger.info { "DvvModificationsRefresh: starting to process ${ssns.size} ssns" }
-        val modificationCount = dvvModificationsService.updatePersonsFromDvv(db, clock, ssns)
+        val modificationCount = mutpaModificationsService.updatePersonsFromMutpa(db, clock, ssns)
         logger.info {
             "DvvModificationsRefresh: finished processing $modificationCount DVV person modifications for ${ssns.size} ssns"
         }

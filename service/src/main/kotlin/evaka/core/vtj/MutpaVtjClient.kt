@@ -8,8 +8,8 @@ import evaka.core.identity.Ssn
 import evaka.core.shared.EvakaUserId
 import evaka.core.shared.domain.EvakaClock
 import evaka.core.shared.domain.RealEvakaClock
-import evaka.core.vtj.mutpa.DvvBasicInfo
-import evaka.core.vtj.mutpa.DvvModificationsServiceClient
+import evaka.core.vtj.mutpa.MutpaBasicInfo
+import evaka.core.vtj.mutpa.MutpaClient
 import evaka.core.vtj.mutpa.Tietoryhma
 import evaka.core.vtj.mutpa.custodyCounts
 import evaka.core.vtj.mutpa.startDate
@@ -21,27 +21,30 @@ import java.util.UUID
 
 private val logger = KotlinLogging.logger {}
 
-/** Fetches persons from the basic info query (perustiedot) of the DVV modifications service */
-class DvvVtjClient(
-    private val client: DvvModificationsServiceClient,
+/** Fetches persons from the basic info query (perustiedot) of VTJ-muutosrajapinta */
+class MutpaVtjClient(
+    private val client: MutpaClient,
     private val clock: EvakaClock = RealEvakaClock(),
 ) : VtjClient {
     override fun fetchPersons(requestingUser: EvakaUserId, ssns: Set<Ssn>) =
-        fetch(requestingUser, ssns, dvvPersonInfoGroups) { ssn, groups, today ->
-            mapDvvPerson(ssn, groups, today)
+        fetch(requestingUser, ssns, mutpaPersonInfoGroups) { ssn, groups, today ->
+            mapMutpaPerson(ssn, groups, today)
         }
 
     override fun fetchWithGuardians(requestingUser: EvakaUserId, ssns: Set<Ssn>) =
-        fetch(requestingUser, ssns, dvvPersonInfoGroups + HUOLTAJA_SUPPEA) { ssn, groups, today ->
-            VtjPersonAndGuardians(mapDvvPerson(ssn, groups, today), mapDvvGuardians(groups, today))
+        fetch(requestingUser, ssns, mutpaPersonInfoGroups + HUOLTAJA_SUPPEA) { ssn, groups, today ->
+            VtjPersonAndGuardians(
+                mapMutpaPerson(ssn, groups, today),
+                mapMutpaGuardians(groups, today),
+            )
         }
 
     override fun fetchWithDependants(requestingUser: EvakaUserId, ssns: Set<Ssn>) =
-        fetch(requestingUser, ssns, dvvPersonInfoGroups + HUOLLETTAVA_SUPPEA) { ssn, groups, today
+        fetch(requestingUser, ssns, mutpaPersonInfoGroups + HUOLLETTAVA_SUPPEA) { ssn, groups, today
             ->
             VtjPersonAndDependants(
-                mapDvvPerson(ssn, groups, today),
-                mapDvvDependants(groups, today),
+                mapMutpaPerson(ssn, groups, today),
+                mapMutpaDependants(groups, today),
             )
         }
 
@@ -54,8 +57,8 @@ class DvvVtjClient(
         val today = clock.today()
         val rows = query(requestingUser, ssns, infoGroups)
 
-        // For a corrected SSN, DVV returns only the SSN correction, so the data comes from a second
-        // query with the active SSN.
+        // For a corrected SSN, muutosrajapinta returns only the SSN correction, so the data
+        // comes from a second query with the active SSN.
         val activeSsns =
             rows.mapNotNull { (ssn, row) -> row.correctedToSsn()?.let { ssn to it } }.toMap()
         val activeRows = query(requestingUser, activeSsns.values.toSet(), infoGroups)
@@ -73,28 +76,28 @@ class DvvVtjClient(
         requestingUser: EvakaUserId,
         ssns: Set<Ssn>,
         infoGroups: List<String>,
-    ): Map<Ssn, DvvBasicInfo> =
+    ): Map<Ssn, MutpaBasicInfo> =
         ssns
             .chunked(1000)
             .flatMap { chunk ->
-                val dvvTraceId = UUID.randomUUID()
+                val mutpaTraceId = UUID.randomUUID()
                 val response =
                     try {
                         client.getBasicInfo(
                             chunk.map { it.value },
                             infoGroups,
-                            dvvTraceId,
+                            mutpaTraceId,
                             requestingUser,
                         )
                     } catch (e: Exception) {
-                        chunk.forEach { audit(it, dvvTraceId, "ERROR") }
+                        chunk.forEach { audit(it, mutpaTraceId, "ERROR") }
                         throw e
                     }
                 val groups = response.perustiedot.flatMap { it.tietoryhmat }
                 val today = clock.today()
                 logger.info(
                     mapOf(
-                        "dvvTraceId" to dvvTraceId.toString(),
+                        "dvvTraceId" to mutpaTraceId.toString(),
                         "requested" to chunk.size,
                         "rows" to response.perustiedot.size,
                         "groups" to groups.groupingBy { it.tietoryhma }.eachCount(),
@@ -116,7 +119,7 @@ class DvvVtjClient(
                     val row = rows[ssn]
                     audit(
                         ssn,
-                        dvvTraceId,
+                        mutpaTraceId,
                         when {
                             row == null -> "NOT_FOUND"
                             row.correctedToSsn() != null -> "CORRECTED"
@@ -128,11 +131,11 @@ class DvvVtjClient(
             }
             .toMap()
 
-    private fun audit(ssn: Ssn, dvvTraceId: UUID, result: String) =
+    private fun audit(ssn: Ssn, mutpaTraceId: UUID, result: String) =
         logger.auditVTJ(
             mapOf(
                 "meta" to
-                    mapOf("queryName" to "perustiedot", "dvvTraceId" to dvvTraceId.toString()),
+                    mapOf("queryName" to "perustiedot", "dvvTraceId" to mutpaTraceId.toString()),
                 "result" to result,
                 "targetId" to ssn.value.take(6),
             ),

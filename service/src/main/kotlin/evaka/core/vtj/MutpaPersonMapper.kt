@@ -7,8 +7,6 @@ package evaka.core.vtj
 import evaka.core.identity.Ssn
 import evaka.core.shared.domain.DateRange
 import evaka.core.vtj.mutpa.Aidinkieli
-import evaka.core.vtj.mutpa.DvvBasicInfo
-import evaka.core.vtj.mutpa.DvvDate
 import evaka.core.vtj.mutpa.HenkilonNimi
 import evaka.core.vtj.mutpa.HenkilotunnusKorjaus
 import evaka.core.vtj.mutpa.HuollettavaSuppea
@@ -18,6 +16,8 @@ import evaka.core.vtj.mutpa.Kotikunta
 import evaka.core.vtj.mutpa.KotimainenOsoite
 import evaka.core.vtj.mutpa.KotimainenPostiosoite
 import evaka.core.vtj.mutpa.Kuolinpaiva
+import evaka.core.vtj.mutpa.MutpaBasicInfo
+import evaka.core.vtj.mutpa.MutpaDate
 import evaka.core.vtj.mutpa.Tietoryhma
 import evaka.core.vtj.mutpa.Turvakielto
 import evaka.core.vtj.mutpa.VakinainenKotimainenAsuinpaikkatunnus
@@ -29,7 +29,7 @@ const val TILAPAINEN_KOTIMAINEN_OSOITE = "TILAPAINEN_KOTIMAINEN_OSOITE"
 const val KOTIMAINEN_POSTIOSOITE = "KOTIMAINEN_POSTIOSOITE"
 
 /** The info groups of a person in the DVV product VAKA, without the guardianships */
-val dvvPersonInfoGroups =
+val mutpaPersonInfoGroups =
     listOf(
         "HENKILOTUNNUS_KORJAUS",
         "HENKILON_NIMI",
@@ -47,27 +47,27 @@ const val HUOLTAJA_SUPPEA = "HUOLTAJA_SUPPEA"
 const val HUOLLETTAVA_SUPPEA = "HUOLLETTAVA_SUPPEA"
 
 /** eVaka treats only these guardian types as guardians */
-val dvvGuardianTypes = setOf("LAKISAATEINEN_HUOLTAJA", "MAARATTY_HUOLTAJA")
+val mutpaGuardianTypes = setOf("LAKISAATEINEN_HUOLTAJA", "MAARATTY_HUOLTAJA")
 
 /**
- * The active SSN of a basic info row that DVV returns for a corrected SSN. Such a row has only the
- * SSN correction, so the data must be fetched again with the active SSN.
+ * The active SSN of a basic info row that muutosrajapinta returns for a corrected SSN. Such a row
+ * has only the SSN correction, so the data must be fetched again with the active SSN.
  */
-fun DvvBasicInfo.correctedToSsn(): Ssn? =
+fun MutpaBasicInfo.correctedToSsn(): Ssn? =
     tietoryhmat
         .filterIsInstance<HenkilotunnusKorjaus>()
         .firstNotNullOfOrNull { it.aktiivinenHenkilotunnus }
         ?.takeIf { it != henkilotunnus }
         ?.let(Ssn::parse)
 
-fun mapDvvPerson(ssn: Ssn, groups: List<Tietoryhma>, today: LocalDate): VtjPerson {
+fun mapMutpaPerson(ssn: Ssn, groups: List<Tietoryhma>, today: LocalDate): VtjPerson {
     val name = groups.filterIsInstance<HenkilonNimi>().firstOrNull()
     val restriction = groups.filterIsInstance<Turvakielto>().firstOrNull()
     val restricted = restriction?.turvakieltoAktiivinen == true
     val domesticAddresses =
         groups.filterIsInstance<KotimainenOsoite>().filter { it.turvakiellonAlaisetKentat == null }
-    // VTJ does not censor the home municipality of a person with restricted details, so eVaka
-    // leaves it out itself, like DvvModificationsService.handleRestrictedInfo
+    // Muutosrajapinta does not censor the home municipality of a person with restricted
+    // details, so eVaka leaves it out itself, like MutpaModificationsService.handleRestrictedInfo
     val municipalityCode =
         groups
             .filterIsInstance<Kotikunta>()
@@ -120,25 +120,25 @@ fun mapDvvPerson(ssn: Ssn, groups: List<Tietoryhma>, today: LocalDate): VtjPerso
     )
 }
 
-fun mapDvvGuardians(groups: List<Tietoryhma>, today: LocalDate): List<Ssn> =
+fun mapMutpaGuardians(groups: List<Tietoryhma>, today: LocalDate): List<Ssn> =
     groups.filterIsInstance<HuoltajaSuppea>().guardianshipSsns(today)
 
-fun mapDvvDependants(groups: List<Tietoryhma>, today: LocalDate): List<Ssn> =
+fun mapMutpaDependants(groups: List<Tietoryhma>, today: LocalDate): List<Ssn> =
     groups.filterIsInstance<HuollettavaSuppea>().guardianshipSsns(today)
 
 private fun List<Huoltosuhde>.guardianshipSsns(today: LocalDate): List<Ssn> = filter {
-    it.huoltajanLaji in dvvGuardianTypes &&
+    it.huoltajanLaji in mutpaGuardianTypes &&
         isValidOn(it.huoltosuhteenAlkupv, it.huoltosuhteenLoppupv, today)
 }
     .mapNotNull { it.relative.henkilotunnus?.let(Ssn::parse) }
     .distinct()
 
-fun isValidOn(start: DvvDate?, end: DvvDate?, date: LocalDate): Boolean =
+fun isValidOn(start: MutpaDate?, end: MutpaDate?, date: LocalDate): Boolean =
     (start?.asLocalDate()?.let { it <= date } ?: true) &&
         (end?.asLocalDate()?.let { it >= date } ?: true)
 
 /**
- * The street address in the format of VTJ. Examples with the [apartmentMarker] `as`:
+ * The street address in the format of VTJkysely (SOAP). Examples with the [apartmentMarker] `as`:
  *
  * | katunumero | huoneistokirjain | huoneistonumero | jakokirjain | Result                  |
  * |------------|------------------|-----------------|-------------|-------------------------|
@@ -192,7 +192,7 @@ fun KotimainenPostiosoite.toMailingAddressPeriod(): MailingAddressPeriod? {
     return MailingAddressPeriod(AddressPeriodType.MAILING, validDuring, address)
 }
 
-private fun validity(start: DvvDate?, end: DvvDate?): DateRange? {
+private fun validity(start: MutpaDate?, end: MutpaDate?): DateRange? {
     val startDate = start?.asLocalDate() ?: return null
     val endDate = end?.asLocalDate()
     return if (endDate == null || startDate <= endDate) DateRange(startDate, endDate) else null

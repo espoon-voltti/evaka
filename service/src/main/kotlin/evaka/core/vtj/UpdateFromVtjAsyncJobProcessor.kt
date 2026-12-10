@@ -60,7 +60,7 @@ class UpdateFromVtjAsyncJobProcessor(
 
         val today = clock.today()
         val stored = db.read { it.getStoredVtjPerson(person.id, today) }
-        val predicted = stored?.let { applyDvvChanges(it, modifications, today) }
+        val predicted = stored?.let { applyMutpaChanges(it, modifications, today) }
         ComparingVtjClient.withoutComparison { refreshPersonAndFamilies(db, clock, person.id) }
         val refreshed = db.read { it.getStoredVtjPerson(person.id, today) }
         if (predicted == null || refreshed == null) return

@@ -21,13 +21,13 @@ private val logger = KotlinLogging.logger {}
 private const val MAX_ATTEMPTS = 3
 
 /**
- * Returns the results of [soapClient], and compares them with [dvvClient] in a background thread
+ * Returns the results of [soapClient], and compares them with [mutpaClient] in a background thread
  * every [interval], so that the comparison does not slow down or break the calls. A call inside
  * [withoutComparison] is not compared.
  */
 class ComparingVtjClient(
     private val soapClient: VtjClient,
-    private val dvvClient: VtjClient,
+    private val mutpaClient: VtjClient,
     interval: Duration = Duration.ofSeconds(30),
     queueSize: Int = 1000,
     private val clock: EvakaClock = RealEvakaClock(),
@@ -68,7 +68,7 @@ class ComparingVtjClient(
             enqueue(dependantsComparison, requestingUser, ssns, it)
         }
 
-    /** Compares the queued calls with one DVV query for each query type. */
+    /** Compares the queued calls with one muutosrajapinta query for each query type. */
     fun compareQueued() {
         if (clock.now() < pausedUntil) return
         val pending = buildList { queue.drainTo(this) }
@@ -77,7 +77,7 @@ class ComparingVtjClient(
             // The query of an earlier query type in this round failed
             if (pausedUntil > clock.now()) items.forEach(::offer)
             else if (!compare(comparison, items)) {
-                // The failure can be the rate limit of DVV
+                // The failure can be the rate limit of muutosrajapinta
                 pausedUntil = clock.now().plusMinutes(1)
                 items.forEach { item ->
                     if (item.failedAttempts + 1 < MAX_ATTEMPTS) {
@@ -114,10 +114,10 @@ class ComparingVtjClient(
     private fun <T : Any> compare(comparison: Comparison<T>, items: List<Pending<*>>): Boolean {
         if (items.isEmpty()) return true
         @Suppress("UNCHECKED_CAST") val pending = items as List<Pending<T>>
-        val dvv =
+        val mutpa =
             try {
                 comparison.fetch(
-                    dvvClient,
+                    mutpaClient,
                     AuthenticatedUser.SystemInternalUser.evakaUserId,
                     pending.map { it.ssn }.toSet(),
                 )
@@ -127,13 +127,13 @@ class ComparingVtjClient(
             }
         pending.forEach { item ->
             val soap = item.soap
-            val dvvResult = dvv[item.ssn]
+            val mutpaResult = mutpa[item.ssn]
             when {
-                soap == null && dvvResult == null -> log(item, ComparisonResult.EQUAL)
+                soap == null && mutpaResult == null -> log(item, ComparisonResult.EQUAL)
                 soap == null -> log(item, ComparisonResult.SOAP_NOT_FOUND)
-                dvvResult == null -> log(item, ComparisonResult.DVV_NOT_FOUND)
+                mutpaResult == null -> log(item, ComparisonResult.DVV_NOT_FOUND)
                 else -> {
-                    val differences = comparison.compare(soap, dvvResult)
+                    val differences = comparison.compare(soap, mutpaResult)
                     log(
                         item,
                         if (differences.isEmpty()) ComparisonResult.EQUAL
@@ -197,21 +197,21 @@ private val personsComparison =
     Comparison(
         "fetchPersons",
         { client, user, ssns -> client.fetchPersons(user, ssns) },
-        { soap, dvv -> compareVtjPersons(soap, dvv) },
+        { soap, mutpa -> compareVtjPersons(soap, mutpa) },
     )
 
 private val guardiansComparison =
     Comparison(
         "fetchWithGuardians",
         { client, user, ssns -> client.fetchWithGuardians(user, ssns) },
-        { soap, dvv -> compareVtjPersons(soap, dvv) },
+        { soap, mutpa -> compareVtjPersons(soap, mutpa) },
     )
 
 private val dependantsComparison =
     Comparison(
         "fetchWithDependants",
         { client, user, ssns -> client.fetchWithDependants(user, ssns) },
-        { soap, dvv -> compareVtjPersons(soap, dvv) },
+        { soap, mutpa -> compareVtjPersons(soap, mutpa) },
     )
 
 private class Pending<T : Any>(

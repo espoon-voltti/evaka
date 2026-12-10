@@ -8,7 +8,7 @@ import evaka.core.identity.Ssn
 import evaka.core.shared.PersonId
 import evaka.core.shared.db.Database
 
-fun Database.Transaction.storeDvvModificationToken(
+fun Database.Transaction.storeMutpaModificationToken(
     token: String,
     nextToken: String,
     ssnsSent: Int,
@@ -25,7 +25,7 @@ VALUES (${bind(token)}, ${bind(nextToken)}, ${bind(ssnsSent)}, ${bind(modificati
         .execute()
 }
 
-fun Database.Read.getNextDvvModificationToken(): String? {
+fun Database.Read.getNextMutpaModificationToken(): String? {
     return createQuery {
         sql(
             """
@@ -39,7 +39,7 @@ LIMIT 1
         .exactlyOneOrNull<String>()
 }
 
-fun Database.Read.getDvvModificationToken(token: String): DvvModificationToken {
+fun Database.Read.getMutpaModificationToken(token: String): MutpaModificationToken {
     return createQuery {
         sql(
             """
@@ -49,10 +49,10 @@ WHERE token = ${bind(token)}
 """,
         )
     }
-        .exactlyOne<DvvModificationToken>()
+        .exactlyOne<MutpaModificationToken>()
 }
 
-fun Database.Transaction.deleteDvvModificationToken(token: String) {
+fun Database.Transaction.deleteMutpaModificationToken(token: String) {
     createUpdate { sql("DELETE FROM dvv_modification_token WHERE token = ${bind(token)}") }
         .execute()
 }
@@ -68,7 +68,7 @@ WHERE id = ANY (${bind(ids)}) AND social_security_number IS NOT NULL
 }
     .toMap { column<PersonId>("id") to column<Ssn>("social_security_number") }
 
-data class DvvModificationToken(
+data class MutpaModificationToken(
     val token: String,
     val nextToken: String,
     val ssnsSent: Int,

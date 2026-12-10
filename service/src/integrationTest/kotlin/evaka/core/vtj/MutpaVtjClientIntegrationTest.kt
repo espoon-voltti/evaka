@@ -6,23 +6,23 @@ package evaka.core.vtj
 
 import evaka.core.identity.Ssn
 import evaka.core.shared.auth.AuthenticatedUser
-import evaka.core.vtj.mutpa.DvvModificationsServiceIntegrationTestBase
-import evaka.core.vtj.mutpa.MockDvvModificationsService
+import evaka.core.vtj.mutpa.MockMutpaService
+import evaka.core.vtj.mutpa.MutpaModificationsServiceIntegrationTestBase
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-class DvvVtjClientIntegrationTest :
-    DvvModificationsServiceIntegrationTestBase(resetDbBeforeEach = false) {
+class MutpaVtjClientIntegrationTest :
+    MutpaModificationsServiceIntegrationTestBase(resetDbBeforeEach = false) {
     private val user = AuthenticatedUser.SystemInternalUser.evakaUserId
     private val activeSsn = Ssn.from("010192-921W")
     private val correctedSsn = Ssn.from("010192-912L")
     private val unknownSsn = Ssn.from("070644-937X")
 
-    private fun client() = DvvVtjClient(dvvModificationsServiceClient)
+    private fun client() = MutpaVtjClient(mutpaClient)
 
     @Test
-    fun `a person that DVV does not find has no key`() {
+    fun `a person that muutosrajapinta does not find has no key`() {
         val persons = client().fetchPersons(user, setOf(activeSsn, unknownSsn))
 
         assertEquals(setOf(activeSsn), persons.keys)
@@ -54,10 +54,9 @@ class DvvVtjClientIntegrationTest :
     }
 
     @Test
-    fun `the rate limit of DVV fails the call`() {
+    fun `the rate limit of muutosrajapinta fails the call`() {
         assertThrows<IllegalStateException> {
-            client()
-                .fetchPersons(user, setOf(Ssn.from(MockDvvModificationsService.RATE_LIMITED_SSN)))
+            client().fetchPersons(user, setOf(Ssn.from(MockMutpaService.RATE_LIMITED_SSN)))
         }
     }
 }

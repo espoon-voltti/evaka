@@ -4,8 +4,8 @@
 
 package evaka.core.vtj
 
-import evaka.core.DvvModificationsEnv
 import evaka.core.FullApplicationTest
+import evaka.core.MutpaEnv
 import evaka.core.Sensitive
 import evaka.core.VtjXroadEnv
 import evaka.core.application.ApplicationControllerCitizen
@@ -59,9 +59,9 @@ import evaka.core.user.updateWeakLoginCredentials
 import evaka.core.vtj.VtjSoapTransport.RequestType.HUOLLETTAVA_HUOLTAJAT
 import evaka.core.vtj.VtjSoapTransport.RequestType.HUOLTAJA_HUOLLETTAVA
 import evaka.core.vtj.VtjSoapTransport.RequestType.PERUSSANOMA3
-import evaka.core.vtj.mutpa.DvvModificationsService
-import evaka.core.vtj.mutpa.DvvModificationsServiceClient
-import evaka.core.vtj.mutpa.storeDvvModificationToken
+import evaka.core.vtj.mutpa.MutpaClient
+import evaka.core.vtj.mutpa.MutpaModificationsService
+import evaka.core.vtj.mutpa.storeMutpaModificationToken
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
@@ -348,7 +348,7 @@ class VtjSyncPathsIntegrationTest : FullApplicationTest(resetDbBeforeEach = true
     }
 
     @Test
-    fun `DVV death is written directly and ends the fridge relations`() {
+    fun `a death from muutosrajapinta is written directly and ends the fridge relations`() {
         val dead = person("010180-999A", "Kuollut", "Kotikatu 1")
         val child = person("010617A123U", "Lapsi", "Kotikatu 1")
         db.transaction { tx ->
@@ -364,7 +364,7 @@ class VtjSyncPathsIntegrationTest : FullApplicationTest(resetDbBeforeEach = true
             )
         }
 
-        runDvvUpdate(dead)
+        runMutpaUpdate(dead)
 
         MockVtjSoapTransport.assertRequests()
         assertEquals(
@@ -400,32 +400,32 @@ class VtjSyncPathsIntegrationTest : FullApplicationTest(resetDbBeforeEach = true
     }
 
     @Test
-    fun `a DVV death followed by a refresh runs the death effects once`() {
+    fun `a death from muutosrajapinta followed by a refresh runs the death effects once`() {
         val (dead, _) = insertDeadHeadOfFamily()
 
-        runDvvUpdate(dead)
+        runMutpaUpdate(dead)
         personController.updatePersonAndFamilyFromVtj(dbInstance(), admin.user, clock, dead.id)
 
         assertEquals(2, countFinanceDecisionJobs())
     }
 
     @Test
-    fun `a refresh followed by a DVV death runs the death effects once`() {
+    fun `a refresh followed by a death from muutosrajapinta runs the death effects once`() {
         val (dead, _) = insertDeadHeadOfFamily()
 
         personController.updatePersonAndFamilyFromVtj(dbInstance(), admin.user, clock, dead.id)
-        runDvvUpdate(dead)
+        runMutpaUpdate(dead)
 
         assertEquals(2, countFinanceDecisionJobs())
     }
 
     @Test
-    fun `DVV restricted details are written directly, and the address change refreshes the person`() {
+    fun `restricted details from muutosrajapinta are written directly, and the address change refreshes the person`() {
         val restricted = person("020180-999Y", "Turva", "Kotikatu 1")
         db.transaction { tx -> tx.insert(restricted, DevPersonType.RAW_ROW) }
         addToVtj(restricted.copy(restrictedDetailsEnabled = true))
 
-        runDvvUpdate(restricted)
+        runMutpaUpdate(restricted)
 
         MockVtjSoapTransport.assertRequests(PERUSSANOMA3 to restricted)
         assertTrue(db.read { it.getPersonBySSN(restricted.ssn!!) }!!.restrictedDetailsEnabled)
@@ -435,11 +435,11 @@ class VtjSyncPathsIntegrationTest : FullApplicationTest(resetDbBeforeEach = true
     }
 
     @Test
-    fun `DVV SSN correction is written directly`() {
+    fun `an SSN correction from muutosrajapinta is written directly`() {
         val corrected = person("010181-999K", "Korjattu", "Kotikatu 1")
         db.transaction { tx -> tx.insert(corrected, DevPersonType.RAW_ROW) }
 
-        runDvvUpdate(corrected)
+        runMutpaUpdate(corrected)
 
         MockVtjSoapTransport.assertRequests()
         assertEquals(corrected.id, db.read { it.getPersonBySSN("010281-999C") }?.id)
@@ -449,14 +449,14 @@ class VtjSyncPathsIntegrationTest : FullApplicationTest(resetDbBeforeEach = true
     }
 
     @Test
-    fun `DVV HUOLTAJA_SUPPEA on a child refreshes the guardians of the child`() {
+    fun `HUOLTAJA_SUPPEA from muutosrajapinta on a child refreshes the guardians of the child`() {
         val guardian = person("060180-999J", "Huoltaja", "Kotikatu 1")
         val child = person("060118A999J", "Lapsi", "Kotikatu 1")
         db.transaction { tx -> tx.insert(child, DevPersonType.CHILD) }
         addToVtj(guardian, dependants = listOf(child))
         addToVtj(child, guardians = listOf(guardian))
 
-        runDvvUpdate(child)
+        runMutpaUpdate(child)
 
         MockVtjSoapTransport.assertRequests(
             HUOLLETTAVA_HUOLTAJAT to child,
@@ -828,7 +828,7 @@ class VtjSyncPathsIntegrationTest : FullApplicationTest(resetDbBeforeEach = true
 
     private val dateOfDeath = LocalDate.of(2019, 7, 30)
 
-    /** The DVV mock reports a death on 2019-07-30 for 010180-999A. */
+    /** The VTJ-muutosrajapinta mock reports a death on 2019-07-30 for 010180-999A. */
     private fun insertDeadHeadOfFamily(): Pair<DevPerson, DevPerson> {
         val dead = person("010180-999A", "Kuollut", "Kotikatu 1")
         val child = person("010617A123U", "Lapsi", "Kotikatu 1")
@@ -919,19 +919,19 @@ class VtjSyncPathsIntegrationTest : FullApplicationTest(resetDbBeforeEach = true
         asyncJobRunner.runPendingJobsSync(clock)
     }
 
-    private fun runDvvUpdate(person: DevPerson) {
-        db.transaction { tx -> tx.storeDvvModificationToken("100", "101", 0, 0) }
+    private fun runMutpaUpdate(person: DevPerson) {
+        db.transaction { tx -> tx.storeMutpaModificationToken("100", "101", 0, 0) }
         val client =
-            DvvModificationsServiceClient(
+            MutpaClient(
                 jsonMapper,
                 emptyList(),
                 VtjXroadEnv.fromEnvironment(env).copy(keyStore = null, trustStore = null),
-                DvvModificationsEnv.fromEnvironment(env)
-                    .copy(url = "http://localhost:$httpPort/mock-integration/dvv/api/v1"),
+                MutpaEnv.fromEnvironment(env)
+                    .copy(url = "http://localhost:$httpPort/mock-integration/mutpa/api/v1"),
             )
 
-        DvvModificationsService(client, asyncJobRunner, evakaEnv)
-            .updatePersonsFromDvv(db, clock, listOf(person.ssn!!))
+        MutpaModificationsService(client, asyncJobRunner, evakaEnv)
+            .updatePersonsFromMutpa(db, clock, listOf(person.ssn!!))
         asyncJobRunner.runPendingJobsSync(clock)
     }
 

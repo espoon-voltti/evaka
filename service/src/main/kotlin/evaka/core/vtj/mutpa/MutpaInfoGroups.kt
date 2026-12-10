@@ -57,8 +57,8 @@ data class DefaultTietoryhma(
     override val tietoryhma: String,
     override val muutosattribuutti: Muutosattribuutti? = null,
     override val voimassaolevatTiedot: List<Tietoryhma>? = null,
-    val alkupv: DvvDate? = null,
-    val loppupv: DvvDate? = null,
+    val alkupv: MutpaDate? = null,
+    val loppupv: MutpaDate? = null,
 ) : Tietoryhma
 
 /**
@@ -81,7 +81,7 @@ data class HenkilonNimi(
     val sukunimi: String,
     val etunimiUTF8: String,
     val sukunimiUTF8: String,
-    val alkupv: DvvDate? = null,
+    val alkupv: MutpaDate? = null,
 ) : Tietoryhma
 
 data class Aidinkieli(
@@ -91,8 +91,8 @@ data class Aidinkieli(
     val kielikoodi: String,
     val kielikoodiISO6392: String,
     val nimi: String? = null,
-    val alkupv: DvvDate? = null,
-    val loppupv: DvvDate? = null,
+    val alkupv: MutpaDate? = null,
+    val loppupv: MutpaDate? = null,
 ) : Tietoryhma
 
 data class Kuolinpaiva(
@@ -100,7 +100,7 @@ data class Kuolinpaiva(
     override val muutosattribuutti: Muutosattribuutti? = null,
     override val voimassaolevatTiedot: List<Tietoryhma>? = null,
     val kuollut: Boolean,
-    val kuolinpv: DvvDate? = null,
+    val kuolinpv: MutpaDate? = null,
 ) : Tietoryhma
 
 data class Turvakielto(
@@ -108,7 +108,7 @@ data class Turvakielto(
     override val muutosattribuutti: Muutosattribuutti? = null,
     override val voimassaolevatTiedot: List<Tietoryhma>? = null,
     val turvakieltoAktiivinen: Boolean,
-    val turvaLoppuPv: DvvDate? = null,
+    val turvaLoppuPv: MutpaDate? = null,
 ) : Tietoryhma
 
 /**
@@ -116,28 +116,28 @@ data class Turvakielto(
  * person of the row.
  */
 sealed interface Huoltosuhde : Tietoryhma {
-    val relative: DvvSsn
+    val relative: MutpaSsn
     val huoltajanLaji: String?
-    val huoltosuhteenAlkupv: DvvDate?
-    val huoltosuhteenLoppupv: DvvDate?
+    val huoltosuhteenAlkupv: MutpaDate?
+    val huoltosuhteenLoppupv: MutpaDate?
     val asuminen: String?
-    val oikeudet: List<DvvCustodyRight>?
+    val oikeudet: List<MutpaCustodyRight>?
 }
 
 data class HuoltajaSuppea(
     override val tietoryhma: String,
     override val muutosattribuutti: Muutosattribuutti? = null,
     override val voimassaolevatTiedot: List<Tietoryhma>? = null,
-    val huoltaja: DvvSsn,
+    val huoltaja: MutpaSsn,
     val huoltajanRooli: String,
     override val huoltajanLaji: String? = null,
-    override val huoltosuhteenAlkupv: DvvDate? = null,
-    override val huoltosuhteenLoppupv: DvvDate? = null,
+    override val huoltosuhteenAlkupv: MutpaDate? = null,
+    override val huoltosuhteenLoppupv: MutpaDate? = null,
     override val asuminen: String? = null,
-    override val oikeudet: List<DvvCustodyRight>? = null,
+    override val oikeudet: List<MutpaCustodyRight>? = null,
 ) : Huoltosuhde {
     @get:JsonIgnore
-    override val relative: DvvSsn
+    override val relative: MutpaSsn
         get() = huoltaja
 }
 
@@ -145,26 +145,26 @@ data class HuollettavaSuppea(
     override val tietoryhma: String,
     override val muutosattribuutti: Muutosattribuutti? = null,
     override val voimassaolevatTiedot: List<Tietoryhma>? = null,
-    val huollettava: DvvSsn,
+    val huollettava: MutpaSsn,
     val huoltajanRooli: String,
     override val huoltajanLaji: String? = null,
-    override val huoltosuhteenAlkupv: DvvDate? = null,
-    override val huoltosuhteenLoppupv: DvvDate? = null,
+    override val huoltosuhteenAlkupv: MutpaDate? = null,
+    override val huoltosuhteenLoppupv: MutpaDate? = null,
     override val asuminen: String? = null,
-    override val oikeudet: List<DvvCustodyRight>? = null,
+    override val oikeudet: List<MutpaCustodyRight>? = null,
 ) : Huoltosuhde {
     @get:JsonIgnore
-    override val relative: DvvSsn
+    override val relative: MutpaSsn
         get() = huollettava
 }
 
 /** The person of a guardianship, of whom eVaka reads only the SSN */
-data class DvvSsn(val henkilotunnus: String? = null)
+data class MutpaSsn(val henkilotunnus: String? = null)
 
-data class DvvCustodyRight(
+data class MutpaCustodyRight(
     val oikeus: String? = null,
-    val oikeudenAlkupv: DvvDate? = null,
-    val oikeudenLoppupv: DvvDate? = null,
+    val oikeudenAlkupv: MutpaDate? = null,
+    val oikeudenLoppupv: MutpaDate? = null,
 )
 
 /** A permanent or temporary domestic address */
@@ -173,16 +173,16 @@ data class KotimainenOsoite(
     override val muutosattribuutti: Muutosattribuutti? = null,
     override val voimassaolevatTiedot: List<Tietoryhma>? = null,
     val turvakiellonAlaisetKentat: List<String>? = null,
-    val katunimi: DvvText? = null,
+    val katunimi: MutpaText? = null,
     val katunumero: String? = null,
     val huoneistokirjain: String? = null,
     val huoneistonumero: String? = null,
     val jakokirjain: String? = null,
     val postinumero: String? = null,
-    val postitoimipaikka: DvvText? = null,
+    val postitoimipaikka: MutpaText? = null,
     val kuntakoodi: String? = null,
-    val alkupv: DvvDate? = null,
-    val loppupv: DvvDate? = null,
+    val alkupv: MutpaDate? = null,
+    val loppupv: MutpaDate? = null,
 ) : Tietoryhma
 
 /** A permanent or temporary foreign address */
@@ -194,8 +194,8 @@ data class UlkomainenOsoite(
     val lahiosoite: String? = null,
     val paikkakunta: String? = null,
     val valtiokoodi: String? = null,
-    val alkupv: DvvDate? = null,
-    val loppupv: DvvDate? = null,
+    val alkupv: MutpaDate? = null,
+    val loppupv: MutpaDate? = null,
 ) : Tietoryhma
 
 /** A domestic mailing address, or the contact address of a person with restricted details */
@@ -204,11 +204,11 @@ data class KotimainenPostiosoite(
     override val muutosattribuutti: Muutosattribuutti? = null,
     override val voimassaolevatTiedot: List<Tietoryhma>? = null,
     val turvakiellonAlaisetKentat: List<String>? = null,
-    val postiosoite: DvvText? = null,
+    val postiosoite: MutpaText? = null,
     val postinumero: String? = null,
-    val postitoimipaikka: DvvText? = null,
-    val alkupv: DvvDate? = null,
-    val loppupv: DvvDate? = null,
+    val postitoimipaikka: MutpaText? = null,
+    val alkupv: MutpaDate? = null,
+    val loppupv: MutpaDate? = null,
 ) : Tietoryhma
 
 data class Kotikunta(
@@ -217,7 +217,7 @@ data class Kotikunta(
     override val voimassaolevatTiedot: List<Tietoryhma>? = null,
     val turvakiellonAlaisetKentat: List<String>? = null,
     val kuntakoodi: String? = null,
-    val kuntaanMuuttopv: DvvDate? = null,
+    val kuntaanMuuttopv: MutpaDate? = null,
 ) : Tietoryhma
 
 data class VakinainenKotimainenAsuinpaikkatunnus(
@@ -226,8 +226,8 @@ data class VakinainenKotimainenAsuinpaikkatunnus(
     override val voimassaolevatTiedot: List<Tietoryhma>? = null,
     val turvakiellonAlaisetKentat: List<String>? = null,
     val asuinpaikantunnus: String? = null,
-    val alkupv: DvvDate? = null,
-    val loppupv: DvvDate? = null,
+    val alkupv: MutpaDate? = null,
+    val loppupv: MutpaDate? = null,
 ) : Tietoryhma
 
 /** The start date of the data in the group, for the groups that have one */
@@ -257,9 +257,9 @@ fun custodyCounts(groups: List<Tietoryhma>): Map<String, Any> {
     )
 }
 
-data class DvvText(val fi: String? = null, val sv: String? = null)
+data class MutpaText(val fi: String? = null, val sv: String? = null)
 
-data class DvvDate(val arvo: String, val tarkkuus: String) {
+data class MutpaDate(val arvo: String, val tarkkuus: String) {
     /** Null when DVV does not know the date */
     fun asLocalDate(): LocalDate? = if (tarkkuus == "EI_TIEDOSSA") null else LocalDate.parse(arvo)
 }

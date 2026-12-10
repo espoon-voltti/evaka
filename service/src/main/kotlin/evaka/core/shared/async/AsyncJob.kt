@@ -21,7 +21,7 @@ import evaka.core.shared.domain.DateRange
 import evaka.core.shared.domain.FiniteDateRange
 import evaka.core.shared.domain.HelsinkiDateTime
 import evaka.core.specialdiet.SpecialDiet
-import evaka.core.vtj.mutpa.DvvModification
+import evaka.core.vtj.mutpa.MutpaModification
 import evaka.core.webpush.CitizenPushNotification
 import java.time.Duration
 import java.time.LocalDate
@@ -299,7 +299,7 @@ sealed interface AsyncJob : AsyncJobPayload {
      */
     data class UpdateFromVtj(
         val ssn: String,
-        val modifications: List<DvvModification>? = null,
+        val modifications: List<MutpaModification>? = null,
     ) : AsyncJob {
         override val user: AuthenticatedUser? = null
     }
