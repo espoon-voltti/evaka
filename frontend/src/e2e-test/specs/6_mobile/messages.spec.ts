@@ -641,74 +641,65 @@ test.describe('Messages page', () => {
     await expect(draftsTab.message(0)).toBeHidden()
   })
 
-  const linkedDraft = {
-    title: 'Otsikko',
-    content: 'Katso ruokalista täältä',
-    linkText: 'ruokalista',
-    linkUrl: 'https://example.com/menu'
-  }
+  test('A draft written on desktop keeps its link on mobile only while its content is unchanged', async () => {
+    const content = 'Katso ruokalista täältä'
+    const linkUrl = 'https://example.com/menu'
+    const changedContent = `Hei! ${content}`
 
-  async function employeeDraftsLinkedMessageOnDesktop() {
+    // Staff writes two identical drafts with a link on desktop
     const desktopPage = await newPage({
       viewport: { width: 1280, height: 900 },
       mockedTime: mockedDateAt10
     })
     await employeeLogin(desktopPage, employee)
     await desktopPage.goto(`${config.employeeUrl}/messages`)
-    const desktopEditor = await new MessagesPage(
-      desktopPage
-    ).openMessageEditor()
-    await desktopEditor.senderSelection.fillAndSelectFirst(
-      `${testDaycare.name} - ${daycareGroup.name}`
-    )
-    await desktopEditor.draftNewMessage(linkedDraft.title, linkedDraft.content)
-    await desktopEditor.linkContent(linkedDraft.linkText, linkedDraft.linkUrl)
-    await expect(desktopEditor).toHaveAttribute('data-status', 'clean')
-    await desktopEditor.closeButton.click()
+    const desktopMessagesPage = new MessagesPage(desktopPage)
+    for (const title of ['Muuttamaton', 'Muokattava']) {
+      const desktopEditor = await desktopMessagesPage.openMessageEditor()
+      await desktopEditor.senderSelection.fillAndSelectFirst(
+        `${testDaycare.name} - ${daycareGroup.name}`
+      )
+      await desktopEditor.draftNewMessage(title, content)
+      await desktopEditor.linkContent('ruokalista', linkUrl)
+      await expect(desktopEditor).toHaveAttribute('data-status', 'clean')
+      await desktopEditor.closeButton.click()
+      await expect(desktopEditor).toBeHidden()
+    }
     await desktopPage.close()
-  }
 
-  async function employeeOpensDraftOnMobile() {
     await employeeLoginsToMessagesPageThroughGroup()
     const draftsTab = await messagesPage.openDraftsTab()
-    const editor = await draftsTab.message(0).editDraft()
-    await expect(editor.content).toHaveValue(linkedDraft.content)
-    return editor
-  }
 
-  test('A draft written on desktop keeps its link when it is sent from mobile unchanged', async () => {
-    await employeeDraftsLinkedMessageOnDesktop()
-    const editor = await employeeOpensDraftOnMobile()
-    await editor.send.click()
-    await expect(editor).toBeHidden()
-
-    const sentMessage = await (
-      await messagesPage.openSentTab()
-    )
-      .message(0)
-      .openMessage()
-    const link = sentMessage.content.find('a')
-    await expect(link).toHaveText(linkedDraft.linkText)
-    await expect(link).toHaveAttribute('href', linkedDraft.linkUrl)
-  })
-
-  test('A draft written on desktop loses its link when its content is changed on mobile', async () => {
+    // On mobile staff changes the content of one draft and sends both.
     // The mobile editor cannot edit links, and the range of the link fits
     // only the content that the draft was saved with
-    await employeeDraftsLinkedMessageOnDesktop()
-    const editor = await employeeOpensDraftOnMobile()
-    const changedContent = `Hei! ${linkedDraft.content}`
+    await expect(draftsTab.message(0).title).toHaveText('Muokattava')
+    let editor = await draftsTab.message(0).editDraft()
     await editor.content.fill(changedContent)
     await editor.send.click()
     await expect(editor).toBeHidden()
 
-    const sentMessage = await (
-      await messagesPage.openSentTab()
-    )
-      .message(0)
-      .openMessage()
-    await expect(sentMessage.content).toHaveText(changedContent)
-    await expect(sentMessage.content.findAll('a')).toHaveCount(0)
+    await expect(draftsTab.message(0).title).toHaveText('Muuttamaton')
+    editor = await draftsTab.message(0).editDraft()
+    await expect(editor.content).toHaveValue(content)
+    await editor.send.click()
+    await expect(editor).toBeHidden()
+
+    // Only the unchanged draft is sent with its link
+    await messagesPage.openSentTab()
+    const sentMessage = (title: string) =>
+      page.find('[data-qa="sent-message-preview"]', { hasText: title })
+    await sentMessage('Muuttamaton').click()
+    const unchanged = page.findByDataQa('single-message-content')
+    const link = unchanged.find('a')
+    await expect(link).toHaveText('ruokalista')
+    await expect(link).toHaveAttribute('href', linkUrl)
+
+    await threadView.goBack.click()
+    await sentMessage('Muokattava').click()
+    const changed = page.findByDataQa('single-message-content')
+    await expect(changed).toHaveText(changedContent)
+    await expect(changed.findAll('a')).toHaveCount(0)
   })
 
   test('Employee can discard a draft message', async () => {

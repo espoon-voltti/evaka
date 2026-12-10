@@ -55,7 +55,7 @@ private const val LINK_URL_MAX_LENGTH = 2048
 
 /**
  * Throws [BadRequest] unless the annotations are in content order, don't overlap, stay within the
- * content, and every link points to an http or https URL.
+ * content, and every link points to an http or https URL of at most 2048 characters.
  */
 fun validateContentAnnotations(content: String, annotations: List<MessageContentAnnotation>) {
     var previousEnd = 0
