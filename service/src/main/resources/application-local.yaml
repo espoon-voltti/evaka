@@ -32,7 +32,6 @@ evaka:
   integration:
     mutpa:
       password: ""
-      product_code: ""
       url: ""
       user_id: ""
       xroad_client_id: ""

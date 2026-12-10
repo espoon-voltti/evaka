@@ -328,7 +328,6 @@ data class MutpaEnv(
                     env.lookup(
                         "evaka.integration.mutpa.url",
                         "evaka.integration.dvv_modifications.url",
-                        "fi.espoo.integration.dvv-modifications-service.url",
                     ),
                 userId =
                     env.lookup(

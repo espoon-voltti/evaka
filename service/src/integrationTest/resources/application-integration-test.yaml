@@ -37,7 +37,6 @@ evaka:
   integration:
     mutpa:
       password: ""
-      product_code: ""
       url: ""
       user_id: ""
       xroad_client_id: ""
@@ -232,7 +231,6 @@ evaka:
       user_id: user
       password: pass
       xroad_client_id: trevaka
-      product_code: trevaka
     vtj:
       enabled: true
       password: pass
