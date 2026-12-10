@@ -347,6 +347,7 @@ fun planNekkuManualOrderJob(
     if (orderFreeze?.isFrozen(now, date) == true)
         throw BadRequest(
             "Nekku orders for delivery dates before ${orderFreeze.deliveryDatesBefore} can be made until ${orderFreeze.startsAt}, and for later delivery dates from ${orderFreeze.startsAt}",
+            "orderFreeze",
         )
     // this week we have made the orders for up to the week after next
     if (date.isAfter(today.nextWeeksSunday().plusDays(14)))
@@ -356,12 +357,16 @@ fun planNekkuManualOrderJob(
 
     val group =
         tx.getNekkuGroups(date).find { it.id == groupId }
-            ?: throw BadRequest("Group $groupId is not open on $date or has no customer number")
+            ?: throw BadRequest(
+                "Group $groupId is not open on $date or has no customer number",
+                "groupNotOpen",
+            )
     if (!group.isOperationDate(date))
-        throw BadRequest("$date is not an operation date for group $groupId")
+        throw BadRequest("$date is not an operation date for group $groupId", "notOperationDate")
     if (date.toNekkuWeekday() !in group.weekdays)
         throw BadRequest(
             "The Nekku customer of group $groupId has no customer type for ${date.toNekkuWeekday()}",
+            "noCustomerType",
         )
 
     asyncJobRunner.plan(

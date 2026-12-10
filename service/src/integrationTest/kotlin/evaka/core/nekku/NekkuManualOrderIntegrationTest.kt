@@ -174,16 +174,20 @@ class NekkuManualOrderIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
             tx.insert(daycare)
             tx.insert(group)
 
-            assertThrows<BadRequest> {
-                planNekkuManualOrderJob(
-                    tx,
-                    asyncJobRunner,
-                    now,
-                    group.id,
-                    LocalDate.of(2025, 5, 11),
-                    null,
-                )
-            }
+            assertEquals(
+                "notOperationDate",
+                assertThrows<BadRequest> {
+                        planNekkuManualOrderJob(
+                            tx,
+                            asyncJobRunner,
+                            now,
+                            group.id,
+                            LocalDate.of(2025, 5, 11),
+                            null,
+                        )
+                    }
+                    .errorCode,
+            )
         }
     }
 
@@ -239,9 +243,13 @@ class NekkuManualOrderIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
             tx.insert(daycare)
             tx.insert(group)
 
-            assertThrows<BadRequest> {
-                planNekkuManualOrderJob(tx, asyncJobRunner, now, group.id, sunday, null)
-            }
+            assertEquals(
+                "noCustomerType",
+                assertThrows<BadRequest> {
+                        planNekkuManualOrderJob(tx, asyncJobRunner, now, group.id, sunday, null)
+                    }
+                    .errorCode,
+            )
         }
     }
 
@@ -265,16 +273,20 @@ class NekkuManualOrderIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
             tx.insert(daycare)
             tx.insert(group)
 
-            assertThrows<BadRequest> {
-                planNekkuManualOrderJob(
-                    tx,
-                    asyncJobRunner,
-                    now,
-                    group.id,
-                    now.toLocalDate().plusDays(1),
-                    null,
-                )
-            }
+            assertEquals(
+                "groupNotOpen",
+                assertThrows<BadRequest> {
+                        planNekkuManualOrderJob(
+                            tx,
+                            asyncJobRunner,
+                            now,
+                            group.id,
+                            now.toLocalDate().plusDays(1),
+                            null,
+                        )
+                    }
+                    .errorCode,
+            )
         }
     }
 
@@ -554,16 +566,20 @@ class NekkuManualOrderIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
             tx.insert(daycare)
             tx.insert(group)
 
-            assertThrows<BadRequest> {
-                planNekkuManualOrderJob(
-                    tx,
-                    asyncJobRunner,
-                    freezeStart,
-                    group.id,
-                    lastFrozenDate,
-                    orderFreeze,
-                )
-            }
+            assertEquals(
+                "orderFreeze",
+                assertThrows<BadRequest> {
+                        planNekkuManualOrderJob(
+                            tx,
+                            asyncJobRunner,
+                            freezeStart,
+                            group.id,
+                            lastFrozenDate,
+                            orderFreeze,
+                        )
+                    }
+                    .errorCode,
+            )
         }
         assertEquals(emptyList(), getNekkuJobs(db))
 
