@@ -318,6 +318,30 @@ class NekkuQueryIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) 
     }
 
     @Test
+    fun `setting customer types replaces the types of the given customers and keeps the others`() {
+        insertCustomerNumbers(db)
+
+        fun customer(number: String, type: String) =
+            NekkuCustomer(
+                number = number,
+                name = "Päiväkoti $number",
+                group = "Varhaiskasvatus",
+                customerType = listOf(CustomerType(listOf(NekkuCustomerWeekday.MONDAY), type)),
+            )
+
+        db.transaction { tx ->
+            tx.setNekkuCustomerTypes(listOf(customer("1234", "old"), customer("5678", "other")))
+            tx.setNekkuCustomerTypes(listOf(customer("1234", "new")))
+        }
+
+        val types = db.read { tx ->
+            tx.createQuery { sql("SELECT customer_number, type FROM nekku_customer_type") }
+                .toSet { column<String>("customer_number") to column<String>("type") }
+        }
+        assertEquals(setOf("1234" to "new", "5678" to "other"), types)
+    }
+
+    @Test
     fun `group customer mapping fails with the customer types if more than one type covers the weekday`() {
         insertCustomerNumbers(db)
 
