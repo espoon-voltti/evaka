@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import type { ReactNode } from 'react'
-import { useLocation } from 'wouter'
+import { useLocation, useSearchParams } from 'wouter'
 
 import type FiniteDateRange from 'lib-common/finite-date-range'
 import { boolean, localDateRange, string } from 'lib-common/form/fields'
@@ -107,12 +107,21 @@ export const NewAbsenceApplicationForm = ({
   const { range, description, confirmation } = useFormFields(form)
   const innerRange = useFormField(range, 'range')
   const [, navigate] = useLocation()
+  const [searchParams] = useSearchParams()
+  const parentPath =
+    searchParams.get('returnTo') === 'calendar'
+      ? '/calendar'
+      : `/children/${childId}`
 
   return (
     <>
       <Main>
         <Container>
-          <ReturnButton label={i18n.common.return} />
+          <ReturnButton
+            label={i18n.common.return}
+            onClick={() => navigate(parentPath)}
+            data-qa="return-button"
+          />
           <ContentArea $opaque>
             <H1 $noMargin>{i18n.children.absenceApplication.newPage.title}</H1>
             <Gap />
@@ -142,7 +151,7 @@ export const NewAbsenceApplicationForm = ({
                 <Button
                   text={i18n.common.cancel}
                   appearance="button"
-                  onClick={() => navigate(`/children/${childId}`)}
+                  onClick={() => navigate(parentPath)}
                 />
                 <MutateButton
                   text={i18n.children.serviceApplication.send}

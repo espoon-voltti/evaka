@@ -145,10 +145,18 @@ test.describe('SFI authentication', () => {
       body: credentials
     })
     await enduserLoginWeak(citizenTab, credentials)
+    await citizenTab.page.waitForURL(`${config.enduserUrl}/map`)
     await citizenTab.goto(`${config.enduserUrl}/login/strong?next=%2Fincome`)
     await citizenTab.findByDataQa('strong-login').click()
     await selectSfiPerson(citizenTab, testAdult)
     await citizenTab.page.waitForURL(`${config.enduserUrl}/income`)
+
+    // Going back past the two SFI pages leads to the page that was open
+    // before the strong login page
+    await citizenTab.goBack()
+    await citizenTab.goBack()
+    await citizenTab.goBack()
+    await citizenTab.page.waitForURL(`${config.enduserUrl}/map`)
   })
 
   test('Strong login page takes a strongly logged in citizen directly to the next page', async () => {

@@ -10,6 +10,7 @@ export class CitizenNewServiceApplicationPage {
   serviceNeed: Select
   additionalInfo: TextInput
   createButton: Element
+  returnButton: Element
 
   constructor(private readonly page: Page) {
     this.startDate = new DatePicker(this.page.findByDataQa('start-date'))
@@ -18,5 +19,6 @@ export class CitizenNewServiceApplicationPage {
       this.page.findByDataQa('additional-info')
     )
     this.createButton = this.page.findByDataQa('create-button')
+    this.returnButton = this.page.findByDataQa('return-button')
   }
 }

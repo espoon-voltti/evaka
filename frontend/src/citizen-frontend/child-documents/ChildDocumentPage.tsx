@@ -121,13 +121,27 @@ export default React.memo(function ChildDocumentPage() {
   )
   const i18n = useTranslation()
   const openFile = useOpenFile()
+  const [, navigate] = useLocation()
+  const [searchParams] = useSearchParams()
+  const parentPath =
+    searchParams.get('returnTo') === 'calendar'
+      ? '/calendar'
+      : childDocument.map((d) => `/children/${d.child.id}`).getOrElse('/')
+  const returnToParent = useCallback(
+    () => navigate(parentPath),
+    [navigate, parentPath]
+  )
 
   return (
     <>
       <Content>
         <Gap $size="s" />
         <TopButtonRow $justifyContent="space-between">
-          <ReturnButton label={i18n.common.return} />
+          <ReturnButton
+            label={i18n.common.return}
+            onClick={returnToParent}
+            data-qa="top-return-button"
+          />
           <FixedSpaceRow>
             <Button
               appearance="inline"
@@ -152,7 +166,7 @@ export default React.memo(function ChildDocumentPage() {
         <Gap $size="s" />
 
         {renderResult(childDocument, (document) => (
-          <ChildDocumentView document={document} />
+          <ChildDocumentView document={document} onReturn={returnToParent} />
         ))}
 
         <Gap $size="s" />
@@ -166,9 +180,11 @@ const isTemplateValidityEnded = (validity: DateRange) =>
   validity.end !== null && validity.end.isBefore(LocalDate.todayInHelsinkiTz())
 
 const ChildDocumentView = React.memo(function ChildDocumentView({
-  document
+  document,
+  onReturn
 }: {
   document: ChildDocumentCitizenDetails
+  onReturn: () => void
 }) {
   const i18n = useTranslation()
   useTitle(i18n, document.template.name)
@@ -275,7 +291,11 @@ const ChildDocumentView = React.memo(function ChildDocumentView({
           $alignItems="center"
           $gap={defaultMargins.m}
         >
-          <ReturnButton label={i18n.common.return} data-qa="return-button" />
+          <ReturnButton
+            label={i18n.common.return}
+            data-qa="return-button"
+            onClick={onReturn}
+          />
           {fillable && (
             <>
               {readOnly && (
