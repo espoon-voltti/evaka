@@ -48,14 +48,14 @@ const prod: FeatureFlags = {
   decisionChildDocumentTypes: true,
   placementDesktop: true,
   citizenChildDocumentTypes: true,
-  citizenPwa: true
+  citizenPwa: true,
+  sharedApplicationEditor: true
 }
 
 const features: Features = {
   default: {
     ...prod,
-    environmentLabel: 'Test',
-    sharedApplicationEditor: true
+    environmentLabel: 'Test'
   },
   prod
 }
