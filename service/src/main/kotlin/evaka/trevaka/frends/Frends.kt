@@ -4,7 +4,7 @@
 
 package evaka.trevaka.frends
 
-import evaka.core.dvv.DvvModificationRequestCustomizer
+import evaka.core.vtj.mutpa.DvvModificationRequestCustomizer
 import okhttp3.Credentials
 import okhttp3.Interceptor
 import org.apache.hc.client5.http.classic.HttpClient

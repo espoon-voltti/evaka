@@ -4,12 +4,12 @@
 
 package evaka.core.vtj
 
-import evaka.core.dvv.DefaultTietoryhma
-import evaka.core.dvv.DvvModification
-import evaka.core.dvv.DvvModificationsResponse
 import evaka.core.identity.Ssn
 import evaka.core.shared.config.defaultJsonMapperBuilder
 import evaka.core.shared.domain.DateRange
+import evaka.core.vtj.mutpa.DefaultTietoryhma
+import evaka.core.vtj.mutpa.DvvModification
+import evaka.core.vtj.mutpa.DvvModificationsResponse
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Test

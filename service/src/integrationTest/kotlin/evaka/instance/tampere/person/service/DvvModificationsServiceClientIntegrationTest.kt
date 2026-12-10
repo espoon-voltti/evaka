@@ -13,7 +13,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.stubFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import com.github.tomakehurst.wiremock.client.WireMock.verify
-import evaka.core.dvv.DvvModificationsServiceClient
+import evaka.core.vtj.mutpa.DvvModificationsServiceClient
 import evaka.instance.tampere.AbstractTampereIntegrationTest
 import java.time.LocalDate
 import org.assertj.core.api.Assertions.assertThat

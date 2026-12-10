@@ -4,26 +4,26 @@
 
 package evaka.core.vtj
 
-import evaka.core.dvv.Aidinkieli
-import evaka.core.dvv.DefaultTietoryhma
-import evaka.core.dvv.DvvDate
-import evaka.core.dvv.DvvModification
-import evaka.core.dvv.HenkilonNimi
-import evaka.core.dvv.HenkilotunnusKorjaus
-import evaka.core.dvv.HuollettavaSuppea
-import evaka.core.dvv.HuoltajaSuppea
-import evaka.core.dvv.Huoltosuhde
-import evaka.core.dvv.Kotikunta
-import evaka.core.dvv.KotimainenOsoite
-import evaka.core.dvv.KotimainenPostiosoite
-import evaka.core.dvv.Kuolinpaiva
-import evaka.core.dvv.Tietoryhma
-import evaka.core.dvv.Turvakielto
-import evaka.core.dvv.UlkomainenOsoite
-import evaka.core.dvv.VakinainenKotimainenAsuinpaikkatunnus
-import evaka.core.dvv.startDate
 import evaka.core.identity.Ssn
 import evaka.core.shared.domain.DateRange
+import evaka.core.vtj.mutpa.Aidinkieli
+import evaka.core.vtj.mutpa.DefaultTietoryhma
+import evaka.core.vtj.mutpa.DvvDate
+import evaka.core.vtj.mutpa.DvvModification
+import evaka.core.vtj.mutpa.HenkilonNimi
+import evaka.core.vtj.mutpa.HenkilotunnusKorjaus
+import evaka.core.vtj.mutpa.HuollettavaSuppea
+import evaka.core.vtj.mutpa.HuoltajaSuppea
+import evaka.core.vtj.mutpa.Huoltosuhde
+import evaka.core.vtj.mutpa.Kotikunta
+import evaka.core.vtj.mutpa.KotimainenOsoite
+import evaka.core.vtj.mutpa.KotimainenPostiosoite
+import evaka.core.vtj.mutpa.Kuolinpaiva
+import evaka.core.vtj.mutpa.Tietoryhma
+import evaka.core.vtj.mutpa.Turvakielto
+import evaka.core.vtj.mutpa.UlkomainenOsoite
+import evaka.core.vtj.mutpa.VakinainenKotimainenAsuinpaikkatunnus
+import evaka.core.vtj.mutpa.startDate
 import java.time.LocalDate
 
 /**

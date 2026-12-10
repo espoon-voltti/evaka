@@ -6,7 +6,7 @@ package evaka.core.vtj
 
 import evaka.core.EvakaEnv
 import evaka.core.VtjDvvMode
-import evaka.core.dvv.DvvModificationsServiceClient
+import evaka.core.vtj.mutpa.DvvModificationsServiceClient
 import org.springframework.context.ApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration

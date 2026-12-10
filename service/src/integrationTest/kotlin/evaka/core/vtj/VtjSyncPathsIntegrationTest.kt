@@ -21,9 +21,6 @@ import evaka.core.application.persistence.daycare.Apply
 import evaka.core.application.persistence.daycare.Child
 import evaka.core.application.persistence.daycare.DaycareFormV0
 import evaka.core.application.persistence.daycare.OtherPerson
-import evaka.core.dvv.DvvModificationsService
-import evaka.core.dvv.DvvModificationsServiceClient
-import evaka.core.dvv.storeDvvModificationToken
 import evaka.core.family.FamilyInitializerService
 import evaka.core.identity.getDobFromSsn
 import evaka.core.person.GetOrCreatePersonBySsnRequest
@@ -62,6 +59,9 @@ import evaka.core.user.updateWeakLoginCredentials
 import evaka.core.vtj.VtjSoapTransport.RequestType.HUOLLETTAVA_HUOLTAJAT
 import evaka.core.vtj.VtjSoapTransport.RequestType.HUOLTAJA_HUOLLETTAVA
 import evaka.core.vtj.VtjSoapTransport.RequestType.PERUSSANOMA3
+import evaka.core.vtj.mutpa.DvvModificationsService
+import evaka.core.vtj.mutpa.DvvModificationsServiceClient
+import evaka.core.vtj.mutpa.storeDvvModificationToken
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID

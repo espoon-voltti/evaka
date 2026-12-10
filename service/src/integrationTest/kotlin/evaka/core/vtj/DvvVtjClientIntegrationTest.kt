@@ -4,10 +4,10 @@
 
 package evaka.core.vtj
 
-import evaka.core.dvv.DvvModificationsServiceIntegrationTestBase
-import evaka.core.dvv.MockDvvModificationsService
 import evaka.core.identity.Ssn
 import evaka.core.shared.auth.AuthenticatedUser
+import evaka.core.vtj.mutpa.DvvModificationsServiceIntegrationTestBase
+import evaka.core.vtj.mutpa.MockDvvModificationsService
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows

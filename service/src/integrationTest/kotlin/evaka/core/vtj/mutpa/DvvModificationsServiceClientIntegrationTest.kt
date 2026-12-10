@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-package evaka.core.dvv
+package evaka.core.vtj.mutpa
 
 import evaka.core.vtj.Muutosattribuutti
 import java.time.LocalDate

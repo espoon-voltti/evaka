@@ -30,7 +30,6 @@ import evaka.core.daycare.planPersonalMobileDeviceCleanup
 import evaka.core.document.archival.planChildDocumentArchival
 import evaka.core.document.childdocument.ChildDocumentService
 import evaka.core.document.childdocument.endExpiredChildDocumentDecisions
-import evaka.core.dvv.DvvModificationsBatchRefreshService
 import evaka.core.employee.deactivateInactiveEmployees
 import evaka.core.employee.deleteNeverLoggedInSsnEmployees
 import evaka.core.invoicing.service.FinanceDecisionGenerator
@@ -69,6 +68,7 @@ import evaka.core.titania.cleanTitaniaErrors
 import evaka.core.varda.VardaUpdateService
 import evaka.core.varda.freezeVardaSync
 import evaka.core.vtj.VtjSyncService
+import evaka.core.vtj.mutpa.DvvModificationsBatchRefreshService
 import evaka.core.vtj.updateMailingAddressesFromPeriods
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.opentelemetry.api.trace.Tracer

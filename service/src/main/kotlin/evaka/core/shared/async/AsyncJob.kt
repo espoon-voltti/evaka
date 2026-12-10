@@ -11,7 +11,6 @@ import evaka.core.application.PlacementToolData
 import evaka.core.calendarevent.CalendarEventTime
 import evaka.core.daycare.domain.Language
 import evaka.core.document.childdocument.ChildDocumentNotificationType
-import evaka.core.dvv.DvvModification
 import evaka.core.invoicing.service.IncomeNotificationType
 import evaka.core.koski.KoskiStudyRightKey
 import evaka.core.nekku.NekkuSpecialDietChoices
@@ -22,6 +21,7 @@ import evaka.core.shared.domain.DateRange
 import evaka.core.shared.domain.FiniteDateRange
 import evaka.core.shared.domain.HelsinkiDateTime
 import evaka.core.specialdiet.SpecialDiet
+import evaka.core.vtj.mutpa.DvvModification
 import evaka.core.webpush.CitizenPushNotification
 import java.time.Duration
 import java.time.LocalDate

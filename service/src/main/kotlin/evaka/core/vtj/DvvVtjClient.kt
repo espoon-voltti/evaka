@@ -4,15 +4,15 @@
 
 package evaka.core.vtj
 
-import evaka.core.dvv.DvvBasicInfo
-import evaka.core.dvv.DvvModificationsServiceClient
-import evaka.core.dvv.Tietoryhma
-import evaka.core.dvv.custodyCounts
-import evaka.core.dvv.startDate
 import evaka.core.identity.Ssn
 import evaka.core.shared.EvakaUserId
 import evaka.core.shared.domain.EvakaClock
 import evaka.core.shared.domain.RealEvakaClock
+import evaka.core.vtj.mutpa.DvvBasicInfo
+import evaka.core.vtj.mutpa.DvvModificationsServiceClient
+import evaka.core.vtj.mutpa.Tietoryhma
+import evaka.core.vtj.mutpa.custodyCounts
+import evaka.core.vtj.mutpa.startDate
 import fi.espoo.voltti.logging.loggers.auditVTJ
 import fi.espoo.voltti.logging.loggers.info
 import io.github.oshai.kotlinlogging.KotlinLogging

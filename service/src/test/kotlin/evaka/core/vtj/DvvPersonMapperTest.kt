@@ -4,16 +4,16 @@
 
 package evaka.core.vtj
 
-import evaka.core.dvv.DvvBasicInfo
-import evaka.core.dvv.DvvBasicInfoResponse
-import evaka.core.dvv.DvvDate
-import evaka.core.dvv.DvvSsn
-import evaka.core.dvv.DvvText
-import evaka.core.dvv.HuoltajaSuppea
-import evaka.core.dvv.KotimainenOsoite
 import evaka.core.identity.Ssn
 import evaka.core.shared.config.defaultJsonMapperBuilder
 import evaka.core.shared.domain.DateRange
+import evaka.core.vtj.mutpa.DvvBasicInfo
+import evaka.core.vtj.mutpa.DvvBasicInfoResponse
+import evaka.core.vtj.mutpa.DvvDate
+import evaka.core.vtj.mutpa.DvvSsn
+import evaka.core.vtj.mutpa.DvvText
+import evaka.core.vtj.mutpa.HuoltajaSuppea
+import evaka.core.vtj.mutpa.KotimainenOsoite
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-package evaka.core.dvv
+package evaka.core.vtj.mutpa
 
 import evaka.core.shared.async.AsyncJob
 import evaka.core.shared.async.AsyncJobRunner
