@@ -524,22 +524,23 @@ fun createAndSendNekkuOrder(
             }
         }
     } catch (e: Exception) {
+        val errorMessage = e.localizedMessage ?: e.javaClass.name
         if (remainingAttempts > 0) {
             dbc.transaction { tx ->
                 tx.setNekkuReportOrderErrorReport(
                     groupId,
                     date,
-                    "Failed to send meal order to Nekku at $now, retry in one hour.  $remainingAttempts retry attempts left",
+                    "$errorMessage (retry in one hour, $remainingAttempts attempts left)",
                     now,
                 )
             }
         } else {
             logger.warn(e) {
-                "Failed to send meal order to Nekku: date=$date, groupId=$groupId,error=${e.localizedMessage}"
+                "Failed to send meal order to Nekku: date=$date, groupId=$groupId,error=$errorMessage"
             }
 
             dbc.transaction { tx ->
-                tx.setNekkuReportOrderErrorReport(groupId, date, e.localizedMessage, now)
+                tx.setNekkuReportOrderErrorReport(groupId, date, errorMessage, now)
 
                 val daycareId = tx.getDaycareIdByGroup(groupId)
                 val groupName = tx.getGroupName(groupId) ?: "Tuntematon ryhmä"
@@ -558,7 +559,7 @@ fun createAndSendNekkuOrder(
                             groupName,
                             date,
                             it.employee.id,
-                            e.localizedMessage,
+                            errorMessage,
                         )
                     },
                     runAt = now,

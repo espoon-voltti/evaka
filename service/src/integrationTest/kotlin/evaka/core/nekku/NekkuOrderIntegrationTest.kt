@@ -1116,6 +1116,28 @@ class NekkuOrderIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) 
                 monday,
                 asyncJobRunner,
                 now,
+                remainingAttempts = 2,
+                orderFreeze = null,
+            )
+        }
+
+        db.read { tx ->
+            assertEquals(
+                listOf(
+                    "Could not find any customer with given date: MONDAY groupId=${group.id} (retry in one hour, 2 attempts left)",
+                ),
+                tx.getNekkuOrderReport(daycare.id, group.id, monday).map { it.nekkuOrderInfo },
+            )
+        }
+
+        assertThrows<RuntimeException> {
+            createAndSendNekkuOrder(
+                client,
+                db,
+                group.id,
+                monday,
+                asyncJobRunner,
+                now,
                 remainingAttempts = 0,
                 orderFreeze = null,
             )
