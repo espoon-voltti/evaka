@@ -35,7 +35,7 @@ evaka:
       fi: https://foo.espoonvarhaiskasvatus.fi
       sv: https://esbosmabarnspedagogik.fi
   integration:
-    dvv_modifications:
+    mutpa:
       password: ""
       product_code: ""
       url: ""
@@ -227,7 +227,7 @@ evaka:
   integration:
     archival:
       enabled: true
-    dvv_modifications:
+    mutpa:
       url: http://localhost:${wiremock.server.port}/mock/modifications
       user_id: user
       password: pass

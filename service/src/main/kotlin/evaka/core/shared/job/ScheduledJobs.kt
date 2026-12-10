@@ -88,9 +88,14 @@ enum class ScheduledJob(
         ScheduledJobs::completeChildDocumentsWithExpiredTemplate,
         ScheduledJobSettings(enabled = true, schedule = JobSchedule.nightly()),
     ),
-    // The name is in the environment variables EVAKA_JOB_DVV_UPDATE_*, which the municipalities set
+    // DvvUpdate is the earlier name of MutpaUpdate. Municipalities still enable it with
+    // EVAKA_JOB_DVV_UPDATE_*. Enable only one of the two, because both start the same batch.
     DvvUpdate(
-        ScheduledJobs::dvvUpdate,
+        ScheduledJobs::mutpaUpdate,
+        ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),
+    ),
+    MutpaUpdate(
+        ScheduledJobs::mutpaUpdate,
         ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),
     ),
     SyncMissingVtjRelations(
@@ -487,7 +492,7 @@ WHERE id IN (SELECT id FROM attendances_to_end)
         }
     }
 
-    fun dvvUpdate(db: Database.Connection, clock: EvakaClock) {
+    fun mutpaUpdate(db: Database.Connection, clock: EvakaClock) {
         mutpaModificationsBatchRefreshService.scheduleBatch(db, clock)
     }
 

@@ -119,11 +119,7 @@ class MutpaModificationsServiceIntegrationTest :
             MockEvakaClock(HelsinkiDateTime.of(LocalDate.of(2020, 1, 1), LocalTime.of(3, 0)))
 
         MutpaModificationsBatchRefreshService(mock(), mutpaModificationsService)
-            .doMutpaModificationsRefresh(
-                db,
-                clock,
-                AsyncJob.DvvModificationsRefresh(requestingUserId = UUID.randomUUID()),
-            )
+            .doMutpaModificationsRefresh(db, clock, AsyncJob.MutpaModificationsRefresh)
 
         assertEquals(
             LocalDate.of(2019, 7, 30),
