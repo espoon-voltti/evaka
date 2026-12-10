@@ -9,7 +9,6 @@ import evaka.core.AromiEnv
 import evaka.core.BucketEnv
 import evaka.core.ChildDocumentArchivalEnv
 import evaka.core.CitizenCalendarEnv
-import evaka.core.DataRemovalEnv
 import evaka.core.DataRetentionEnv
 import evaka.core.DatabaseEnv
 import evaka.core.DvvModificationsEnv
@@ -18,6 +17,7 @@ import evaka.core.EvakaEnv
 import evaka.core.JamixEnv
 import evaka.core.JwtEnv
 import evaka.core.KoskiEnv
+import evaka.core.MessageRemovalEnv
 import evaka.core.NekkuEnv
 import evaka.core.OphEnv
 import evaka.core.ScheduledJobsEnv
@@ -125,7 +125,9 @@ class EnvConfig {
     fun childDocumentArchivalEnv(env: Environment): ChildDocumentArchivalEnv =
         ChildDocumentArchivalEnv.fromEnvironment(env)
 
-    @Bean fun dataRemovalEnv(env: Environment): DataRemovalEnv = DataRemovalEnv.fromEnvironment(env)
+    @Bean
+    fun messageRemovalEnv(env: Environment): MessageRemovalEnv =
+        MessageRemovalEnv.fromEnvironment(env)
 
     @Bean fun vtjSyncEnv(env: Environment): VtjSyncEnv = VtjSyncEnv.fromEnvironment(env)
 

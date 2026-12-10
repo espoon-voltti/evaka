@@ -23,7 +23,7 @@ import evaka.core.attendance.addMissingStaffAttendanceDepartures
 import evaka.core.calendarevent.CalendarEventNotificationService
 import evaka.core.caseprocess.migrateProcessMetadata
 import evaka.core.dailyservicetimes.deleteOldDailyServiceTimeNotifications
-import evaka.core.dataremoval.DataRemovalService
+import evaka.core.dataremoval.MessageRemovalService
 import evaka.core.dataremoval.planDataRetentionRuns
 import evaka.core.daycare.controllers.removeDaycareAclForRole
 import evaka.core.daycare.planPersonalMobileDeviceCleanup
@@ -331,8 +331,8 @@ enum class ScheduledJob(
         ScheduledJobs::archiveEligibleChildDocuments,
         ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),
     ),
-    PlanDataRemoval(
-        ScheduledJobs::planDataRemoval,
+    PlanMessageRemoval(
+        ScheduledJobs::planMessageRemoval,
         ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),
     ),
     PlanDataRetention(
@@ -377,7 +377,7 @@ class ScheduledJobs(
     private val asyncJobRunner: AsyncJobRunner<AsyncJob>,
     private val tracer: Tracer,
     private val childDocumentArchivalEnv: ChildDocumentArchivalEnv,
-    private val dataRemovalService: DataRemovalService,
+    private val messageRemovalService: MessageRemovalService,
     private val vtjSyncService: VtjSyncService,
     private val vtjSyncEnv: VtjSyncEnv,
     private val dataRetentionEnv: DataRetentionEnv,
@@ -790,8 +790,8 @@ WHERE id IN (SELECT id FROM attendances_to_end)
         )
     }
 
-    fun planDataRemoval(db: Database.Connection, clock: EvakaClock) =
-        dataRemovalService.planDataRemoval(db, clock)
+    fun planMessageRemoval(db: Database.Connection, clock: EvakaClock) =
+        messageRemovalService.planMessageRemoval(db, clock)
 
     fun planDataRetention(db: Database.Connection, clock: EvakaClock) =
         planDataRetentionRuns(

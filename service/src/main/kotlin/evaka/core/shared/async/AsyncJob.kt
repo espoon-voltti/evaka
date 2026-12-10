@@ -271,7 +271,7 @@ sealed interface AsyncJob : AsyncJobPayload {
         override val user: AuthenticatedUser? = null
     }
 
-    data object DeleteExpiredData : AsyncJob {
+    data object DeleteExpiredMessages : AsyncJob {
         override val user: AuthenticatedUser? = null
     }
 
@@ -590,7 +590,7 @@ sealed interface AsyncJob : AsyncJobPayload {
                     DeleteChildDocumentPdf::class,
                     DeleteChildImage::class,
                     DeleteDecisionPdf::class,
-                    DeleteExpiredData::class,
+                    DeleteExpiredMessages::class,
                     DeleteFeeDecisionPdf::class,
                     DeletePersonalDevicesIfNeeded::class,
                     DeleteVoucherValueDecisionPdf::class,

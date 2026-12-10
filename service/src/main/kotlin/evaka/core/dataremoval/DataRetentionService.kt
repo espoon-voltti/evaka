@@ -6,6 +6,9 @@ package evaka.core.dataremoval
 
 import evaka.core.Audit
 import evaka.core.AuditContext
+import evaka.core.childimages.deleteImageFile
+import evaka.core.s3.DocumentKey
+import evaka.core.s3.DocumentService
 import evaka.core.shared.FeatureConfig
 import evaka.core.shared.PersonId
 import evaka.core.shared.async.AsyncJob
@@ -26,6 +29,7 @@ private val logger = KotlinLogging.logger {}
 @Service
 class DataRetentionService(
     private val asyncJobRunner: AsyncJobRunner<AsyncJob>,
+    private val documentClient: DocumentService,
     featureConfig: FeatureConfig,
     overrides: DataRetentionOverrides,
 ) {
@@ -34,6 +38,10 @@ class DataRetentionService(
 
     init {
         asyncJobRunner.registerHandler(::deleteExpiredPersonData)
+        asyncJobRunner.registerHandler(::deleteChildImage)
+        asyncJobRunner.registerHandler(::deleteDecisionPdf)
+        asyncJobRunner.registerHandler(::deleteFeeDecisionPdf)
+        asyncJobRunner.registerHandler(::deleteVoucherValueDecisionPdf)
     }
 
     fun deleteExpiredPersonData(
@@ -67,6 +75,38 @@ class DataRetentionService(
             dryRun = msg.dryRun,
             optimized = msg.optimized ?: true,
         )
+    }
+
+    fun deleteChildImage(
+        db: Database.Connection,
+        clock: EvakaClock,
+        msg: AsyncJob.DeleteChildImage,
+    ) {
+        deleteImageFile(documentClient, msg.imageId)
+    }
+
+    fun deleteDecisionPdf(
+        db: Database.Connection,
+        clock: EvakaClock,
+        msg: AsyncJob.DeleteDecisionPdf,
+    ) {
+        documentClient.delete(DocumentKey.Decision(msg.key))
+    }
+
+    fun deleteFeeDecisionPdf(
+        db: Database.Connection,
+        clock: EvakaClock,
+        msg: AsyncJob.DeleteFeeDecisionPdf,
+    ) {
+        documentClient.delete(DocumentKey.FeeDecision(msg.key))
+    }
+
+    fun deleteVoucherValueDecisionPdf(
+        db: Database.Connection,
+        clock: EvakaClock,
+        msg: AsyncJob.DeleteVoucherValueDecisionPdf,
+    ) {
+        documentClient.delete(DocumentKey.VoucherValueDecision(msg.key))
     }
 }
 

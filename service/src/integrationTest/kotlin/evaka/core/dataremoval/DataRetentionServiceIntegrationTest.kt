@@ -15,6 +15,8 @@ import evaka.core.application.persistence.club.Apply as ClubApply
 import evaka.core.application.persistence.club.Child as ClubChild
 import evaka.core.application.persistence.club.ClubFormV0
 import evaka.core.childimages.insertChildImage
+import evaka.core.s3.DocumentKey
+import evaka.core.s3.DocumentService
 import evaka.core.shared.PersonId
 import evaka.core.shared.async.AsyncJob
 import evaka.core.shared.async.AsyncJobRunner
@@ -41,10 +43,12 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 
 class DataRetentionServiceIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) {
     @Autowired private lateinit var dataRetentionService: DataRetentionService
     @Autowired private lateinit var asyncJobRunner: AsyncJobRunner<AsyncJob>
+    @Autowired private lateinit var documentClient: DocumentService
 
     private val today = LocalDate.of(2026, 9, 12)
     private val clock = MockEvakaClock(HelsinkiDateTime.of(today, LocalTime.of(2, 0)))
@@ -145,6 +149,32 @@ UNION ALL SELECT DISTINCT 'child_images' FROM child_images WHERE child_id = ${bi
 
         assertEquals(emptySet(), remaining(longGone.id))
         assertEquals(setOf("person", "child", "placement"), remaining(recent.id))
+    }
+
+    @Test
+    fun `the queued PDF deletions delete the files of decisions, fee decisions and voucher value decisions`() {
+        val pdfs =
+            listOf(
+                    DocumentKey.Decision("decision.pdf"),
+                    DocumentKey.FeeDecision("fee_decision.pdf"),
+                    DocumentKey.VoucherValueDecision("voucher_value_decision.pdf"),
+                )
+                .map { documentClient.upload(it, byteArrayOf(1), "application/pdf") }
+
+        db.transaction { tx ->
+            asyncJobRunner.plan(
+                tx,
+                listOf(
+                    AsyncJob.DeleteDecisionPdf("decision.pdf"),
+                    AsyncJob.DeleteFeeDecisionPdf("fee_decision.pdf"),
+                    AsyncJob.DeleteVoucherValueDecisionPdf("voucher_value_decision.pdf"),
+                ),
+                runAt = clock.now(),
+            )
+        }
+        assertEquals(3, asyncJobRunner.runPendingJobsSync(clock))
+
+        pdfs.forEach { assertFailsWith<NoSuchKeyException> { documentClient.get(it) } }
     }
 
     @Test

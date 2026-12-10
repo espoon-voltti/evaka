@@ -55,6 +55,18 @@ sealed interface DateSource {
     }
 }
 
+/**
+ * Removing the rows an external data sync reads freezes that sync for the child permanently, so we
+ * hold the data until returning to early childhood education or preschool is no longer realistic.
+ */
+const val SAFE_DATA_REMOVAL_AGE: Long = 10
+
+/**
+ * A finance thread is kept for this long after the placements of the children connected to its
+ * recipients ended
+ */
+val FINANCE_THREAD_PLACEMENT_PERIOD: Period = Period.ofYears(5)
+
 enum class Integration {
     KOSKI,
     VARDA,
