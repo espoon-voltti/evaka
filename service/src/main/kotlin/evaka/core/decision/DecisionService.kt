@@ -6,7 +6,6 @@ package evaka.core.decision
 
 import evaka.core.EmailEnv
 import evaka.core.EvakaEnv
-import evaka.core.application.ApplicationDetails
 import evaka.core.application.ApplicationOrigin
 import evaka.core.application.ServiceNeed
 import evaka.core.application.fetchApplicationDetails
@@ -16,9 +15,11 @@ import evaka.core.daycare.domain.Language
 import evaka.core.daycare.domain.ProviderType
 import evaka.core.daycare.getDaycare
 import evaka.core.decision.reasoning.DecisionPdfReasoningSource
+import evaka.core.decision.reasoning.GenericReasoningText
 import evaka.core.decision.reasoning.getDecisionPdfReasoningSource
 import evaka.core.decision.reasoning.getPlannedUnsentDecisions
 import evaka.core.decision.reasoning.hasLinkedGenericReasoning
+import evaka.core.decision.reasoning.resolveApplicableGenericReasoning
 import evaka.core.decision.reasoning.updateGenericReasoningToDecision
 import evaka.core.decision.reasoning.validateResolvedGenericReasoning
 import evaka.core.emailclient.Email
@@ -27,10 +28,12 @@ import evaka.core.emailclient.IEmailMessageProvider
 import evaka.core.pdfgen.Page
 import evaka.core.pdfgen.PdfGenerator
 import evaka.core.pdfgen.Template
+import evaka.core.pdfgen.stampText
 import evaka.core.person.NotificationCategory
 import evaka.core.person.Person
 import evaka.core.person.getChildGuardiansAndFosterParents
 import evaka.core.person.getPersonById
+import evaka.core.s3.Document
 import evaka.core.s3.DocumentKey
 import evaka.core.s3.DocumentLocation
 import evaka.core.s3.DocumentService
@@ -47,6 +50,7 @@ import evaka.core.shared.async.AsyncJobRunner
 import evaka.core.shared.async.PermanentAsyncJobFailure
 import evaka.core.shared.auth.AuthenticatedUser
 import evaka.core.shared.db.Database
+import evaka.core.shared.domain.Conflict
 import evaka.core.shared.domain.EvakaClock
 import evaka.core.shared.domain.HelsinkiDateTime
 import evaka.core.shared.domain.NotFound
@@ -143,10 +147,73 @@ class DecisionService(
     }
 
     fun createDecisionPdf(tx: Database.Transaction, decisionId: DecisionId) {
-        val settings = tx.getSettings()
         val decision =
             tx.getDecision(decisionId) ?: throw NotFound("No decision with id: $decisionId")
         val decisionLanguage = tx.getDecisionLanguage(decision.id)
+        val reasoning =
+            if (hasReasoning(decision.type)) {
+                buildPdfReasoning(decisionLanguage, tx.getDecisionPdfReasoningSource(decisionId))
+            } else {
+                null
+            }
+        val pdf = renderDecisionPdf(tx, decision, decisionLanguage, reasoning)
+        val guardianDecisionLocation =
+            uploadPdfToS3(DocumentKey.Decision(decision.id, decision.type, decisionLanguage), pdf)
+
+        tx.updateDecisionGuardianDocumentKey(decisionId, guardianDecisionLocation.key)
+    }
+
+    fun previewDecisionPdf(tx: Database.Read, clock: EvakaClock, decision: Decision): Document {
+        val decisionLanguage = tx.getDecisionLanguage(decision.id)
+        val reasoning =
+            if (hasReasoning(decision.type)) {
+                val genericReasoning =
+                    resolveApplicableGenericReasoning(tx, decision.type, decision.startDate)
+                        ?: throw Conflict("No generic reasoning applies to decision ${decision.id}")
+                val reasoningSource = tx.getDecisionPdfReasoningSource(decision.id)
+                buildPdfReasoning(
+                    decisionLanguage,
+                    reasoningSource.copy(
+                        generic =
+                            GenericReasoningText(
+                                textFi = genericReasoning.textFi,
+                                textSv = genericReasoning.textSv,
+                            ),
+                    ),
+                )
+            } else {
+                null
+            }
+        val deciderPlaceholder =
+            when (decisionLanguage) {
+                OfficialLanguage.FI -> "<Päättäjän nimi>"
+                OfficialLanguage.SV -> "<Beslutsfattarens namn>"
+            }
+        val previewedDecision =
+            decision.copy(sentDate = clock.today(), decidedByName = deciderPlaceholder)
+        val stamp =
+            when (decisionLanguage) {
+                OfficialLanguage.FI -> "ESIKATSELU"
+                OfficialLanguage.SV -> "FÖRHANDSGRANSKNING"
+            }
+        val pdf = renderDecisionPdf(tx, previewedDecision, decisionLanguage, reasoning)
+        return Document(
+            name = "${stamp}_${calculateDecisionFileName(decision, decisionLanguage)}",
+            bytes = stampText(pdf, stamp),
+            contentType = "application/pdf",
+        )
+    }
+
+    private fun hasReasoning(type: DecisionType): Boolean =
+        evakaEnv.decisionReasoningEnabled && type !in featureConfig.decisionsWithoutReasonings
+
+    private fun renderDecisionPdf(
+        tx: Database.Read,
+        decision: Decision,
+        decisionLanguage: OfficialLanguage,
+        reasoning: PdfReasoning?,
+    ): ByteArray {
+        val settings = tx.getSettings()
         val application =
             tx.fetchApplicationDetails(decision.applicationId)
                 ?: throw NotFound("Application ${decision.applicationId} was not found")
@@ -154,59 +221,19 @@ class DecisionService(
             tx.getPersonById(application.childId)
                 ?: error("Child not found with id: ${application.childId}")
         val unit = tx.getDaycare(decision.unit.id) ?: error("No unit with id: ${decision.unit.id}")
-        val reasoning =
-            if (
-                evakaEnv.decisionReasoningEnabled &&
-                    decision.type !in featureConfig.decisionsWithoutReasonings
-            ) {
-                buildPdfReasoning(decisionLanguage, tx.getDecisionPdfReasoningSource(decisionId))
-            } else {
-                null
-            }
-        val guardianDecisionLocation =
-            createAndUploadDecision(
-                settings,
-                decision,
-                application,
-                child,
-                decisionLanguage,
-                unit.unitManager,
-                unit.preschoolManager,
-                reasoning,
-            )
-
-        tx.updateDecisionGuardianDocumentKey(decisionId, guardianDecisionLocation.key)
-    }
-
-    private fun createAndUploadDecision(
-        settings: Map<SettingType, String>,
-        decision: Decision,
-        application: ApplicationDetails,
-        child: Person,
-        decisionLanguage: OfficialLanguage,
-        unitManager: UnitManager,
-        preschoolManager: UnitManager,
-        reasoning: PdfReasoning?,
-    ): DocumentLocation {
-        val decisionBytes =
-            createDecisionPdf(
-                templateProvider,
-                pdfGenerator,
-                settings,
-                decision,
-                child,
-                application.transferApplication,
-                isPaperApplication = application.origin == ApplicationOrigin.PAPER,
-                application.form.preferences.serviceNeed,
-                decisionLanguage,
-                unitManager,
-                preschoolManager,
-                reasoning,
-            )
-
-        return uploadPdfToS3(
-            DocumentKey.Decision(decision.id, decision.type, decisionLanguage),
-            decisionBytes,
+        return createDecisionPdf(
+            templateProvider,
+            pdfGenerator,
+            settings,
+            decision,
+            child,
+            application.transferApplication,
+            isPaperApplication = application.origin == ApplicationOrigin.PAPER,
+            application.form.preferences.serviceNeed,
+            decisionLanguage,
+            unit.unitManager,
+            unit.preschoolManager,
+            reasoning,
         )
     }
 

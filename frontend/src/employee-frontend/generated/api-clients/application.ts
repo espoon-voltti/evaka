@@ -17,6 +17,7 @@ import type { DaycareId } from 'lib-common/generated/api-types/shared'
 import type { DaycarePlacementPlan } from 'lib-common/generated/api-types/application'
 import type { DecisionDraftGroup } from 'lib-common/generated/api-types/application'
 import type { DecisionDraftUpdate } from 'lib-common/generated/api-types/decision'
+import type { DecisionId } from 'lib-common/generated/api-types/shared'
 import type { JsonCompatible } from 'lib-common/json'
 import type { JsonOf } from 'lib-common/json'
 import LocalDate from 'lib-common/local-date'
@@ -37,6 +38,7 @@ import type { SearchApplicationRequest } from 'lib-common/generated/api-types/ap
 import type { SimpleApplicationAction } from 'lib-common/generated/api-types/application'
 import type { SimpleBatchRequest } from 'lib-common/generated/api-types/application'
 import type { UnitApplications } from 'lib-common/generated/api-types/application'
+import type { Uri } from 'lib-common/uri'
 import { AxiosProgressEvent } from 'axios'
 import { client } from '../../api/client'
 import { createFormData } from 'lib-common/api'
@@ -257,6 +259,21 @@ export async function getUnitApplications(
     method: 'GET'
   })
   return deserializeJsonUnitApplications(json)
+}
+
+
+/**
+* Generated from evaka.core.application.ApplicationControllerV2.previewDecisionDraftPdf
+*/
+export function previewDecisionDraftPdf(
+  request: {
+    applicationId: ApplicationId,
+    decisionId: DecisionId
+  }
+): { url: Uri } {
+  return {
+    url: uri`/employee/applications/${request.applicationId}/decision-drafts/${request.decisionId}/preview`.withBaseUrl(client.defaults.baseURL ?? '')
+  }
 }
 
 

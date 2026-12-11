@@ -116,7 +116,12 @@ test.describe('Decision draft unit selection', () => {
       .primaryActionEditDecisionsRedesign()
     await decisionDraftPage.waitUntilLoaded()
 
+    expect(await decisionDraftPage.downloadPreviewPdf('PRESCHOOL')).toMatch(
+      /^ESIKATSELU_/
+    )
+
     await decisionDraftPage.selectSharedUnit(testDaycare.id)
+    await decisionDraftPage.assertPreviewPdfDisabled('PRESCHOOL')
     await decisionDraftPage.save()
     await applicationListView.searchButton.click()
 

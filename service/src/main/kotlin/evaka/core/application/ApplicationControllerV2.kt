@@ -11,8 +11,10 @@ import evaka.core.EvakaEnv
 import evaka.core.decision.Decision
 import evaka.core.decision.DecisionDraft
 import evaka.core.decision.DecisionDraftUpdate
+import evaka.core.decision.DecisionService
 import evaka.core.decision.DecisionType
 import evaka.core.decision.fetchDecisionDrafts
+import evaka.core.decision.getDecision
 import evaka.core.decision.getDecisionsByApplication
 import evaka.core.decision.reasoning.getApplicationDecisionReasoningStats
 import evaka.core.decision.reasoning.resolveApplicableGenericReasoning
@@ -52,6 +54,11 @@ import evaka.core.shared.security.Action
 import evaka.core.shared.utils.letIf
 import evaka.core.vtj.VtjSyncService
 import java.time.LocalDate
+import org.springframework.core.io.ByteArrayResource
+import org.springframework.http.ContentDisposition
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -122,6 +129,7 @@ class ApplicationControllerV2(
     private val vtjSyncService: VtjSyncService,
     private val applicationStateService: ApplicationStateService,
     private val placementPlanService: PlacementPlanService,
+    private val decisionService: DecisionService,
     private val evakaEnv: EvakaEnv,
     private val featureConfig: FeatureConfig,
 ) {
@@ -729,6 +737,71 @@ class ApplicationControllerV2(
                 }
             }
             .also { audit.log(Audit.DecisionDraftRead, clock) }
+    }
+
+    @GetMapping(
+        "/{applicationId}/decision-drafts/{decisionId}/preview",
+        produces = [MediaType.APPLICATION_PDF_VALUE],
+    )
+    fun previewDecisionDraftPdf(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @PathVariable applicationId: ApplicationId,
+        @PathVariable decisionId: DecisionId,
+    ): ResponseEntity<ByteArrayResource> {
+        val audit = AuditContext().add(applicationId).add(decisionId)
+        val pdf =
+            db.connect { dbc ->
+                    dbc.read { tx ->
+                        accessControl.requirePermissionFor(
+                            tx,
+                            user,
+                            clock,
+                            Action.Application.READ_DECISION_DRAFT,
+                            applicationId,
+                        )
+
+                        val application =
+                            tx.fetchApplicationDetails(applicationId)
+                                ?: throw NotFound("Application $applicationId not found")
+                        val otherGuardians = tx.getApplicationOtherGuardians(applicationId)
+                        audit
+                            .add(application.childId)
+                            .add(application.guardianId)
+                            .add(otherGuardians)
+
+                        if (application.status != ApplicationStatus.WAITING_DECISION) {
+                            throw Conflict(
+                                "Cannot preview decision drafts for application with status ${application.status}",
+                            )
+                        }
+
+                        val decision =
+                            tx.getDecision(decisionId)?.takeIf {
+                                it.applicationId == applicationId && it.sentDate == null
+                            }
+                                ?: throw NotFound(
+                                    "No decision draft $decisionId in application $applicationId",
+                                )
+                        audit.observeDate(decision.startDate)
+
+                        decisionService.previewDecisionPdf(tx, clock, decision)
+                    }
+                }
+                .also { audit.log(Audit.DecisionDraftPreviewPdf, clock) }
+        val resource = ByteArrayResource(pdf.bytes)
+        return ResponseEntity.ok()
+            .contentLength(resource.contentLength())
+            .contentType(MediaType.APPLICATION_PDF)
+            .header(
+                HttpHeaders.CONTENT_DISPOSITION,
+                ContentDisposition.attachment()
+                    .filename(pdf.name, Charsets.UTF_8)
+                    .build()
+                    .toString(),
+            )
+            .body(resource)
     }
 
     @PutMapping("/{applicationId}/decision-drafts")

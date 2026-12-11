@@ -3559,6 +3559,8 @@ export const sv: typeof fi = {
     noOtherGuardian: 'Det finns ingen andra vårdnadshavare',
     differentUnit:
       'Enheten som visas på beslutet är en annan än i den ursprungliga placeringen.',
+    previewPdf: 'Ladda ner förhandsgranskning (PDF)',
+    previewPdfSaveFirst: 'Spara ändringarna före förhandsgranskningen.',
     reasonings: {
       generic: 'Allmän motivering',
       individual: 'Individuella motiveringar',

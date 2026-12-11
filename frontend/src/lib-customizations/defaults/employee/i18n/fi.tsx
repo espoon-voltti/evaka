@@ -3528,6 +3528,8 @@ export const fi = {
     noOtherGuardian: 'Toista huoltajaa ei ole',
     differentUnit:
       'Päätöksellä näkyvä yksikkö on eri kuin alkuperäisessä sijoituksessa.',
+    previewPdf: 'Lataa esikatselu (PDF)',
+    previewPdfSaveFirst: 'Tallenna muutokset ennen esikatselua.',
     reasonings: {
       generic: 'Yleinen perustelu',
       individual: 'Yksilölliset perustelut',
