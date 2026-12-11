@@ -15,13 +15,18 @@ SPDX-License-Identifier: LGPL-2.1-or-later
     </div>
 
     <div class="correction-content">
-        <h2 th:text="#{address.title}">Oikaisuviranomaisen osoite</h2>
-        <div th:utext="#{address.content}">Länsi- ja Sisä-Suomen aluehallintovirasto ...</div>
+        <h2 th:text="#{right.title}">Oikaisuvaatimusoikeus</h2>
+        <div th:utext="#{right.content}"></div>
     </div>
 
     <div class="correction-content">
-        <h2 th:text="#{time.title}">Valitusaika</h2>
-        <div th:utext="#{time.content}">Valitusaika on 14 päivää tiedoksisaannista</div>
+        <h2 th:text="#{address.title}">Oikaisuviranomainen</h2>
+        <div th:utext="#{address.content}">Lupa- ja valvontavirasto ...</div>
+    </div>
+
+    <div class="correction-content">
+        <h2 th:text="#{time.title}">Oikaisuvaatimusaika</h2>
+        <div th:utext="#{time.content}">Oikaisuvaatimus on tehtävä 14 päivän kuluessa ...</div>
     </div>
 
     <div class="correction-content">
@@ -30,8 +35,13 @@ SPDX-License-Identifier: LGPL-2.1-or-later
     </div>
 
     <div class="correction-content">
-        <h2 th:text="#{complaint.title}">Valituskirja</h2>
-        <div th:utext="#{complaint.content}">Valituskirjassa, joka on osoitettava viranomaiselle, on ilmoitettava ...</div>
+        <h2 th:text="#{complaint.title}">Oikaisuvaatimus</h2>
+        <div th:utext="#{complaint.content}">Oikaisuvaatimuksessa on ilmoitettava ...</div>
+    </div>
+
+    <div class="correction-content">
+        <h2 th:text="#{delivery.title}">Oikaisuvaatimuksen toimittaminen</h2>
+        <div th:utext="#{delivery.content}">Oikaisuvaatimuskirjelmä on toimitettava ...</div>
     </div>
 </th:block>
 </body>
