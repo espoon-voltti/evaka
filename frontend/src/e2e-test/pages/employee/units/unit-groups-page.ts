@@ -435,4 +435,5 @@ export class ChildDailyNoteModal extends Modal {
 export class NekkuOrderModal extends Modal {
   datePicker = new DatePicker(this.findByDataQa('input-order-date'))
   okButton = this.findByDataQa('modal-okBtn')
+  error = this.findByDataQa('nekku-order-error')
 }

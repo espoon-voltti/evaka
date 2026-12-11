@@ -2425,7 +2425,16 @@ export const fi = {
         nekkuCustomerNumberTitle: 'Nekku-ruokatilausten asiakasnumero'
       },
       nekkuOrderModal: {
-        title: 'Nekku-ruokatilaus'
+        title: 'Nekku-ruokatilaus',
+        errors: {
+          orderFreeze:
+            'Tälle päivälle ei voi tehdä tilausta, koska Nekku-tilaukset on jäädytetty.',
+          groupNotOpen:
+            'Ryhmä ei ole auki tänä päivänä, tai ryhmällä ei ole Nekku-asiakasnumeroa.',
+          notOperationDate: 'Päivä ei ole ryhmän toimintapäivä.',
+          noCustomerType:
+            'Ryhmän Nekku-asiakasnumerolla ei voi tilata aterioita tälle päivälle.'
+        }
       },
       startDate: 'Perustettu',
       endDate: 'Viimeinen toimintapäivä',

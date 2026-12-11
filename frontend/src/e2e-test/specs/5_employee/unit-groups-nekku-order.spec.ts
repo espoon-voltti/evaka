@@ -12,7 +12,7 @@ import { resetServiceState } from '../../generated/api-clients'
 import type { DevDaycare, DevEmployee } from '../../generated/api-types'
 import { UnitPage } from '../../pages/employee/units/unit'
 import type { UnitGroupsPage } from '../../pages/employee/units/unit-groups-page'
-import { test } from '../../playwright'
+import { expect, test } from '../../playwright'
 import type { Page } from '../../utils/page'
 import { employeeLogin } from '../../utils/user'
 
@@ -89,10 +89,17 @@ test.describe('Nekku manual orders', () => {
     await groupsPage.assertGroupCollapsibleNotHasNekkuOrderButton(groupId2)
   })
 
-  test('Nekku order can be made for tomorrow', async () => {
+  test('Nekku order is rejected for a day without a customer type and can be made for a weekday', async () => {
     const groupsPage = await loadUnitGroupsPage()
     const nekkuOrderModal = await groupsPage.openNekkuOrderModal(groupId1)
+    // The unit has shift care on Saturdays, but the Nekku customer has a customer type only for weekdays
+    await nekkuOrderModal.datePicker.fill(LocalDate.of(2025, 6, 14))
+    await nekkuOrderModal.okButton.click()
+    await expect(nekkuOrderModal.error).toHaveText(
+      'Ryhmän Nekku-asiakasnumerolla ei voi tilata aterioita tälle päivälle.'
+    )
     await nekkuOrderModal.datePicker.fill(LocalDate.of(2025, 6, 10))
     await nekkuOrderModal.okButton.click()
+    await expect(nekkuOrderModal).toBeHidden()
   })
 })

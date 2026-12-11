@@ -27,6 +27,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 
 class NekkuQueryIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) {
@@ -314,6 +315,82 @@ class NekkuQueryIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) 
             assertEquals(true, result.shiftCareOpenOnHolidays)
             assertEquals(NekkuCustomerWeekday.entries.toSet(), result.weekdays)
         }
+    }
+
+    @Test
+    fun `setting customer types replaces the types of the given customers and keeps the others`() {
+        insertCustomerNumbers(db)
+
+        fun customer(number: String, type: String) =
+            NekkuCustomer(
+                number = number,
+                name = "Päiväkoti $number",
+                group = "Varhaiskasvatus",
+                customerType = listOf(CustomerType(listOf(NekkuCustomerWeekday.MONDAY), type)),
+            )
+
+        db.transaction { tx ->
+            tx.setNekkuCustomerTypes(listOf(customer("1234", "old"), customer("5678", "other")))
+            tx.setNekkuCustomerTypes(listOf(customer("1234", "new")))
+        }
+
+        val types = db.read { tx ->
+            tx.createQuery { sql("SELECT customer_number, type FROM nekku_customer_type") }
+                .toSet { column<String>("customer_number") to column<String>("type") }
+        }
+        assertEquals(setOf("1234" to "new", "5678" to "other"), types)
+    }
+
+    @Test
+    fun `group customer mapping fails with the customer types if more than one type covers the weekday`() {
+        insertCustomerNumbers(db)
+
+        val area = DevCareArea()
+        val daycare = DevDaycare(areaId = area.id)
+        val group = DevDaycareGroup(daycareId = daycare.id, nekkuCustomerNumber = "1234")
+
+        db.transaction { tx ->
+            tx.insert(area)
+            tx.insert(daycare)
+            tx.insert(group)
+            tx.setNekkuCustomerTypes(
+                listOf(
+                    NekkuCustomer(
+                        number = "1234",
+                        name = "Lönnrotinkadun päiväkoti",
+                        group = "Varhaiskasvatus",
+                        customerType =
+                            listOf(
+                                CustomerType(
+                                    listOf(
+                                        NekkuCustomerWeekday.SATURDAY,
+                                        NekkuCustomerWeekday.SUNDAY,
+                                    ),
+                                    "paivakotiateriat",
+                                ),
+                                CustomerType(
+                                    listOf(
+                                        NekkuCustomerWeekday.SATURDAY,
+                                        NekkuCustomerWeekday.SUNDAY,
+                                    ),
+                                    "palvelu-ovelle-viikonloppu",
+                                ),
+                            ),
+                    ),
+                ),
+            )
+        }
+
+        val exception =
+            assertThrows<IllegalStateException> {
+                db.read { tx ->
+                    tx.getNekkuGroupCustomerMapping(group.id, NekkuCustomerWeekday.SATURDAY)
+                }
+            }
+        assertEquals(
+            "Nekku customer 1234 has more than one customer type for SATURDAY: paivakotiateriat, palvelu-ovelle-viikonloppu",
+            exception.message,
+        )
     }
 
     @Test

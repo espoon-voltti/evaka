@@ -134,20 +134,16 @@ WHERE
     return deletedCustomerCount
 }
 
-fun Database.Transaction.setNekkuCustomerTypes(customerNumbers: List<NekkuCustomer>) {
-    val nekkuCustomerTypes = customerNumbers.map { it.number to it.customerType }
-
-    val newNekkuCustomerNumbers = nekkuCustomerTypes.flatMap { it.second }.map { it.type }
-    val deletedNekkuCustomerTypesCount = execute {
+fun Database.Transaction.setNekkuCustomerTypes(customers: List<NekkuCustomer>) {
+    val deletedNekkuCustomerTypesCount = executeAndReturnCount {
         sql(
-            "DELETE FROM nekku_customer_type WHERE customer_number != ALL (${bind(newNekkuCustomerNumbers)})",
+            "DELETE FROM nekku_customer_type WHERE customer_number = ANY (${bind(customers.map { it.number })})",
         )
     }
 
-    val batchRows: Sequence<Pair<String, CustomerType>> =
-        nekkuCustomerTypes.asSequence().flatMap { (customerNumber, customerTypes) ->
-            customerTypes.map { customerType -> Pair(customerNumber, customerType) }
-        }
+    val batchRows: List<Pair<String, CustomerType>> = customers.flatMap { customer ->
+        customer.customerType.map { customerType -> Pair(customer.number, customerType) }
+    }
 
     executeBatch(batchRows) {
         sql(
@@ -166,16 +162,17 @@ INSERT INTO nekku_customer_type (
     }
 
     logger.info {
-        "Deleted: $deletedNekkuCustomerTypesCount Nekku customer types, inserted ${nekkuCustomerTypes.size}"
+        "Deleted: $deletedNekkuCustomerTypesCount Nekku customer types, inserted ${batchRows.size}"
     }
 }
 
 fun Database.Read.getNekkuGroupCustomerMapping(
     groupId: GroupId,
     weekday: NekkuCustomerWeekday,
-): NekkuDaycareCustomerMapping? = createQuery {
-    sql(
-        """
+): NekkuDaycareCustomerMapping? {
+    val mappings = createQuery {
+        sql(
+            """
 SELECT
     dg.nekku_customer_number as customerNumber,
     dg.name as groupName,
@@ -186,9 +183,15 @@ FROM daycare_group dg
 WHERE dg.id = ${bind(groupId)}
     AND ${bind(weekday)} = ANY(nct.weekdays)
             """,
-    )
+        )
+    }
+        .toList<NekkuDaycareCustomerMapping>()
+    if (mappings.size > 1)
+        error(
+            "Nekku customer ${mappings.first().customerNumber} has more than one customer type for $weekday: ${mappings.map { it.customerType }.sorted().joinToString()}",
+        )
+    return mappings.singleOrNull()
 }
-    .exactlyOneOrNull<NekkuDaycareCustomerMapping>()
 
 fun Database.Read.getNekkuUnitNumbers(): List<NekkuUnitNumber> {
     return createQuery { sql("SELECT number, name FROM nekku_customer ORDER BY name ASC") }

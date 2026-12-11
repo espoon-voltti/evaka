@@ -2441,7 +2441,16 @@ export const sv: typeof fi = {
         nekkuCustomerNumberTitle: 'Nekku-matbeställningarnas kundnummer'
       },
       nekkuOrderModal: {
-        title: 'Nekku-matbeställning'
+        title: 'Nekku-matbeställning',
+        errors: {
+          orderFreeze:
+            'Ingen beställning kan göras för den här dagen, eftersom Nekku-beställningarna är frysta.',
+          groupNotOpen:
+            'Gruppen är inte öppen den här dagen, eller gruppen har inget Nekku-kundnummer.',
+          notOperationDate: 'Dagen är inte en verksamhetsdag för gruppen.',
+          noCustomerType:
+            'Med gruppens Nekku-kundnummer kan inga måltider beställas för den här dagen.'
+        }
       },
       startDate: 'Grundad',
       endDate: 'Sista verksamhetsdag',
