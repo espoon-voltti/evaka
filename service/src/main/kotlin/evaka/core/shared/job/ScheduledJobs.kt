@@ -24,6 +24,7 @@ import evaka.core.calendarevent.CalendarEventNotificationService
 import evaka.core.caseprocess.migrateProcessMetadata
 import evaka.core.dailyservicetimes.deleteOldDailyServiceTimeNotifications
 import evaka.core.dataremoval.DataRemovalService
+import evaka.core.dataremoval.deleteOrAnonymiseEvakaUsersOfDeletedPersons
 import evaka.core.dataremoval.planDataRetentionRuns
 import evaka.core.daycare.controllers.removeDaycareAclForRole
 import evaka.core.daycare.planPersonalMobileDeviceCleanup
@@ -338,6 +339,10 @@ enum class ScheduledJob(
     PlanDataRetention(
         ScheduledJobs::planDataRetention,
         ScheduledJobSettings(enabled = true, schedule = JobSchedule.daily(LocalTime.of(2, 0))),
+    ),
+    CleanUpEvakaUsersOfDeletedPersons(
+        ScheduledJobs::cleanUpEvakaUsersOfDeletedPersons,
+        ScheduledJobSettings(enabled = true, schedule = JobSchedule.nightly()),
     ),
     DeleteExpiredEmailVerifications(
         ScheduledJobs::deleteExpiredEmailVerifications,
@@ -801,4 +806,8 @@ WHERE id IN (SELECT id FROM attendances_to_end)
             personCount = dataRetentionEnv.personsPerNight,
             maxDuration = dataRetentionEnv.maxDurationPerNight,
         )
+
+    fun cleanUpEvakaUsersOfDeletedPersons(db: Database.Connection, clock: EvakaClock) {
+        deleteOrAnonymiseEvakaUsersOfDeletedPersons(db, clock)
+    }
 }

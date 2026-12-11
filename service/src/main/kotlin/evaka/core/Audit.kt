@@ -507,6 +507,7 @@ enum class Audit(
     CitizenChildrenRead,
     CitizenFeeDecisionDownloadPdf,
     CitizenVoucherValueDecisionDownloadPdf,
+    DataRemovalDeletedCitizenUserCleanUp,
     DataRemovalDuplicateLinkCleared,
     DaycareAssistanceCreate,
     DaycareAssistanceDelete,
