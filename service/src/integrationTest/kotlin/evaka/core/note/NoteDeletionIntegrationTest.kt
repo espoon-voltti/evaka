@@ -11,6 +11,10 @@ import evaka.core.note.child.daily.ChildDailyNoteBody
 import evaka.core.note.child.daily.ChildDailyNoteController
 import evaka.core.note.child.daily.createChildDailyNote
 import evaka.core.note.child.daily.getChildDailyNoteForChild
+import evaka.core.note.child.sticky.ChildStickyNoteBody
+import evaka.core.note.child.sticky.ChildStickyNoteController
+import evaka.core.note.child.sticky.createChildStickyNote
+import evaka.core.note.child.sticky.getChildStickyNotesForChild
 import evaka.core.shared.auth.UserRole
 import evaka.core.shared.auth.insertDaycareAclRow
 import evaka.core.shared.dev.DevCareArea
@@ -21,6 +25,7 @@ import evaka.core.shared.dev.DevPersonType
 import evaka.core.shared.dev.DevPlacement
 import evaka.core.shared.dev.insert
 import evaka.core.shared.domain.MockEvakaClock
+import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -29,6 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired
 
 class NoteDeletionIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) {
     @Autowired private lateinit var childDailyNoteController: ChildDailyNoteController
+    @Autowired private lateinit var childStickyNoteController: ChildStickyNoteController
 
     private val auditLogCapture = AuditLogCapture()
 
@@ -85,6 +91,20 @@ class NoteDeletionIntegrationTest : FullApplicationTest(resetDbBeforeEach = true
 
         assertNull(db.read { it.getChildDailyNoteForChild(child.id) })
         auditLogCapture.event(Audit.ChildDailyNoteDelete).assertContext {
+            add(noteId).add(child.id)
+        }
+    }
+
+    @Test
+    fun `deleting a child sticky note removes it and logs the child`() {
+        val noteId = db.transaction { tx ->
+            tx.createChildStickyNote(child.id, ChildStickyNoteBody(note = "test", expires = today))
+        }
+
+        childStickyNoteController.deleteChildStickyNote(dbInstance(), employee.user, clock, noteId)
+
+        assertEquals(emptyList(), db.read { it.getChildStickyNotesForChild(child.id) })
+        auditLogCapture.event(Audit.ChildStickyNoteDelete).assertContext {
             add(noteId).add(child.id)
         }
     }
