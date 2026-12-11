@@ -5,7 +5,7 @@
 package evaka.core.note.group
 
 import evaka.core.Audit
-import evaka.core.AuditId
+import evaka.core.AuditContext
 import evaka.core.shared.GroupId
 import evaka.core.shared.GroupNoteId
 import evaka.core.shared.auth.AuthenticatedUser
@@ -30,18 +30,16 @@ class GroupNoteController(private val ac: AccessControl) {
         clock: EvakaClock,
         @PathVariable groupId: GroupId,
     ): List<GroupNote> {
+        val audit = AuditContext().add(groupId)
         return db.connect { dbc ->
                 dbc.transaction {
                     ac.requirePermissionFor(it, user, clock, Action.Group.READ_NOTES, groupId)
-                    it.getGroupNotesForGroup(groupId)
+                    it.getGroupNotesForGroup(groupId).also { notes ->
+                        audit.add(notes.map { note -> note.id })
+                    }
                 }
             }
-            .also { notes ->
-                Audit.GroupNoteRead.log(
-                    targetId = AuditId(groupId),
-                    objectId = AuditId(notes.map { it.id }),
-                )
-            }
+            .also { audit.log(Audit.GroupNoteRead, clock) }
     }
 
     @PostMapping("/employee/daycare-groups/{groupId}/group-notes")
@@ -69,16 +67,15 @@ class GroupNoteController(private val ac: AccessControl) {
         @PathVariable groupId: GroupId,
         @RequestBody body: GroupNoteBody,
     ): GroupNoteId {
+        val audit = AuditContext().add(groupId)
         return db.connect { dbc ->
                 dbc.transaction {
                     ac.requirePermissionFor(it, user, clock, Action.Group.CREATE_NOTE, groupId)
 
-                    it.createGroupNote(groupId, body)
+                    it.createGroupNote(groupId, body).also { id -> audit.add(id) }
                 }
             }
-            .also { noteId ->
-                Audit.GroupNoteCreate.log(targetId = AuditId(groupId), objectId = AuditId(noteId))
-            }
+            .also { audit.log(Audit.GroupNoteCreate, clock) }
     }
 
     @PutMapping("/employee/group-notes/{noteId}")
@@ -106,13 +103,14 @@ class GroupNoteController(private val ac: AccessControl) {
         @PathVariable noteId: GroupNoteId,
         @RequestBody body: GroupNoteBody,
     ): GroupNote {
+        val audit = AuditContext().add(noteId)
         return db.connect { dbc ->
                 dbc.transaction {
                     ac.requirePermissionFor(it, user, clock, Action.GroupNote.UPDATE, noteId)
-                    it.updateGroupNote(clock, noteId, body)
+                    it.updateGroupNote(clock, noteId, body).also { note -> audit.add(note.groupId) }
                 }
             }
-            .also { Audit.GroupNoteUpdate.log(targetId = AuditId(noteId)) }
+            .also { audit.log(Audit.GroupNoteUpdate, clock) }
     }
 
     @DeleteMapping("/employee/group-notes/{noteId}")
@@ -137,12 +135,13 @@ class GroupNoteController(private val ac: AccessControl) {
         clock: EvakaClock,
         @PathVariable noteId: GroupNoteId,
     ) {
-        return db.connect { dbc ->
+        val audit = AuditContext().add(noteId)
+        db.connect { dbc ->
                 dbc.transaction {
                     ac.requirePermissionFor(it, user, clock, Action.GroupNote.DELETE, noteId)
-                    it.deleteGroupNote(noteId)
+                    it.deleteGroupNote(noteId)?.also { groupId -> audit.add(groupId) }
                 }
             }
-            .also { Audit.GroupNoteDelete.log(targetId = AuditId(noteId)) }
+            .also { audit.log(Audit.GroupNoteDelete, clock) }
     }
 }
