@@ -96,9 +96,10 @@ RETURNING *
         .exactlyOne<ChildDailyNote>()
 }
 
-fun Database.Transaction.deleteChildDailyNote(noteId: ChildDailyNoteId) {
-    createUpdate { sql("DELETE from child_daily_note WHERE id = ${bind(noteId)}") }.execute()
+fun Database.Transaction.deleteChildDailyNote(noteId: ChildDailyNoteId): ChildId? = createQuery {
+    sql("DELETE from child_daily_note WHERE id = ${bind(noteId)} RETURNING child_id")
 }
+    .exactlyOneOrNull<ChildId>()
 
 fun Database.Transaction.deleteExpiredNotes(now: HelsinkiDateTime) {
     createUpdate {
