@@ -12,6 +12,7 @@ import evaka.core.absence.AbsenceType
 import evaka.core.absence.AbsenceUpsert
 import evaka.core.absence.Presence
 import evaka.core.absence.batchDeleteAbsences
+import evaka.core.absence.deleteChildAbsences
 import evaka.core.absence.getAbsencesOfChildByDate
 import evaka.core.absence.setChildDateAbsences
 import evaka.core.absence.upsertAbsences
@@ -602,7 +603,7 @@ class ChildAttendanceController(
                         tx.getAbsencesOfChildByDate(childId, today).map { it.category }.toSet()
                     val hasFullDayAbsence = placementType.absenceCategories() == absenceCategories
                     if (hasFullDayAbsence) {
-                        tx.deleteAbsencesByDate(childId, today).also { audit.add(it) }
+                        tx.deleteChildAbsences(childId, today).also { audit.add(it) }
                     } else {
                         throw Conflict("Cannot cancel full day absence, child is not fully absent")
                     }
