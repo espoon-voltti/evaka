@@ -297,6 +297,7 @@ class AttendanceReservationController(
         clock: EvakaClock,
         @RequestParam childId: ChildId,
     ): OngoingAttendanceResponse {
+        val audit = AuditContext().add(childId)
         return db.connect { dbc ->
                 dbc.read { tx ->
                     ac.requirePermissionFor(
@@ -307,10 +308,11 @@ class AttendanceReservationController(
                         childId,
                     )
                     val attendance = tx.getOngoingAttendanceInAnyUnitForChild(childId)
+                    attendance?.let { audit.add(it.id).add(it.unitId) }
                     OngoingAttendanceResponse(attendance)
                 }
             }
-            .also { Audit.ChildAttendanceOngoingRead.log(targetId = AuditId(childId)) }
+            .also { audit.log(Audit.ChildAttendanceOngoingRead, clock) }
     }
 
     @PostMapping("/employee/attendance-reservations")

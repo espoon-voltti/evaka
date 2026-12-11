@@ -48,6 +48,7 @@ class AssistanceNeedsAndActionsReportController(
         @RequestParam placementTypes: List<PlacementType> = emptyList(),
         @RequestParam includeDecisions: Boolean = false,
     ): AssistanceNeedsAndActionsReport {
+        val audit = AuditContext().observeDate(date)
         return db.connect { dbc ->
                 dbc.read { tx ->
                     val filter =
@@ -64,24 +65,21 @@ class AssistanceNeedsAndActionsReportController(
                     AssistanceNeedsAndActionsReport(
                         rows =
                             tx.getReportRows(
-                                date,
-                                filter,
-                                daycareAssistanceLevels,
-                                preschoolAssistanceLevels,
-                                otherAssistanceMeasureTypes,
-                                placementPredicate,
-                                includeDecisions,
-                            ),
+                                    date,
+                                    filter,
+                                    daycareAssistanceLevels,
+                                    preschoolAssistanceLevels,
+                                    otherAssistanceMeasureTypes,
+                                    placementPredicate,
+                                    includeDecisions,
+                                )
+                                .also { rows -> audit.addMeta("count", rows.size) },
                         showAssistanceNeedVoucherCoefficient =
                             !featureConfig.valueDecisionCapacityFactorEnabled,
                     )
                 }
             }
-            .also {
-                Audit.AssistanceNeedsReportRead.log(
-                    meta = mapOf("date" to date, "count" to it.rows.size),
-                )
-            }
+            .also { audit.log(Audit.AssistanceNeedsReportRead, clock) }
     }
 
     data class AssistanceNeedsAndActionsReport(

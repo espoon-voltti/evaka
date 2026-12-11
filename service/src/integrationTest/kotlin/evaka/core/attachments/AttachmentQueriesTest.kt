@@ -15,10 +15,14 @@ import evaka.core.attachment.AttachmentParent
 import evaka.core.attachment.associateOrphanAttachments
 import evaka.core.attachment.dissociateAttachmentsOfParent
 import evaka.core.attachment.getAttachment
+import evaka.core.attachment.getAttachmentPersonIds
 import evaka.core.attachment.insertAttachment
 import evaka.core.attachment.userAttachmentCount
+import evaka.core.incomestatement.IncomeStatementBody
+import evaka.core.invoicing.domain.FeeAlterationType
 import evaka.core.shared.ApplicationId
 import evaka.core.shared.AttachmentId
+import evaka.core.shared.PedagogicalDocumentId
 import evaka.core.shared.auth.AuthenticatedUser
 import evaka.core.shared.auth.CitizenAuthLevel
 import evaka.core.shared.auth.UserRole
@@ -26,8 +30,12 @@ import evaka.core.shared.db.Database
 import evaka.core.shared.dev.DevCareArea
 import evaka.core.shared.dev.DevDaycare
 import evaka.core.shared.dev.DevEmployee
+import evaka.core.shared.dev.DevFeeAlteration
 import evaka.core.shared.dev.DevGuardian
 import evaka.core.shared.dev.DevIncome
+import evaka.core.shared.dev.DevIncomeStatement
+import evaka.core.shared.dev.DevInvoice
+import evaka.core.shared.dev.DevPedagogicalDocument
 import evaka.core.shared.dev.DevPerson
 import evaka.core.shared.dev.DevPersonType
 import evaka.core.shared.dev.insert
@@ -139,6 +147,65 @@ class AttachmentQueriesTest : PureJdbiTest(resetDbBeforeEach = true) {
 
         assertEquals(application, parentOf(differentUser))
         assertEquals(income, parentOf(differentParent))
+    }
+
+    @Test
+    fun `getAttachmentPersonIds returns the people of the attachment's parent`() {
+        val codebtor = DevPerson()
+        val feeAlteration =
+            DevFeeAlteration(
+                personId = child.id,
+                type = FeeAlterationType.DISCOUNT,
+                amount = 50.0,
+                isAbsolute = false,
+                validFrom = clock.today(),
+                validTo = null,
+                modifiedBy = admin.evakaUserId,
+            )
+        val incomeStatement =
+            DevIncomeStatement(
+                personId = guardian.id,
+                data = IncomeStatementBody.HighestFee(clock.today(), null),
+            )
+        val invoice =
+            DevInvoice(headOfFamilyId = guardian.id, codebtor = codebtor.id, areaId = area.id)
+        val pedagogicalDocument =
+            DevPedagogicalDocument(
+                id = PedagogicalDocumentId(UUID.randomUUID()),
+                childId = child.id,
+                description = "",
+            )
+        db.transaction { tx ->
+            tx.insert(codebtor, DevPersonType.ADULT)
+            tx.insert(feeAlteration)
+            tx.insert(incomeStatement)
+            tx.insert(invoice)
+            tx.insert(pedagogicalDocument)
+        }
+
+        fun personIdsOf(parent: AttachmentParent) = db.transaction { tx ->
+            tx.getAttachmentPersonIds(tx.insertAttachment(admin.user, parent)).toSet()
+        }
+
+        assertEquals(setOf(child.id, guardian.id), personIdsOf(application))
+        assertEquals(
+            setOf(child.id),
+            personIdsOf(AttachmentParent.FeeAlteration(feeAlteration.id)),
+        )
+        assertEquals(setOf(guardian.id), personIdsOf(income))
+        assertEquals(
+            setOf(guardian.id),
+            personIdsOf(AttachmentParent.IncomeStatement(incomeStatement.id)),
+        )
+        assertEquals(
+            setOf(guardian.id, codebtor.id),
+            personIdsOf(AttachmentParent.Invoice(invoice.id)),
+        )
+        assertEquals(
+            setOf(child.id),
+            personIdsOf(AttachmentParent.PedagogicalDocument(pedagogicalDocument.id)),
+        )
+        assertEquals(emptySet(), personIdsOf(AttachmentParent.None))
     }
 
     private fun Database.Transaction.insertAttachment(
