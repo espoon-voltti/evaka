@@ -2,9 +2,8 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-import React, { useCallback } from 'react'
+import React from 'react'
 
-import type { Result } from 'lib-common/api'
 import { localDateRange } from 'lib-common/form/fields'
 import type { OneOfOption } from 'lib-common/form/form'
 import {
@@ -22,8 +21,11 @@ import type {
   DaycareAssistanceResponse,
   DaycareAssistanceUpdate
 } from 'lib-common/generated/api-types/assistance'
+import type { ChildId } from 'lib-common/generated/api-types/shared'
+import { first, second, useSelectMutation } from 'lib-common/query'
 import type { UUID } from 'lib-common/types'
 import { Button } from 'lib-components/atoms/buttons/Button'
+import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
 import { SelectF } from 'lib-components/atoms/dropdowns/Select'
 import { Td, Tr } from 'lib-components/layout/Table'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
@@ -34,6 +36,10 @@ import type { Translations } from '../../../state/i18n'
 import { useTranslation } from '../../../state/i18n'
 import { getStatusLabelByDateRange } from '../../../utils/date'
 import StatusLabel from '../../common/StatusLabel'
+import {
+  createDaycareAssistanceMutation,
+  updateDaycareAssistanceMutation
+} from '../queries'
 
 const daycareAssistanceForm = transformed(
   object({
@@ -57,10 +63,10 @@ const daycareAssistanceForm = transformed(
 )
 
 interface Props {
+  childId: ChildId
   daycareAssistance?: DaycareAssistance
   allRows: DaycareAssistanceResponse[]
   onClose: () => void
-  onSubmit: (factor: DaycareAssistanceUpdate) => Promise<Result<void>>
 }
 
 const levelOptions = (
@@ -96,12 +102,20 @@ export const DaycareAssistanceForm = React.memo(function DaycareAssistanceForm(
   )
   const { level, validDuring } = useFormFields(form)
 
-  const onSubmit = useCallback(
-    () =>
-      props.onSubmit(form.value()).then((result) => {
-        if (result.isSuccess) props.onClose()
-      }),
-    [props, form]
+  const [mutation, onClick] = useSelectMutation(
+    () => (initialData ? second(initialData) : first()),
+    [
+      createDaycareAssistanceMutation,
+      () => ({ child: props.childId, body: form.value() })
+    ],
+    [
+      updateDaycareAssistanceMutation,
+      (daycareAssistance) => ({
+        childId: props.childId,
+        id: daycareAssistance.id,
+        body: form.value()
+      })
+    ]
   )
 
   return (
@@ -136,9 +150,11 @@ export const DaycareAssistanceForm = React.memo(function DaycareAssistanceForm(
             text={i18n.common.cancel}
             data-qa="cancel"
           />
-          <Button
+          <MutateButton
             appearance="inline"
-            onClick={onSubmit}
+            mutation={mutation}
+            onClick={onClick}
+            onSuccess={props.onClose}
             text={i18n.common.save}
             disabled={!form.isValid()}
             data-qa="save"

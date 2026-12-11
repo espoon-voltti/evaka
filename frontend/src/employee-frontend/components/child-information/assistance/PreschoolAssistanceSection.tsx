@@ -12,10 +12,8 @@ import React, {
 } from 'react'
 
 import type { Result } from 'lib-common/api'
-import { Success } from 'lib-common/api'
 import type { PreschoolAssistanceResponse } from 'lib-common/generated/api-types/assistance'
 import type { ChildId } from 'lib-common/generated/api-types/shared'
-import { useMutationResult } from 'lib-common/query'
 import type { UUID } from 'lib-common/types'
 import { scrollToRef } from 'lib-common/utils/scrolling'
 import Title from 'lib-components/atoms/Title'
@@ -24,10 +22,6 @@ import { Table, Tbody, Th, Thead, Tr } from 'lib-components/layout/Table'
 
 import { useTranslation } from '../../../state/i18n'
 import { renderResult } from '../../async-rendering'
-import {
-  createPreschoolAssistanceMutation,
-  updatePreschoolAssistanceMutation
-} from '../queries'
 import type { ChildState } from '../state'
 import { ChildContext } from '../state'
 
@@ -49,12 +43,6 @@ export const PreschoolAssistanceSection = React.memo(
     const { permittedActions } = useContext<ChildState>(ChildContext)
     const refSectionTop = useRef(null)
 
-    const { mutateAsync: createPreschoolAssistance } = useMutationResult(
-      createPreschoolAssistanceMutation
-    )
-    const { mutateAsync: updatePreschoolAssistance } = useMutationResult(
-      updatePreschoolAssistanceMutation
-    )
     const [mode, setMode] = useState<Mode | undefined>(undefined)
     const clearMode = useCallback(() => setMode(undefined), [setMode])
 
@@ -98,12 +86,8 @@ export const PreschoolAssistanceSection = React.memo(
             <Tbody>
               {mode?.type === 'new' ? (
                 <PreschoolAssistanceForm
+                  childId={childId}
                   allRows={rows}
-                  onSubmit={(body) =>
-                    createPreschoolAssistance({ child: childId, body }).then(
-                      () => Success.of()
-                    )
-                  }
                   onClose={clearMode}
                 />
               ) : undefined}
@@ -111,15 +95,9 @@ export const PreschoolAssistanceSection = React.memo(
                 mode?.type === 'edit' && mode.id === row.data.id ? (
                   <PreschoolAssistanceForm
                     key={row.data.id}
+                    childId={childId}
                     preschoolAssistance={row.data}
                     allRows={rows}
-                    onSubmit={(body) =>
-                      updatePreschoolAssistance({
-                        childId,
-                        id: row.data.id,
-                        body
-                      })
-                    }
                     onClose={clearMode}
                   />
                 ) : (

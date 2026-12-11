@@ -2,9 +2,8 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-import React, { useCallback, useMemo } from 'react'
+import React, { useMemo } from 'react'
 
-import type { Result } from 'lib-common/api'
 import type FiniteDateRange from 'lib-common/finite-date-range'
 import { localDateRange } from 'lib-common/form/fields'
 import type { OneOfOption } from 'lib-common/form/form'
@@ -23,9 +22,12 @@ import type {
   PreschoolAssistanceResponse,
   PreschoolAssistanceUpdate
 } from 'lib-common/generated/api-types/assistance'
+import type { ChildId } from 'lib-common/generated/api-types/shared'
 import LocalDate from 'lib-common/local-date'
+import { first, second, useSelectMutation } from 'lib-common/query'
 import type { UUID } from 'lib-common/types'
 import { Button } from 'lib-components/atoms/buttons/Button'
+import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
 import { SelectF } from 'lib-components/atoms/dropdowns/Select'
 import { Td, Tr } from 'lib-components/layout/Table'
 import {
@@ -40,6 +42,10 @@ import type { Translations } from '../../../state/i18n'
 import { useTranslation } from '../../../state/i18n'
 import { getStatusLabelByDateRange } from '../../../utils/date'
 import StatusLabel from '../../common/StatusLabel'
+import {
+  createPreschoolAssistanceMutation,
+  updatePreschoolAssistanceMutation
+} from '../queries'
 
 type LevelConfig = {
   minStartDate?: LocalDate
@@ -94,10 +100,10 @@ const preschoolAssistanceForm = transformed(
 )
 
 interface Props {
+  childId: ChildId
   preschoolAssistance?: PreschoolAssistance
   allRows: PreschoolAssistanceResponse[]
   onClose: () => void
-  onSubmit: (factor: PreschoolAssistanceUpdate) => Promise<Result<void>>
 }
 
 const levelOptions = (
@@ -183,12 +189,20 @@ export const PreschoolAssistanceForm = React.memo(
       return undefined
     }, [level, validDuring, i18n.childInformation.assistance.validationErrors])
 
-    const onSubmit = useCallback(
-      () =>
-        props.onSubmit(form.value()).then((result) => {
-          if (result.isSuccess) props.onClose()
-        }),
-      [props, form]
+    const [mutation, onClick] = useSelectMutation(
+      () => (initialData ? second(initialData) : first()),
+      [
+        createPreschoolAssistanceMutation,
+        () => ({ child: props.childId, body: form.value() })
+      ],
+      [
+        updatePreschoolAssistanceMutation,
+        (preschoolAssistance) => ({
+          childId: props.childId,
+          id: preschoolAssistance.id,
+          body: form.value()
+        })
+      ]
     )
 
     return (
@@ -232,9 +246,11 @@ export const PreschoolAssistanceForm = React.memo(
               text={i18n.common.cancel}
               data-qa="cancel"
             />
-            <Button
+            <MutateButton
               appearance="inline"
-              onClick={onSubmit}
+              mutation={mutation}
+              onClick={onClick}
+              onSuccess={props.onClose}
               text={i18n.common.save}
               disabled={!form.isValid() || validityError !== undefined}
               data-qa="save"
