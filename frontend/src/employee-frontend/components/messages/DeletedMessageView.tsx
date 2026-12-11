@@ -61,7 +61,10 @@ export const DeletedMessageView = React.memo(function DeletedMessageView({
     return renderResult(contentResult, (original) => (
       <FixedSpaceColumn $spacing="s" data-qa="deleted-message-original">
         <OriginalBody>
-          <Linkify text={original.content} />
+          <Linkify
+            text={original.content}
+            annotations={original.contentAnnotations}
+          />
         </OriginalBody>
         {original.attachments.length > 0 && (
           <FixedSpaceColumn $spacing="xs">

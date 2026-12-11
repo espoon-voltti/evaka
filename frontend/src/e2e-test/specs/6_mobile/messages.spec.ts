@@ -24,8 +24,13 @@ import {
   insertGuardians,
   resetServiceState
 } from '../../generated/api-clients'
-import type { DevDaycareGroup, DevPerson } from '../../generated/api-types'
+import type {
+  DevDaycareGroup,
+  DevEmployee,
+  DevPerson
+} from '../../generated/api-types'
 import CitizenMessagesPage from '../../pages/citizen/citizen-messages'
+import MessagesPage from '../../pages/employee/messages/messages-page'
 import MobileChildMessagesPage from '../../pages/mobile/child-messages-page'
 import MobileChildPage from '../../pages/mobile/child-page'
 import MobileListPage from '../../pages/mobile/list-page'
@@ -40,7 +45,7 @@ import type { NewEvakaPage } from '../../playwright'
 import { test, expect } from '../../playwright'
 import { pairMobileDevice, pairPersonalMobileDevice } from '../../utils/mobile'
 import type { Page } from '../../utils/page'
-import { enduserLogin } from '../../utils/user'
+import { employeeLogin, enduserLogin } from '../../utils/user'
 
 const daycareGroupId = randomId<GroupId>()
 const daycareGroup2Id = randomId<GroupId>()
@@ -174,7 +179,7 @@ async function setupTestData() {
     ]
   })
 
-  return { daycareGroup, daycareGroup2, daycareGroup3 }
+  return { daycareGroup, daycareGroup2, daycareGroup3, employee }
 }
 
 test.describe('Messages in child page', () => {
@@ -305,6 +310,7 @@ test.describe('Messages page', () => {
   let daycareGroup: DevDaycareGroup
   let daycareGroup2: DevDaycareGroup
   let daycareGroup3: DevDaycareGroup
+  let employee: DevEmployee
   let child: DevPerson
   let child2: DevPerson
 
@@ -315,6 +321,7 @@ test.describe('Messages page', () => {
     daycareGroup = data.daycareGroup
     daycareGroup2 = data.daycareGroup2
     daycareGroup3 = data.daycareGroup3
+    employee = data.employee
     child = testChild
     child2 = testChild2
 
@@ -632,6 +639,67 @@ test.describe('Messages page', () => {
 
     await expect(draftsTab.list).toBeVisible()
     await expect(draftsTab.message(0)).toBeHidden()
+  })
+
+  test('A draft written on desktop keeps its link on mobile only while its content is unchanged', async () => {
+    const content = 'Katso ruokalista täältä'
+    const linkUrl = 'https://example.com/menu'
+    const changedContent = `Hei! ${content}`
+
+    // Staff writes two identical drafts with a link on desktop
+    const desktopPage = await newPage({
+      viewport: { width: 1280, height: 900 },
+      mockedTime: mockedDateAt10
+    })
+    await employeeLogin(desktopPage, employee)
+    await desktopPage.goto(`${config.employeeUrl}/messages`)
+    const desktopMessagesPage = new MessagesPage(desktopPage)
+    for (const title of ['Muuttamaton', 'Muokattava']) {
+      const desktopEditor = await desktopMessagesPage.openMessageEditor()
+      await desktopEditor.senderSelection.fillAndSelectFirst(
+        `${testDaycare.name} - ${daycareGroup.name}`
+      )
+      await desktopEditor.draftNewMessage(title, content)
+      await desktopEditor.linkContent('ruokalista', linkUrl)
+      await expect(desktopEditor).toHaveAttribute('data-status', 'clean')
+      await desktopEditor.closeButton.click()
+      await expect(desktopEditor).toBeHidden()
+    }
+    await desktopPage.close()
+
+    await employeeLoginsToMessagesPageThroughGroup()
+    const draftsTab = await messagesPage.openDraftsTab()
+
+    // On mobile staff changes the content of one draft and sends both.
+    // The mobile editor cannot edit links, and the range of the link fits
+    // only the content that the draft was saved with
+    await expect(draftsTab.message(0).title).toHaveText('Muokattava')
+    let editor = await draftsTab.message(0).editDraft()
+    await editor.content.fill(changedContent)
+    await editor.send.click()
+    await expect(editor).toBeHidden()
+
+    await expect(draftsTab.message(0).title).toHaveText('Muuttamaton')
+    editor = await draftsTab.message(0).editDraft()
+    await expect(editor.content).toHaveValue(content)
+    await editor.send.click()
+    await expect(editor).toBeHidden()
+
+    // Only the unchanged draft is sent with its link
+    await messagesPage.openSentTab()
+    const sentMessage = (title: string) =>
+      page.find('[data-qa="sent-message-preview"]', { hasText: title })
+    await sentMessage('Muuttamaton').click()
+    const unchanged = page.findByDataQa('single-message-content')
+    const link = unchanged.find('a')
+    await expect(link).toHaveText('ruokalista')
+    await expect(link).toHaveAttribute('href', linkUrl)
+
+    await threadView.goBack.click()
+    await sentMessage('Muokattava').click()
+    const changed = page.findByDataQa('single-message-content')
+    await expect(changed).toHaveText(changedContent)
+    await expect(changed.findAll('a')).toHaveCount(0)
   })
 
   test('Employee can discard a draft message', async () => {

@@ -203,7 +203,10 @@ const SingleMessage = React.memo(
           ).join(', ')}
         </InformationText>
         <MessageContent data-qa="thread-reader-content">
-          <Linkify text={message.content} />
+          <Linkify
+            text={message.content}
+            annotations={message.contentAnnotations}
+          />
         </MessageContent>
         {message.attachments.length > 0 && (
           <>

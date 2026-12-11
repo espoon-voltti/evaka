@@ -29,6 +29,7 @@ SELECT
 	account_id,
 	title,
 	content,
+	coalesce(content_annotations, '[]'::jsonb) AS content_annotations,
 	recipient_names,
 	type,
 	urgent,
@@ -76,14 +77,17 @@ fun Database.Transaction.updateDraft(
     id: MessageDraftId,
     draft: UpdatableDraftContent,
     now: HelsinkiDateTime,
-) = createUpdate {
-    sql(
-        """
+) {
+    validateContentAnnotations(draft.content, draft.contentAnnotations)
+    createUpdate {
+        sql(
+            """
 UPDATE message_draft
 SET
     account_id = ${bind(accountId)},
     title = ${bind(draft.title)},
     content = ${bind(draft.content)},
+    content_annotations = ${bindJson(draft.contentAnnotations.takeIf { it.isNotEmpty() })},
     urgent = ${bind(draft.urgent)},
     sensitive = ${bind(draft.sensitive)},
     type = ${bind(draft.type)},
@@ -92,9 +96,10 @@ SET
     modified_at = ${bind(now)}
 WHERE id = ${bind(id)}
 """,
-    )
+        )
+    }
+        .updateExactlyOne()
 }
-    .updateExactlyOne()
 
 fun Database.Transaction.deleteDraft(accountId: MessageAccountId, draftId: MessageDraftId) {
     createUpdate {
