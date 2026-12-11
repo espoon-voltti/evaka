@@ -259,23 +259,6 @@ FOR UPDATE OF mt
     return deleteMessageThreads(threadIds)
 }
 
-fun personIdsWithFinanceThreads() = QuerySql {
-    sql(
-        """
-SELECT DISTINCT recipient.person_id
-FROM message m
-JOIN message_recipients mr ON mr.message_id = m.id
-JOIN message_account recipient ON recipient.id = mr.recipient_id AND recipient.type = 'CITIZEN'
-WHERE EXISTS (
-    SELECT 1
-    FROM message sent
-    JOIN message_account sender ON sender.id = sent.sender_id
-    WHERE sent.thread_id = m.thread_id AND sender.type = 'FINANCE'
-)
-""",
-    )
-}
-
 private fun Database.Transaction.deleteMessageThreads(
     threadIds: List<MessageThreadId>,
 ): DeletedMessageThreadBatch {

@@ -297,7 +297,7 @@ The `child` row is deleted at the very end, but some information in it, such as 
 
 ### 5.6 Messages
 
-Messages are deleted by the message removal, which is part of the nightly data removal job, not by this algorithm. A thread is shared by its participants and may record several children, so the rules of the message removal span several people. The message tables are therefore external. Their references into the graph hold the rows that the messages still need, until the message removal has deleted the messages.
+Messages are deleted by the message removal (`MessageRemovalService`), a separate nightly job, not by this algorithm. A thread is shared by its participants and may record several children, so the rules of the message removal span several people. The message tables are therefore external. Their references into the graph hold the rows that the messages still need, until the message removal has deleted the messages.
 
 A thread that records children expires by their placements, so the placements must stay as long as the thread. The rows of `message_thread_children` hold the `child` row, and with it the placements that are deleted with it. Every rule of the message removal is eventually met while the child row still exists, so a thread never holds a child for good. Once the message removal has deleted the thread, the child's next run can delete the child. The selection of the persons to run must therefore give such a child another run after the message removal.
 

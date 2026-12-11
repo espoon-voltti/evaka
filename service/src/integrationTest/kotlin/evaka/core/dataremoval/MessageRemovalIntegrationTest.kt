@@ -4,9 +4,10 @@
 
 package evaka.core.dataremoval
 
-import evaka.core.DataRemovalEnv
 import evaka.core.FullApplicationTest
+import evaka.core.MessageRemovalEnv
 import evaka.core.application.ApplicationType
+import evaka.core.application.deleteApplication
 import evaka.core.application.notes.createApplicationNote
 import evaka.core.application.persistence.daycare.Adult
 import evaka.core.application.persistence.daycare.Apply
@@ -81,8 +82,8 @@ private data class SentMessage(
 
 private data class Sender(val user: AuthenticatedUser.Employee, val account: MessageAccountId)
 
-class MessageDataRemovalIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) {
-    @Autowired private lateinit var dataRemovalService: DataRemovalService
+class MessageRemovalIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) {
+    @Autowired private lateinit var messageRemovalService: MessageRemovalService
     @Autowired private lateinit var asyncJobRunner: AsyncJobRunner<AsyncJob>
     @Autowired private lateinit var messageController: MessageController
     @Autowired private lateinit var messageControllerCitizen: MessageControllerCitizen
@@ -96,7 +97,6 @@ class MessageDataRemovalIntegrationTest : FullApplicationTest(resetDbBeforeEach 
     private val bulletinExpiresBefore = now.minusYears(5)
     private val bulletinPlacementExpireDate = today.minusYears(5)
     private val draftExpiresBefore = now.minusMonths(6)
-    private val applicationExpireDate = today.minusYears(10)
     private val financePlacementExpireDate = today.minusYears(5)
     private val financeExpiresBefore = now.minusYears(5)
     private val regularPlacementExpireDate = today.minusYears(5)
@@ -417,15 +417,6 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
         }
     }
 
-    private fun linkThreadToApplication(
-        threadId: MessageThreadId,
-        applicationId: ApplicationId,
-        contentId: MessageContentId,
-    ) {
-        setThreadApplication(threadId, applicationId)
-        insertApplicationNote(applicationId, contentId)
-    }
-
     private fun sendServiceWorkerMessage(
         applicationId: ApplicationId,
         sentAt: HelsinkiDateTime = now,
@@ -440,19 +431,22 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
             relatedApplicationId = applicationId,
         )
 
-    private fun deleteExpiredApplications(limit: Int = 100) =
-        dataRemovalService.deleteExpiredApplications(
-            db,
-            now,
-            expireDate = applicationExpireDate,
-            limit = limit,
-        )
+    private fun deleteApplication(applicationId: ApplicationId) = db.transaction { tx ->
+        // The data retention clears the reference of the thread before it deletes the application
+        tx.execute {
+            sql(
+                "UPDATE message_thread SET application_id = NULL WHERE application_id = ${bind(applicationId)}",
+            )
+        }
+        // The application notes that copy the messages are deleted with the application
+        tx.deleteApplication(applicationId)
+    }
 
     private fun deleteExpiredServiceWorkerThreads(limit: Int = 100) =
-        dataRemovalService.deleteExpiredServiceWorkerThreads(db, now, limit = limit)
+        messageRemovalService.deleteExpiredServiceWorkerThreads(db, now, limit = limit)
 
     private fun deleteExpiredBulletinThreads(limit: Int = 100) =
-        dataRemovalService.deleteExpiredBulletinThreads(
+        messageRemovalService.deleteExpiredBulletinThreads(
             db,
             now,
             placementExpireDate = bulletinPlacementExpireDate,
@@ -461,7 +455,7 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
         )
 
     private fun deleteExpiredRegularThreads(limit: Int = 100) =
-        dataRemovalService.deleteExpiredRegularThreads(
+        messageRemovalService.deleteExpiredRegularThreads(
             db,
             now,
             placementExpireDate = regularPlacementExpireDate,
@@ -490,27 +484,8 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
         return adult.id
     }
 
-    private fun insertFosterParentOfChildWhoLeftCareOverTenYearsAgo(): PersonId {
-        val leftCareOverTenYearsAgo = FiniteDateRange(today.minusYears(12), today.minusYears(11))
-        insertGroupPlacement(child.id, leftCareOverTenYearsAgo)
-        val fosterParent = DevPerson()
-        db.transaction { tx ->
-            tx.insert(fosterParent, DevPersonType.ADULT)
-            tx.insert(
-                DevFosterParent(
-                    childId = child.id,
-                    parentId = fosterParent.id,
-                    validDuring = leftCareOverTenYearsAgo.asDateRange(),
-                    modifiedAt = now,
-                    modifiedBy = admin.evakaUserId,
-                ),
-            )
-        }
-        return fosterParent.id
-    }
-
     private fun deleteExpiredFinanceThreads(limit: Int = 100) =
-        dataRemovalService.deleteExpiredFinanceThreads(
+        messageRemovalService.deleteExpiredFinanceThreads(
             db,
             now,
             placementExpireDate = financePlacementExpireDate,
@@ -546,7 +521,7 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
     }
 
     private fun deleteExpiredMessageDrafts(limit: Int = 100) =
-        dataRemovalService.deleteExpiredMessageDrafts(
+        messageRemovalService.deleteExpiredMessageDrafts(
             db,
             now,
             expiresBefore = draftExpiresBefore,
@@ -1098,10 +1073,11 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
 
     @Test
     fun `deleteExpiredServiceWorkerThreads deletes a thread with its messages, recipients, participants and content once its application is gone`() {
-        val sent = sendServiceWorkerMessage(insertExpiredApplication())
+        val applicationId = insertApplication()
+        val sent = sendServiceWorkerMessage(applicationId)
         // The reply is copied into a note of the application too, which goes with the application
         replyToThread(sent.threadIds.single(), now, sender = serviceWorkerSender)
-        deleteExpiredApplications()
+        deleteApplication(applicationId)
 
         deleteExpiredServiceWorkerThreads()
 
@@ -1144,9 +1120,9 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
 
     @Test
     fun `deleteExpiredServiceWorkerThreads doesn't remove more threads than the limit`() {
-        val applicationId = insertExpiredApplication()
+        val applicationId = insertApplication()
         repeat(3) { sendServiceWorkerMessage(applicationId) }
-        deleteExpiredApplications()
+        deleteApplication(applicationId)
 
         deleteExpiredServiceWorkerThreads(limit = 2)
 
@@ -1397,69 +1373,6 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
     }
 
     @Test
-    fun `deleteExpiredFosterParents keeps foster parenthood while the finance thread removal of its parent is pending and deletes it afterwards`() {
-        val fosterParent = insertFosterParentOfChildWhoLeftCareOverTenYearsAgo()
-        // The participant row of the recipient is written by the job that marks the messages sent,
-        // so the parent of an unsent thread is found only through its recipients
-        sendFinanceMessage(
-            sentAt = sendTimeOverFiveYearsAgo,
-            markSent = false,
-            recipient = fosterParent,
-        )
-
-        deleteExpiredFosterParents(
-            db,
-            expireDate = today.minusYears(10),
-            citizenUserExpireDate = today.minusYears(1),
-            limit = 100,
-        )
-
-        assertEquals(
-            1,
-            rowCount("foster_parent"),
-            "foster parenthood is kept while a finance thread exists",
-        )
-
-        deleteExpiredFinanceThreads()
-        deleteExpiredFosterParents(
-            db,
-            expireDate = today.minusYears(10),
-            citizenUserExpireDate = today.minusYears(1),
-            limit = 100,
-        )
-
-        assertEquals(0, rowCount("foster_parent"))
-    }
-
-    @Test
-    fun `deleteExpiredGuardians keeps guardianship while the finance thread removal of its guardian is pending and deletes it afterwards`() {
-        val leftCareOverTenYearsAgo = FiniteDateRange(today.minusYears(12), today.minusYears(11))
-        insertGroupPlacement(child.id, leftCareOverTenYearsAgo)
-        sendFinanceMessage(sentAt = sendTimeOverFiveYearsAgo)
-
-        deleteExpiredGuardians(
-            db,
-            now,
-            expireDate = today.minusYears(10),
-            citizenUserExpireDate = today.minusYears(1),
-            limit = 100,
-        )
-
-        assertEquals(1, rowCount("guardian"), "guardianship is kept while a finance thread exists")
-
-        deleteExpiredFinanceThreads()
-        deleteExpiredGuardians(
-            db,
-            now,
-            expireDate = today.minusYears(10),
-            citizenUserExpireDate = today.minusYears(1),
-            limit = 100,
-        )
-
-        assertEquals(0, rowCount("guardian"))
-    }
-
-    @Test
     fun `deleteExpiredMessageDrafts deletes an expired draft of every type and enqueues its attachment deletion`() {
         val draftIds =
             MessageType.entries.map {
@@ -1492,14 +1405,14 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
     }
 
     @Test
-    fun `deleteExpiredData removes expired bulletin threads and message drafts`() {
+    fun `deleteExpiredMessages removes expired bulletin threads and message drafts`() {
         insertGroupPlacement(child.id, expiredPlacementPeriod)
         val sent = sendMessage(sentAt = sendTimeOverFiveYearsAgo, attachmentCount = 1)
         val draftAttachment =
             insertDraftAttachment(createDraft(createdAt = now.minusMonths(6).minusDays(1)), now)
 
         withLimit(1000) {
-            dataRemovalService.deleteExpiredData(db, clock, AsyncJob.DeleteExpiredData)
+            messageRemovalService.deleteExpiredMessages(db, clock, AsyncJob.DeleteExpiredMessages)
         }
 
         assertEquals(0, rowCount("message_thread"))
@@ -1512,32 +1425,7 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
     }
 
     @Test
-    fun `deleteExpiredData removes an expired bulletin thread once its application has been removed`() {
-        // Bulletins linked to an application exist only because of an earlier bug
-        insertGroupPlacement(child.id, expiredPlacementPeriod)
-        val sent = sendMessage(sentAt = sendTimeOverFiveYearsAgo, attachmentCount = 1)
-        linkThreadToApplication(
-            sent.threadIds.single(),
-            insertExpiredApplication(),
-            sent.contentId,
-        )
-
-        withLimit(1000) {
-            dataRemovalService.deleteExpiredData(db, clock, AsyncJob.DeleteExpiredData)
-        }
-
-        assertEquals(0, rowCount("application"))
-        assertEquals(0, rowCount("application_note"))
-        assertEquals(0, rowCount("message_thread"))
-        assertEquals(0, rowCount("message"))
-        assertEquals(0, rowCount("message_content"))
-        assertTrue(
-            scheduledAttachmentDeletionIds().containsAll(sent.attachmentIds.map { it.toString() }),
-        )
-    }
-
-    @Test
-    fun `deleteExpiredData keeps a bulletin thread of exactly five years and a draft of exactly six months`() {
+    fun `deleteExpiredMessages keeps a bulletin thread of exactly five years and a draft of exactly six months`() {
         insertGroupPlacement(child.id, ongoingPlacementPeriod)
         sendMessage(
             sentAt = now.minusYears(5),
@@ -1547,7 +1435,7 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
         createDraft(createdAt = now.minusMonths(6))
 
         withLimit(1000) {
-            dataRemovalService.deleteExpiredData(db, clock, AsyncJob.DeleteExpiredData)
+            messageRemovalService.deleteExpiredMessages(db, clock, AsyncJob.DeleteExpiredMessages)
         }
 
         assertEquals(1, rowCount("message_thread"))
@@ -1555,15 +1443,15 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
     }
 
     @Test
-    fun `deleteExpiredData removes a service worker thread once its application has been removed`() {
-        val sent = sendServiceWorkerMessage(insertExpiredApplication(), attachmentCount = 1)
+    fun `deleteExpiredMessages removes a service worker thread once its application has been removed`() {
+        val applicationId = insertApplication()
+        val sent = sendServiceWorkerMessage(applicationId, attachmentCount = 1)
+        deleteApplication(applicationId)
 
         withLimit(1000) {
-            dataRemovalService.deleteExpiredData(db, clock, AsyncJob.DeleteExpiredData)
+            messageRemovalService.deleteExpiredMessages(db, clock, AsyncJob.DeleteExpiredMessages)
         }
 
-        assertEquals(0, rowCount("application"))
-        assertEquals(0, rowCount("application_note"))
         assertEquals(0, rowCount("message_thread"))
         assertEquals(0, rowCount("message"))
         assertEquals(0, rowCount("message_content"))
@@ -1573,21 +1461,7 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
     }
 
     @Test
-    fun `deleteExpiredData keeps a service worker thread while its application is retained`() {
-        insertGroupPlacement(child.id, ongoingPlacementPeriod)
-        sendServiceWorkerMessage(insertApplication())
-
-        withLimit(1000) {
-            dataRemovalService.deleteExpiredData(db, clock, AsyncJob.DeleteExpiredData)
-        }
-
-        assertEquals(1, rowCount("application"))
-        assertEquals(1, rowCount("message_thread"))
-        assertEquals(1, rowCount("message_content"))
-    }
-
-    @Test
-    fun `deleteExpiredData removes a regular message thread and its staff copy five years after its children left care`() {
+    fun `deleteExpiredMessages removes a regular message thread and its staff copy five years after its children left care`() {
         createGroupMessageAccount()
         insertGroupPlacement(child.id, expiredPlacementPeriod)
         val sent =
@@ -1599,7 +1473,7 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
         turnIntoLegacyRegularMessage(sent)
 
         withLimit(1000) {
-            dataRemovalService.deleteExpiredData(db, clock, AsyncJob.DeleteExpiredData)
+            messageRemovalService.deleteExpiredMessages(db, clock, AsyncJob.DeleteExpiredMessages)
         }
 
         assertEquals(0, rowCount("message_thread"))
@@ -1611,13 +1485,13 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
     }
 
     @Test
-    fun `deleteExpiredData removes a thread without recorded children ten years after its last message`() {
+    fun `deleteExpiredMessages removes a thread without recorded children ten years after its last message`() {
         insertGroupPlacement(child.id, placementOngoingForOverTenYears)
         sendCitizenMessage(sentAt = sendTimeOverTenYearsAgo)
         val withinAgeLimit = sendCitizenMessage(sentAt = sendTimeWithinTenYears)
 
         withLimit(1000) {
-            dataRemovalService.deleteExpiredData(db, clock, AsyncJob.DeleteExpiredData)
+            messageRemovalService.deleteExpiredMessages(db, clock, AsyncJob.DeleteExpiredMessages)
         }
 
         assertEquals(withinAgeLimit.threadIds, survivingMessageThreadIds())
@@ -1625,12 +1499,12 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
     }
 
     @Test
-    fun `deleteExpiredData removes a finance thread five years after the children of its citizen left care`() {
+    fun `deleteExpiredMessages removes a finance thread five years after the children of its citizen left care`() {
         insertGroupPlacement(child.id, expiredPlacementPeriod)
         val sent = sendFinanceMessage(sentAt = sendTimeOverFiveYearsAgo, attachmentCount = 1)
 
         withLimit(1000) {
-            dataRemovalService.deleteExpiredData(db, clock, AsyncJob.DeleteExpiredData)
+            messageRemovalService.deleteExpiredMessages(db, clock, AsyncJob.DeleteExpiredMessages)
         }
 
         assertEquals(0, rowCount("message_thread"))
@@ -1640,45 +1514,26 @@ WHERE id = ANY(SELECT thread_id FROM message WHERE content_id = ${bind(sent.cont
         )
     }
 
-    private fun insertApplication(childId: ChildId = child.id): ApplicationId =
-        db.transaction { tx ->
-            tx.insertTestApplication(
-                type = ApplicationType.DAYCARE,
-                guardianId = guardian.id,
-                childId = childId,
-                document =
-                    DaycareFormV0(
-                        type = ApplicationType.DAYCARE,
-                        child = ApplicationFormChild(dateOfBirth = null),
-                        guardian = Adult(),
-                        apply = Apply(preferredUnits = listOf(daycare.id)),
-                    ),
-            )
-        }
-
-    // An application of a child who left care over ten years ago, which the application removal
-    // deletes
-    private fun insertExpiredApplication(): ApplicationId {
-        val applicationChild = DevPerson()
-        db.transaction { tx ->
-            tx.insert(applicationChild, DevPersonType.CHILD)
-            tx.insert(
-                DevPlacement(
-                    childId = applicationChild.id,
-                    unitId = daycare.id,
-                    startDate = applicationExpireDate.minusYears(1),
-                    endDate = applicationExpireDate.minusDays(1),
+    private fun insertApplication(): ApplicationId = db.transaction { tx ->
+        tx.insertTestApplication(
+            type = ApplicationType.DAYCARE,
+            guardianId = guardian.id,
+            childId = child.id,
+            document =
+                DaycareFormV0(
+                    type = ApplicationType.DAYCARE,
+                    child = ApplicationFormChild(dateOfBirth = null),
+                    guardian = Adult(),
+                    apply = Apply(preferredUnits = listOf(daycare.id)),
                 ),
-            )
-        }
-        return insertApplication(applicationChild.id)
+        )
     }
 
     private fun withLimit(limit: Int, block: () -> Unit) {
         ReflectionTestUtils.setField(
-            dataRemovalService,
-            "dataRemovalEnv",
-            DataRemovalEnv(limit = limit),
+            messageRemovalService,
+            "messageRemovalEnv",
+            MessageRemovalEnv(limit = limit),
         )
         block()
     }

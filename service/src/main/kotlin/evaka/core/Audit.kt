@@ -110,12 +110,10 @@ enum class Audit(
     ClubTermUpdate,
     ClubTermDelete,
     CustomerFeesReportRead,
-    // DataRetentionService already logs these four through AuditContext; they move below the
-    // separator once the legacy DataRemovalService and ScheduledJobs callers are migrated or
+    // DataRetentionService already logs these two through AuditContext; they move below the
+    // separator once the legacy MessageRemovalService and ScheduledJobs callers are migrated or
     // removed
     DataRemovalExpiredDelete,
-    DataRemovalExpiredUnset,
-    DataRemovalKoskiSyncFrozen,
     DataRemovalVardaSyncFrozen,
     DecisionsReportRead,
     DuplicatePeopleReportRead,
@@ -494,6 +492,8 @@ enum class Audit(
     CitizenFeeDecisionDownloadPdf,
     CitizenVoucherValueDecisionDownloadPdf,
     DataRemovalDuplicateLinkCleared,
+    DataRemovalExpiredUnset,
+    DataRemovalKoskiSyncFrozen,
     DaycareAssistanceCreate,
     DaycareAssistanceDelete,
     DaycareAssistanceUpdate,

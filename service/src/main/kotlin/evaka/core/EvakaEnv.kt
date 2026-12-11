@@ -772,13 +772,13 @@ data class ChildDocumentArchivalEnv(val delayDays: Int, val limit: Int) {
     }
 }
 
-data class DataRemovalEnv(
+data class MessageRemovalEnv(
     /** Maximum number of entries to delete *per data type*. */
     val limit: Int,
 ) {
     companion object {
         fun fromEnvironment(env: Environment) =
-            DataRemovalEnv(limit = env.lookup("evaka.data_removal.limit") ?: 0)
+            MessageRemovalEnv(limit = env.lookup("evaka.message_removal.limit") ?: 0)
     }
 }
 
