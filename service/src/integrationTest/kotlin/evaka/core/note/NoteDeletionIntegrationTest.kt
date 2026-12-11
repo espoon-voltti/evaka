@@ -15,10 +15,15 @@ import evaka.core.note.child.sticky.ChildStickyNoteBody
 import evaka.core.note.child.sticky.ChildStickyNoteController
 import evaka.core.note.child.sticky.createChildStickyNote
 import evaka.core.note.child.sticky.getChildStickyNotesForChild
+import evaka.core.note.group.GroupNoteBody
+import evaka.core.note.group.GroupNoteController
+import evaka.core.note.group.createGroupNote
+import evaka.core.note.group.getGroupNotesForGroup
 import evaka.core.shared.auth.UserRole
 import evaka.core.shared.auth.insertDaycareAclRow
 import evaka.core.shared.dev.DevCareArea
 import evaka.core.shared.dev.DevDaycare
+import evaka.core.shared.dev.DevDaycareGroup
 import evaka.core.shared.dev.DevEmployee
 import evaka.core.shared.dev.DevPerson
 import evaka.core.shared.dev.DevPersonType
@@ -35,6 +40,7 @@ import org.springframework.beans.factory.annotation.Autowired
 class NoteDeletionIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) {
     @Autowired private lateinit var childDailyNoteController: ChildDailyNoteController
     @Autowired private lateinit var childStickyNoteController: ChildStickyNoteController
+    @Autowired private lateinit var groupNoteController: GroupNoteController
 
     private val auditLogCapture = AuditLogCapture()
 
@@ -43,6 +49,7 @@ class NoteDeletionIntegrationTest : FullApplicationTest(resetDbBeforeEach = true
 
     private val area = DevCareArea()
     private val daycare = DevDaycare(areaId = area.id)
+    private val group = DevDaycareGroup(daycareId = daycare.id)
     private val employee = DevEmployee()
     private val child = DevPerson()
 
@@ -52,6 +59,7 @@ class NoteDeletionIntegrationTest : FullApplicationTest(resetDbBeforeEach = true
         db.transaction { tx ->
             tx.insert(area)
             tx.insert(daycare)
+            tx.insert(group)
             tx.insert(employee)
             tx.insertDaycareAclRow(daycare.id, employee.id, UserRole.STAFF)
             tx.insert(child, DevPersonType.CHILD)
@@ -107,5 +115,17 @@ class NoteDeletionIntegrationTest : FullApplicationTest(resetDbBeforeEach = true
         auditLogCapture.event(Audit.ChildStickyNoteDelete).assertContext {
             add(noteId).add(child.id)
         }
+    }
+
+    @Test
+    fun `deleting a group note removes it and logs the group`() {
+        val noteId = db.transaction { tx ->
+            tx.createGroupNote(group.id, GroupNoteBody(note = "test", expires = today))
+        }
+
+        groupNoteController.deleteGroupNote(dbInstance(), employee.user, clock, noteId)
+
+        assertEquals(emptyList(), db.read { it.getGroupNotesForGroup(group.id) })
+        auditLogCapture.event(Audit.GroupNoteDelete).assertContext { add(noteId).add(group.id) }
     }
 }

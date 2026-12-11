@@ -61,6 +61,7 @@ RETURNING *
         .exactlyOne<GroupNote>()
 }
 
-fun Database.Transaction.deleteGroupNote(noteId: GroupNoteId) {
-    createUpdate { sql("DELETE FROM group_note WHERE id = ${bind(noteId)}") }.execute()
+fun Database.Transaction.deleteGroupNote(noteId: GroupNoteId): GroupId? = createQuery {
+    sql("DELETE FROM group_note WHERE id = ${bind(noteId)} RETURNING group_id")
 }
+    .exactlyOneOrNull<GroupId>()
