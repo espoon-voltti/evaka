@@ -5,7 +5,7 @@
 package evaka.core.note.child.sticky
 
 import evaka.core.Audit
-import evaka.core.AuditId
+import evaka.core.AuditContext
 import evaka.core.shared.ChildId
 import evaka.core.shared.ChildStickyNoteId
 import evaka.core.shared.auth.AuthenticatedUser
@@ -52,6 +52,7 @@ class ChildStickyNoteController(private val ac: AccessControl) {
         @PathVariable childId: ChildId,
         @RequestBody body: ChildStickyNoteBody,
     ): ChildStickyNoteId {
+        val audit = AuditContext().add(childId)
         validateExpiration(clock, body.expires)
 
         return db.connect { dbc ->
@@ -63,15 +64,10 @@ class ChildStickyNoteController(private val ac: AccessControl) {
                         Action.Child.CREATE_STICKY_NOTE,
                         childId,
                     )
-                    it.createChildStickyNote(childId, body)
+                    it.createChildStickyNote(childId, body).also { id -> audit.add(id) }
                 }
             }
-            .also { noteId ->
-                Audit.ChildStickyNoteCreate.log(
-                    targetId = AuditId(childId),
-                    objectId = AuditId(noteId),
-                )
-            }
+            .also { audit.log(Audit.ChildStickyNoteCreate, clock) }
     }
 
     @PutMapping("/employee/child-sticky-notes/{noteId}")
@@ -99,15 +95,18 @@ class ChildStickyNoteController(private val ac: AccessControl) {
         @PathVariable noteId: ChildStickyNoteId,
         @RequestBody body: ChildStickyNoteBody,
     ): ChildStickyNote {
+        val audit = AuditContext().add(noteId)
         validateExpiration(clock, body.expires)
 
         return db.connect { dbc ->
                 dbc.transaction {
                     ac.requirePermissionFor(it, user, clock, Action.ChildStickyNote.UPDATE, noteId)
-                    it.updateChildStickyNote(clock, noteId, body)
+                    it.updateChildStickyNote(clock, noteId, body).also { note ->
+                        audit.add(note.childId)
+                    }
                 }
             }
-            .also { Audit.ChildStickyNoteUpdate.log(targetId = AuditId(noteId)) }
+            .also { audit.log(Audit.ChildStickyNoteUpdate, clock) }
     }
 
     @DeleteMapping("/employee/child-sticky-notes/{noteId}")
@@ -132,13 +131,14 @@ class ChildStickyNoteController(private val ac: AccessControl) {
         clock: EvakaClock,
         @PathVariable noteId: ChildStickyNoteId,
     ) {
-        return db.connect { dbc ->
+        val audit = AuditContext().add(noteId)
+        db.connect { dbc ->
                 dbc.transaction {
                     ac.requirePermissionFor(it, user, clock, Action.ChildStickyNote.DELETE, noteId)
-                    it.deleteChildStickyNote(noteId)
+                    it.deleteChildStickyNote(noteId)?.also { childId -> audit.add(childId) }
                 }
             }
-            .also { Audit.ChildStickyNoteDelete.log(targetId = AuditId(noteId)) }
+            .also { audit.log(Audit.ChildStickyNoteDelete, clock) }
     }
 
     private fun validateExpiration(evakaClock: EvakaClock, expires: LocalDate) {

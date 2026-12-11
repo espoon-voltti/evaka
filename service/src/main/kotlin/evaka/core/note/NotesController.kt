@@ -5,7 +5,7 @@
 package evaka.core.note
 
 import evaka.core.Audit
-import evaka.core.AuditId
+import evaka.core.AuditContext
 import evaka.core.note.child.daily.ChildDailyNote
 import evaka.core.note.child.daily.getChildDailyNotesForGroup
 import evaka.core.note.child.sticky.ChildStickyNote
@@ -37,26 +37,26 @@ class NotesController(private val ac: AccessControl) {
         clock: EvakaClock,
         @PathVariable groupId: GroupId,
     ): NotesByGroupResponse {
+        val audit = AuditContext().add(groupId)
         return db.connect { dbc ->
                 dbc.read {
                     ac.requirePermissionFor(it, user, clock, Action.Group.READ_NOTES, groupId)
                     NotesByGroupResponse(
-                        childDailyNotes = it.getChildDailyNotesForGroup(groupId, clock.today()),
-                        childStickyNotes = it.getChildStickyNotesForGroup(groupId, clock.today()),
-                        groupNotes = it.getGroupNotesForGroup(groupId),
-                    )
+                            childDailyNotes = it.getChildDailyNotesForGroup(groupId, clock.today()),
+                            childStickyNotes =
+                                it.getChildStickyNotesForGroup(groupId, clock.today()),
+                            groupNotes = it.getGroupNotesForGroup(groupId),
+                        )
+                        .also { notes ->
+                            audit
+                                .add(notes.childDailyNotes.map { note -> note.id })
+                                .add(notes.childDailyNotes.map { note -> note.childId })
+                                .add(notes.childStickyNotes.map { note -> note.id })
+                                .add(notes.childStickyNotes.map { note -> note.childId })
+                                .add(notes.groupNotes.map { note -> note.id })
+                        }
                 }
             }
-            .also {
-                Audit.NotesByGroupRead.log(
-                    targetId = AuditId(groupId),
-                    meta =
-                        mapOf(
-                            "childDailyNoteCount" to it.childDailyNotes.size,
-                            "childStickyNoteCount" to it.childStickyNotes.size,
-                            "groupNoteCount" to it.groupNotes.size,
-                        ),
-                )
-            }
+            .also { audit.log(Audit.NotesByGroupRead, clock) }
     }
 }

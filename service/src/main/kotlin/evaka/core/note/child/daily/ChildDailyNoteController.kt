@@ -5,7 +5,7 @@
 package evaka.core.note.child.daily
 
 import evaka.core.Audit
-import evaka.core.AuditId
+import evaka.core.AuditContext
 import evaka.core.shared.ChildDailyNoteId
 import evaka.core.shared.ChildId
 import evaka.core.shared.auth.AuthenticatedUser
@@ -52,6 +52,7 @@ class ChildDailyNoteController(private val ac: AccessControl) {
         @PathVariable childId: ChildId,
         @RequestBody body: ChildDailyNoteBody,
     ): ChildDailyNoteId {
+        val audit = AuditContext().add(childId)
         try {
             return db.connect { dbc ->
                     dbc.transaction {
@@ -62,15 +63,10 @@ class ChildDailyNoteController(private val ac: AccessControl) {
                             Action.Child.CREATE_DAILY_NOTE,
                             childId,
                         )
-                        it.createChildDailyNote(childId, body)
+                        it.createChildDailyNote(childId, body).also { id -> audit.add(id) }
                     }
                 }
-                .also { noteId ->
-                    Audit.ChildDailyNoteCreate.log(
-                        targetId = AuditId(childId),
-                        objectId = AuditId(noteId),
-                    )
-                }
+                .also { audit.log(Audit.ChildDailyNoteCreate, clock) }
         } catch (e: Exception) {
             val error = mapPSQLException(e)
             // monitor if there is issues with stale data or need for upsert
@@ -104,13 +100,16 @@ class ChildDailyNoteController(private val ac: AccessControl) {
         @PathVariable noteId: ChildDailyNoteId,
         @RequestBody body: ChildDailyNoteBody,
     ): ChildDailyNote {
+        val audit = AuditContext().add(noteId)
         return db.connect { dbc ->
                 dbc.transaction {
                     ac.requirePermissionFor(it, user, clock, Action.ChildDailyNote.UPDATE, noteId)
-                    it.updateChildDailyNote(clock, noteId, body)
+                    it.updateChildDailyNote(clock, noteId, body).also { note ->
+                        audit.add(note.childId)
+                    }
                 }
             }
-            .also { Audit.ChildDailyNoteUpdate.log(targetId = AuditId(noteId)) }
+            .also { audit.log(Audit.ChildDailyNoteUpdate, clock) }
     }
 
     @DeleteMapping("/employee/child-daily-notes/{noteId}")
@@ -135,12 +134,13 @@ class ChildDailyNoteController(private val ac: AccessControl) {
         clock: EvakaClock,
         @PathVariable noteId: ChildDailyNoteId,
     ) {
+        val audit = AuditContext().add(noteId)
         db.connect { dbc ->
-            dbc.transaction {
-                ac.requirePermissionFor(it, user, clock, Action.ChildDailyNote.DELETE, noteId)
-                it.deleteChildDailyNote(noteId)
+                dbc.transaction {
+                    ac.requirePermissionFor(it, user, clock, Action.ChildDailyNote.DELETE, noteId)
+                    it.deleteChildDailyNote(noteId)?.also { childId -> audit.add(childId) }
+                }
             }
-        }
-        Audit.ChildDailyNoteDelete.log(targetId = AuditId(noteId))
+            .also { audit.log(Audit.ChildDailyNoteDelete, clock) }
     }
 }

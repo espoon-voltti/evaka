@@ -90,6 +90,7 @@ RETURNING *
         .exactlyOne<ChildStickyNote>()
 }
 
-fun Database.Transaction.deleteChildStickyNote(noteId: ChildStickyNoteId) {
-    createUpdate { sql("DELETE FROM child_sticky_note WHERE id = ${bind(noteId)}") }.execute()
+fun Database.Transaction.deleteChildStickyNote(noteId: ChildStickyNoteId): ChildId? = createQuery {
+    sql("DELETE FROM child_sticky_note WHERE id = ${bind(noteId)} RETURNING child_id")
 }
+    .exactlyOneOrNull<ChildId>()
