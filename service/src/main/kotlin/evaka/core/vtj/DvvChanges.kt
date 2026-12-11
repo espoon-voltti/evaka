@@ -85,14 +85,34 @@ fun compareStoredVtjPersons(
         text("streetAddress", predicted.streetAddress, stored.streetAddress)
         text("postalCode", predicted.postalCode, stored.postalCode)
         text("postOffice", predicted.postOffice, stored.postOffice)
-        text("residenceCode", predicted.residenceCode, stored.residenceCode)
+        // SOAP keeps the residence code of a person who has moved abroad, but DVV ends it
+        if (
+            !(predicted.residenceCode.isEmpty() &&
+                predicted.streetAddress.isEmpty() &&
+                stored.streetAddress.isEmpty())
+        ) {
+            text("residenceCode", predicted.residenceCode, stored.residenceCode)
+        }
         code(
             "municipalityOfResidence",
             predicted.municipalityOfResidence,
             stored.municipalityOfResidence,
         )
+        // DVV often has no Swedish name for the post office of a mailing address, and then the
+        // prediction has the Finnish name. The post office follows the postal code, so the stored
+        // name of the same postal code is the right one.
+        val storedPostOffices =
+            if (predicted.language == "sv")
+                stored.addressPeriods
+                    .filter { it.postOffice.isNotBlank() }
+                    .associate { it.postalCode to it.postOffice }
+            else emptyMap()
         mailingAddressPeriods(
-            predicted.addressPeriods.map { it.toMailingAddressPeriod() },
+            predicted.addressPeriods.map { period ->
+                period
+                    .copy(postOffice = storedPostOffices[period.postalCode] ?: period.postOffice)
+                    .toMailingAddressPeriod()
+            },
             stored.addressPeriods.map { it.toMailingAddressPeriod() },
         )
     }

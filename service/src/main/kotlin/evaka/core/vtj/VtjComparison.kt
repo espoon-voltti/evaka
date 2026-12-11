@@ -14,6 +14,10 @@ import java.time.temporal.ChronoUnit
  */
 data class VtjFieldDifference(val field: String, val details: Map<String, Any?> = emptyMap())
 
+/**
+ * A blank address field, residence code or native language equals a missing one, because eVaka
+ * stores both as an empty string.
+ */
 fun compareVtjPersons(soap: VtjPerson, dvv: VtjPerson): List<VtjFieldDifference> {
     val differences =
         VtjDifferences(
@@ -26,7 +30,11 @@ fun compareVtjPersons(soap: VtjPerson, dvv: VtjPerson): List<VtjFieldDifference>
         text("ssn", soap.ssn.value, dvv.ssn.value)
         address("residentialAddress", soap.residentialAddress, dvv.residentialAddress)
         mailingAddressPeriods(soap.mailingAddressPeriods, dvv.mailingAddressPeriods)
-        code("nativeLanguage", soap.nativeLanguage?.code, dvv.nativeLanguage?.code)
+        code(
+            "nativeLanguage",
+            soap.nativeLanguage?.code?.takeIf { it.isNotBlank() },
+            dvv.nativeLanguage?.code?.takeIf { it.isNotBlank() },
+        )
         code(
             "restrictedDetails.enabled",
             soap.restrictedDetails?.enabled ?: false,
@@ -38,7 +46,18 @@ fun compareVtjPersons(soap: VtjPerson, dvv: VtjPerson): List<VtjFieldDifference>
             dvv.restrictedDetails?.endDate,
         )
         date("dateOfDeath", soap.dateOfDeath, dvv.dateOfDeath)
-        text("residenceCode", soap.residenceCode, dvv.residenceCode)
+        // SOAP keeps the residence code of a person who has moved abroad, but DVV ends it
+        if (
+            !(dvv.residenceCode.isNullOrBlank() &&
+                soap.residentialAddress?.streetAddress.isNullOrBlank() &&
+                dvv.residentialAddress?.streetAddress.isNullOrBlank())
+        ) {
+            text(
+                "residenceCode",
+                soap.residenceCode?.takeIf { it.isNotBlank() },
+                dvv.residenceCode?.takeIf { it.isNotBlank() },
+            )
+        }
         code("municipalityOfResidence", soap.municipalityOfResidence, dvv.municipalityOfResidence)
         code(
             "municipalityOfResidenceCode",
@@ -131,7 +150,10 @@ class VtjDifferences(private val restricted: Boolean) {
         text("$field.postalCode", soapAddress.postalCode, dvvAddress.postalCode)
         text("$field.postOffice", soapAddress.postOffice, dvvAddress.postOffice)
         text("$field.streetAddressSe", soapAddress.streetAddressSe, dvvAddress.streetAddressSe)
-        text("$field.postOfficeSe", soapAddress.postOfficeSe, dvvAddress.postOfficeSe)
+        // DVV often has no Swedish name for a post office, and then eVaka uses the Finnish name
+        if (dvvAddress.postOfficeSe != null) {
+            text("$field.postOfficeSe", soapAddress.postOfficeSe, dvvAddress.postOfficeSe)
+        }
     }
 
     fun mailingAddressPeriods(soap: List<MailingAddressPeriod>, dvv: List<MailingAddressPeriod>) {
