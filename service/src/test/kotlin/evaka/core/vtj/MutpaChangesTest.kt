@@ -4,12 +4,12 @@
 
 package evaka.core.vtj
 
-import evaka.core.dvv.DefaultTietoryhma
-import evaka.core.dvv.DvvModification
-import evaka.core.dvv.DvvModificationsResponse
 import evaka.core.identity.Ssn
 import evaka.core.shared.config.defaultJsonMapperBuilder
 import evaka.core.shared.domain.DateRange
+import evaka.core.vtj.mutpa.DefaultTietoryhma
+import evaka.core.vtj.mutpa.MutpaModification
+import evaka.core.vtj.mutpa.MutpaModificationsResponse
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Test
@@ -20,7 +20,7 @@ import tools.jackson.module.kotlin.readValue
  * The fixtures are the person test cases of the DVV sandbox. Each test applies the modifications of
  * one person on the day of the modification.
  */
-class DvvChangesTest {
+class MutpaChangesTest {
     @Test
     fun `a name change gives the new name`() {
         val result = apply("name-change.json", "300158-974J", stored("300158-974J"))
@@ -313,7 +313,7 @@ class DvvChangesTest {
     @Test
     fun `an unknown group is listed, and the extra information is left out`() {
         val change =
-            DvvModification(
+            MutpaModification(
                 muutospv = "2026-01-01T00:00:00.000Z",
                 henkilotunnus = "070644-937X",
                 tietoryhmat =
@@ -324,7 +324,7 @@ class DvvChangesTest {
             )
         val before = stored("070644-937X")
 
-        val result = applyDvvChanges(before, listOf(change), LocalDate.of(2026, 1, 1))
+        val result = applyMutpaChanges(before, listOf(change), LocalDate.of(2026, 1, 1))
 
         assertEquals(listOf("FOO_BAR:POISTETTU", "UUSI_RYHMA:LISATTY"), result.unknown)
         assertEquals(before.firstName, result.person.firstName)
@@ -430,16 +430,16 @@ class DvvChangesTest {
             blockedRelatives = emptySet(),
         )
 
-    private fun apply(file: String, ssn: String, stored: StoredVtjPerson): DvvChangesResult {
+    private fun apply(file: String, ssn: String, stored: StoredVtjPerson): MutpaChangesResult {
         val changes =
             jsonMapper
-                .readValue<DvvModificationsResponse>(
-                    ClassPathResource("dvv/modifications/$file").inputStream.readAllBytes(),
+                .readValue<MutpaModificationsResponse>(
+                    ClassPathResource("mutpa/modifications/$file").inputStream.readAllBytes(),
                 )
                 .muutokset
                 .filter { it.henkilotunnus == ssn }
         val today = LocalDate.parse(checkNotNull(changes.first().muutospv).take(10))
-        return applyDvvChanges(stored, changes, today)
+        return applyMutpaChanges(stored, changes, today)
     }
 
     companion object {

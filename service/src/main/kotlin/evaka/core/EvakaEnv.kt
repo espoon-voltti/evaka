@@ -42,7 +42,7 @@ data class EvakaEnv(
     val sfiEnabled: Boolean,
     val vtjEnabled: Boolean,
     val vtjMockUrl: String,
-    val vtjDvvMode: VtjDvvMode,
+    val vtjMutpaMode: VtjMutpaMode,
     val webPushEnabled: Boolean,
     val jamixEnabled: Boolean,
     val aromiEnabled: Boolean,
@@ -83,7 +83,7 @@ data class EvakaEnv(
                 vtjEnabled = env.lookup("evaka.integration.vtj.enabled") ?: false,
                 vtjMockUrl =
                     env.lookup("evaka.integration.vtj.mock_url") ?: "http://localhost:9090",
-                vtjDvvMode = env.lookup("evaka.integration.vtj.dvv_mode") ?: VtjDvvMode.OFF,
+                vtjMutpaMode = env.lookup("evaka.integration.vtj.dvv_mode") ?: VtjMutpaMode.OFF,
                 webPushEnabled = env.lookup("evaka.web_push.enabled") ?: false,
                 jamixEnabled = env.lookup("evaka.integration.jamix.enabled") ?: false,
                 aromiEnabled = env.lookup("evaka.integration.aromi.enabled") ?: false,
@@ -315,7 +315,7 @@ data class VardaEnv(
     }
 }
 
-data class DvvModificationsEnv(
+data class MutpaEnv(
     val url: String,
     val userId: String,
     val password: Sensitive<String>,
@@ -323,15 +323,29 @@ data class DvvModificationsEnv(
 ) {
     companion object {
         fun fromEnvironment(env: Environment) =
-            DvvModificationsEnv(
+            MutpaEnv(
                 url =
                     env.lookup(
+                        "evaka.integration.mutpa.url",
                         "evaka.integration.dvv_modifications.url",
-                        "fi.espoo.integration.dvv-modifications-service.url",
                     ),
-                userId = env.lookup("evaka.integration.dvv_modifications.user_id"),
-                password = Sensitive(env.lookup("evaka.integration.dvv_modifications.password")),
-                xroadClientId = env.lookup("evaka.integration.dvv_modifications.xroad_client_id"),
+                userId =
+                    env.lookup(
+                        "evaka.integration.mutpa.user_id",
+                        "evaka.integration.dvv_modifications.user_id",
+                    ),
+                password =
+                    Sensitive(
+                        env.lookup(
+                            "evaka.integration.mutpa.password",
+                            "evaka.integration.dvv_modifications.password",
+                        ),
+                    ),
+                xroadClientId =
+                    env.lookup(
+                        "evaka.integration.mutpa.xroad_client_id",
+                        "evaka.integration.dvv_modifications.xroad_client_id",
+                    ),
             )
     }
 }
@@ -782,12 +796,13 @@ data class MessageRemovalEnv(
     }
 }
 
-/** How eVaka uses the basic info query of the DVV modifications service instead of VTJ SOAP */
-enum class VtjDvvMode {
+/** How eVaka uses the basic info query of VTJ-muutosrajapinta instead of SOAP */
+enum class VtjMutpaMode {
     OFF,
     /**
      * Queries use SOAP, and their results are compared with the basic info query. A refresh caused
-     * by DVV modifications is compared with the result of applying the modifications.
+     * by modifications from muutosrajapinta is compared with the result of applying the
+     * modifications.
      */
     COMPARE,
 }

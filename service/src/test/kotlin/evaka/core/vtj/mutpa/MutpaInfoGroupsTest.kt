@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-package evaka.core.dvv
+package evaka.core.vtj.mutpa
 
 import evaka.core.shared.config.defaultJsonMapperBuilder
 import java.time.LocalDate
@@ -13,19 +13,19 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import tools.jackson.module.kotlin.readValue
 
 /** The fixtures are responses of the DVV sandbox. */
-class DvvInfoGroupsTest {
+class MutpaInfoGroupsTest {
     @Test
     fun `every VAKA group of the fixtures is read with its fields`() {
         // The fixtures are responses of the DVV sandbox, see
         // https://hiekkalaatikko.muutostietopalvelu.cloud.dvv.fi/usage/test-cases/henkilo
         val groups =
-            resources("dvv/modifications/*.json").flatMap { json ->
-                jsonMapper.readValue<DvvModificationsResponse>(json).muutokset.flatMap {
+            resources("mutpa/modifications/*.json").flatMap { json ->
+                jsonMapper.readValue<MutpaModificationsResponse>(json).muutokset.flatMap {
                     it.tietoryhmat
                 }
             } +
-                resources("dvv/basic-info/*.json").flatMap { json ->
-                    jsonMapper.readValue<DvvBasicInfoResponse>(json).perustiedot.flatMap {
+                resources("mutpa/basic-info/*.json").flatMap { json ->
+                    jsonMapper.readValue<MutpaBasicInfoResponse>(json).perustiedot.flatMap {
                         it.tietoryhmat
                     }
                 }
@@ -57,16 +57,16 @@ class DvvInfoGroupsTest {
 
     @Test
     fun `a date with an unknown precision has no date`() {
-        assertEquals(null, DvvDate("0001-01-01", "EI_TIEDOSSA").asLocalDate())
-        assertEquals(LocalDate.of(1965, 10, 1), DvvDate("1965-10-01", "KUUKAUSI").asLocalDate())
+        assertEquals(null, MutpaDate("0001-01-01", "EI_TIEDOSSA").asLocalDate())
+        assertEquals(LocalDate.of(1965, 10, 1), MutpaDate("1965-10-01", "KUUKAUSI").asLocalDate())
     }
 
     @Test
     fun `a censored group has only the names of the censored fields`() {
         val censored =
             jsonMapper
-                .readValue<DvvBasicInfoResponse>(
-                    resources("dvv/basic-info/restricted-details.json").single(),
+                .readValue<MutpaBasicInfoResponse>(
+                    resources("mutpa/basic-info/restricted-details.json").single(),
                 )
                 .perustiedot
                 .single()

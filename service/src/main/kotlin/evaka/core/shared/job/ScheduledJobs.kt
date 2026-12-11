@@ -30,7 +30,6 @@ import evaka.core.daycare.planPersonalMobileDeviceCleanup
 import evaka.core.document.archival.planChildDocumentArchival
 import evaka.core.document.childdocument.ChildDocumentService
 import evaka.core.document.childdocument.endExpiredChildDocumentDecisions
-import evaka.core.dvv.DvvModificationsBatchRefreshService
 import evaka.core.employee.deactivateInactiveEmployees
 import evaka.core.employee.deleteNeverLoggedInSsnEmployees
 import evaka.core.invoicing.service.FinanceDecisionGenerator
@@ -69,6 +68,7 @@ import evaka.core.titania.cleanTitaniaErrors
 import evaka.core.varda.VardaUpdateService
 import evaka.core.varda.freezeVardaSync
 import evaka.core.vtj.VtjSyncService
+import evaka.core.vtj.mutpa.MutpaModificationsBatchRefreshService
 import evaka.core.vtj.updateMailingAddressesFromPeriods
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.opentelemetry.api.trace.Tracer
@@ -88,8 +88,14 @@ enum class ScheduledJob(
         ScheduledJobs::completeChildDocumentsWithExpiredTemplate,
         ScheduledJobSettings(enabled = true, schedule = JobSchedule.nightly()),
     ),
+    // DvvUpdate is the earlier name of MutpaUpdate. Municipalities still enable it with
+    // EVAKA_JOB_DVV_UPDATE_*. Enable only one of the two, because both start the same batch.
     DvvUpdate(
-        ScheduledJobs::dvvUpdate,
+        ScheduledJobs::mutpaUpdate,
+        ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),
+    ),
+    MutpaUpdate(
+        ScheduledJobs::mutpaUpdate,
         ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),
     ),
     SyncMissingVtjRelations(
@@ -356,7 +362,7 @@ class ScheduledJobs(
     private val vardaUpdateService: VardaUpdateService,
     private val evakaEnv: EvakaEnv,
     private val featureConfig: FeatureConfig,
-    private val dvvModificationsBatchRefreshService: DvvModificationsBatchRefreshService,
+    private val mutpaModificationsBatchRefreshService: MutpaModificationsBatchRefreshService,
     private val pendingDecisionNotificationService: PendingDecisionNotificationService,
     private val invoiceGenerator: InvoiceGenerator,
     private val koskiUpdateService: KoskiUpdateService,
@@ -486,8 +492,8 @@ WHERE id IN (SELECT id FROM attendances_to_end)
         }
     }
 
-    fun dvvUpdate(db: Database.Connection, clock: EvakaClock) {
-        dvvModificationsBatchRefreshService.scheduleBatch(db, clock)
+    fun mutpaUpdate(db: Database.Connection, clock: EvakaClock) {
+        mutpaModificationsBatchRefreshService.scheduleBatch(db, clock)
     }
 
     fun syncMissingVtjRelations(db: Database.Connection, clock: EvakaClock) {

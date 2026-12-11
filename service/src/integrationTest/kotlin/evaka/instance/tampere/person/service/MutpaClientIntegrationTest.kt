@@ -13,16 +13,16 @@ import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.stubFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import com.github.tomakehurst.wiremock.client.WireMock.verify
-import evaka.core.dvv.DvvModificationsServiceClient
+import evaka.core.vtj.mutpa.MutpaClient
 import evaka.instance.tampere.AbstractTampereIntegrationTest
 import java.time.LocalDate
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 
-internal class DvvModificationsServiceClientIntegrationTest : AbstractTampereIntegrationTest() {
+internal class MutpaClientIntegrationTest : AbstractTampereIntegrationTest() {
 
-    @Autowired lateinit var dvvModificationsServiceClient: DvvModificationsServiceClient
+    @Autowired lateinit var mutpaClient: MutpaClient
 
     @Test
     fun getFirstModificationToken() {
@@ -38,8 +38,7 @@ internal class DvvModificationsServiceClientIntegrationTest : AbstractTampereInt
                 ),
         )
 
-        val response =
-            dvvModificationsServiceClient.getFirstModificationToken(LocalDate.of(2021, 4, 1))
+        val response = mutpaClient.getFirstModificationToken(LocalDate.of(2021, 4, 1))
         assertThat(response).returns(5446623423) { it?.latestModificationToken }
 
         verify(
@@ -61,7 +60,7 @@ internal class DvvModificationsServiceClientIntegrationTest : AbstractTampereInt
                 ),
         )
 
-        val response = dvvModificationsServiceClient.getModifications("5446623423", listOf())
+        val response = mutpaClient.getModifications("5446623423", listOf())
         assertThat(response).returns("3494393") { it.viimeisinKirjausavain }
 
         verify(

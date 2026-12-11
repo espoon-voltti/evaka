@@ -4,45 +4,48 @@
 
 package evaka.core.vtj
 
-import evaka.core.dvv.Aidinkieli
-import evaka.core.dvv.DefaultTietoryhma
-import evaka.core.dvv.DvvDate
-import evaka.core.dvv.DvvModification
-import evaka.core.dvv.HenkilonNimi
-import evaka.core.dvv.HenkilotunnusKorjaus
-import evaka.core.dvv.HuollettavaSuppea
-import evaka.core.dvv.HuoltajaSuppea
-import evaka.core.dvv.Huoltosuhde
-import evaka.core.dvv.Kotikunta
-import evaka.core.dvv.KotimainenOsoite
-import evaka.core.dvv.KotimainenPostiosoite
-import evaka.core.dvv.Kuolinpaiva
-import evaka.core.dvv.Tietoryhma
-import evaka.core.dvv.Turvakielto
-import evaka.core.dvv.UlkomainenOsoite
-import evaka.core.dvv.VakinainenKotimainenAsuinpaikkatunnus
-import evaka.core.dvv.startDate
 import evaka.core.identity.Ssn
 import evaka.core.shared.domain.DateRange
+import evaka.core.vtj.mutpa.Aidinkieli
+import evaka.core.vtj.mutpa.DefaultTietoryhma
+import evaka.core.vtj.mutpa.HenkilonNimi
+import evaka.core.vtj.mutpa.HenkilotunnusKorjaus
+import evaka.core.vtj.mutpa.HuollettavaSuppea
+import evaka.core.vtj.mutpa.HuoltajaSuppea
+import evaka.core.vtj.mutpa.Huoltosuhde
+import evaka.core.vtj.mutpa.Kotikunta
+import evaka.core.vtj.mutpa.KotimainenOsoite
+import evaka.core.vtj.mutpa.KotimainenPostiosoite
+import evaka.core.vtj.mutpa.Kuolinpaiva
+import evaka.core.vtj.mutpa.MutpaDate
+import evaka.core.vtj.mutpa.MutpaModification
+import evaka.core.vtj.mutpa.Tietoryhma
+import evaka.core.vtj.mutpa.Turvakielto
+import evaka.core.vtj.mutpa.UlkomainenOsoite
+import evaka.core.vtj.mutpa.VakinainenKotimainenAsuinpaikkatunnus
+import evaka.core.vtj.mutpa.startDate
 import java.time.LocalDate
 
 /**
  * [newRelatives] are the guardians or dependants that the changes add. [unknown] lists the groups
  * and change types that the rules do not know, as `GROUP:TYPE`.
  */
-data class DvvChangesResult(
+data class MutpaChangesResult(
     val person: StoredVtjPerson,
     val newRelatives: Set<Ssn>,
     val unknown: List<String>,
 )
 
-/** Applies the DVV modifications of one person, in the order of DVV, to the stored VTJ data. */
-fun applyDvvChanges(
+/**
+ * Applies the modifications of one person from muutosrajapinta, in their order, to the stored VTJ
+ * data.
+ */
+fun applyMutpaChanges(
     stored: StoredVtjPerson,
-    changes: List<DvvModification>,
+    changes: List<MutpaModification>,
     today: LocalDate,
-): DvvChangesResult {
-    val state = DvvChangeState(stored)
+): MutpaChangesResult {
+    val state = MutpaChangeState(stored)
     changes.forEach { change ->
         val (removals, others) =
             change.tietoryhmat.partition {
@@ -85,7 +88,7 @@ fun compareStoredVtjPersons(
         text("streetAddress", predicted.streetAddress, stored.streetAddress)
         text("postalCode", predicted.postalCode, stored.postalCode)
         text("postOffice", predicted.postOffice, stored.postOffice)
-        // SOAP keeps the residence code of a person who has moved abroad, but DVV ends it
+        // SOAP keeps the residence code after a move abroad, but muutosrajapinta ends it
         if (
             !(predicted.residenceCode.isEmpty() &&
                 predicted.streetAddress.isEmpty() &&
@@ -98,9 +101,9 @@ fun compareStoredVtjPersons(
             predicted.municipalityOfResidence,
             stored.municipalityOfResidence,
         )
-        // DVV often has no Swedish name for the post office of a mailing address, and then the
-        // prediction has the Finnish name. The post office follows the postal code, so the stored
-        // name of the same postal code is the right one.
+        // Muutosrajapinta often has no Swedish name for the post office of a mailing address,
+        // and then the prediction has the Finnish name. The post office follows the postal code,
+        // so the stored name of the same postal code is the right one.
         val storedPostOffices =
             if (predicted.language == "sv")
                 stored.addressPeriods
@@ -143,8 +146,8 @@ private data class Period<T>(val start: LocalDate?, val end: LocalDate?, val val
 
 /**
  * Periods of data, for example the mailing addresses of each type or the guardianship of each
- * guardian. A period of the stored data has no start date, and any period of the same key from DVV
- * replaces it.
+ * guardian. A period of the stored data has no start date, and any period of the same key from
+ * muutosrajapinta replaces it.
  */
 private class Periods<K, T> {
     private val periods = mutableMapOf<Pair<K, LocalDate?>, Period<T>>()
@@ -179,7 +182,7 @@ private class Periods<K, T> {
             ?.value
 }
 
-private class DvvChangeState(private val stored: StoredVtjPerson) {
+private class MutpaChangeState(private val stored: StoredVtjPerson) {
     private var ssn = stored.ssn
     private var dateOfDeath = stored.dateOfDeath
     private var restricted = stored.restrictedDetailsEnabled
@@ -315,14 +318,14 @@ private class DvvChangeState(private val stored: StoredVtjPerson) {
         }
     }
 
-    fun result(today: LocalDate): DvvChangesResult {
+    fun result(today: LocalDate): MutpaChangesResult {
         val language = languages.current(Unit, today) ?: ""
         val swedish = language == "sv"
         val name = names.current(Unit, today)
         val residentialAddress = residentialAddresses.current(Unit, today).takeUnless { restricted }
         val newGuardians = guardians?.let { currentRelations(it, today) }
         val newDependants = dependants?.let { currentRelations(it, today) }
-        return DvvChangesResult(
+        return MutpaChangesResult(
             person =
                 StoredVtjPerson(
                     ssn = ssn,
@@ -372,8 +375,8 @@ private class DvvChangeState(private val stored: StoredVtjPerson) {
         periods: Periods<Unit, T>,
         type: Muutosattribuutti?,
         group: G,
-        start: (G) -> DvvDate?,
-        end: (G) -> DvvDate?,
+        start: (G) -> MutpaDate?,
+        end: (G) -> MutpaDate?,
         value: (G) -> T,
     ) {
         fun period(g: G) = Period(start(g)?.asLocalDate(), end(g)?.asLocalDate(), value(g))
@@ -443,7 +446,7 @@ private class DvvChangeState(private val stored: StoredVtjPerson) {
                     Period(
                         start,
                         group.huoltosuhteenLoppupv?.asLocalDate(),
-                        group.huoltajanLaji in dvvGuardianTypes,
+                        group.huoltajanLaji in mutpaGuardianTypes,
                     ),
                 )
         }

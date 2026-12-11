@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-package evaka.core.dvv
+package evaka.core.vtj.mutpa
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.context.annotation.Profile
@@ -18,20 +18,20 @@ import org.springframework.web.server.ResponseStatusException
 
 private val logger = KotlinLogging.logger {}
 
-@Profile("enable_mock_dvv_api")
+@Profile("enable_mock_mutpa_api")
 @RestController
-@RequestMapping("/mock-integration/dvv/api")
-class MockDvvModificationsService {
+@RequestMapping("/mock-integration/mutpa/api")
+class MockMutpaService {
 
     @GetMapping("/v1/kirjausavain/{date}")
     fun getApiKey(@PathVariable date: String?): ByteArray {
-        logger.info { "Mock dvv GET /kirjausavain/$date called" }
+        logger.info { "Mock muutosrajapinta GET /kirjausavain/$date called" }
         return "{\"viimeisinKirjausavain\":100000021}".toByteArray()
     }
 
     @PostMapping("/v1/muutokset")
-    fun getModifications(@RequestBody body: DvvModificationsRequest): ByteArray {
-        logger.info { "Mock dvv POST /muutokset called, body: $body" }
+    fun getModifications(@RequestBody body: MutpaModificationsRequest): ByteArray {
+        logger.info { "Mock muutosrajapinta POST /muutokset called, body: $body" }
 
         if (body.hetulista.contains("fail-on-token-${body.viimeisinKirjausavain}")) {
             throw ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -49,8 +49,8 @@ class MockDvvModificationsService {
     }
 
     @PostMapping("/v1/perustiedot")
-    fun getBasicInfo(@RequestBody body: DvvBasicInfoRequest): ResponseEntity<ByteArray> {
-        logger.info { "Mock dvv POST /perustiedot called, ${body.hetulista.size} SSNs" }
+    fun getBasicInfo(@RequestBody body: MutpaBasicInfoRequest): ResponseEntity<ByteArray> {
+        logger.info { "Mock muutosrajapinta POST /perustiedot called, ${body.hetulista.size} SSNs" }
         if (body.hetulista.contains(RATE_LIMITED_SSN)) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build()
         }

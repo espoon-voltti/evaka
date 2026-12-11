@@ -4,8 +4,6 @@
 
 package evaka.core.vtj
 
-import evaka.core.dvv.custodyCounts
-import evaka.core.dvv.startDate
 import evaka.core.family.FridgeFamilyService
 import evaka.core.identity.Ssn
 import evaka.core.person.getDependantGuardians
@@ -19,6 +17,8 @@ import evaka.core.shared.async.PermanentAsyncJobFailure
 import evaka.core.shared.auth.AuthenticatedUser
 import evaka.core.shared.db.Database
 import evaka.core.shared.domain.EvakaClock
+import evaka.core.vtj.mutpa.custodyCounts
+import evaka.core.vtj.mutpa.startDate
 import fi.espoo.voltti.logging.loggers.info
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Component
@@ -60,7 +60,7 @@ class UpdateFromVtjAsyncJobProcessor(
 
         val today = clock.today()
         val stored = db.read { it.getStoredVtjPerson(person.id, today) }
-        val predicted = stored?.let { applyDvvChanges(it, modifications, today) }
+        val predicted = stored?.let { applyMutpaChanges(it, modifications, today) }
         ComparingVtjClient.withoutComparison { refreshPersonAndFamilies(db, clock, person.id) }
         val refreshed = db.read { it.getStoredVtjPerson(person.id, today) }
         if (predicted == null || refreshed == null) return

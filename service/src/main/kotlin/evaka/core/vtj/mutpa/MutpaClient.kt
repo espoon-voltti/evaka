@@ -2,11 +2,11 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-package evaka.core.dvv
+package evaka.core.vtj.mutpa
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import evaka.core.DvvModificationsEnv
 import evaka.core.KeystoreEnv
+import evaka.core.MutpaEnv
 import evaka.core.VtjXroadEnv
 import evaka.core.shared.EvakaUserId
 import evaka.core.shared.buildHttpClient
@@ -32,15 +32,15 @@ import tools.jackson.databind.json.JsonMapper
 private val logger = KotlinLogging.logger {}
 
 /*
-   Integration to DVV modifications service (muutostietopalvelu)
+   Integration to VTJ-muutosrajapinta
    See https://hiekkalaatikko.muutostietopalvelu.cloud.dvv.fi/
 */
 @Service
-class DvvModificationsServiceClient(
+class MutpaClient(
     private val jsonMapper: JsonMapper,
-    private val customizers: List<DvvModificationRequestCustomizer>,
+    private val customizers: List<MutpaRequestCustomizer>,
     xroadEnv: VtjXroadEnv,
-    env: DvvModificationsEnv,
+    env: MutpaEnv,
 ) {
     private val serviceUrl = env.url
     private val httpClient =
@@ -67,13 +67,13 @@ class DvvModificationsServiceClient(
 
     fun getFirstModificationToken(
         date: LocalDate,
-    ): DvvModificationServiceModificationTokenResponse? {
+    ): MutpaModificationTokenResponse? {
         logger.info {
             "Fetching the first modification token of $date from DVV modification service from $serviceUrl/kirjausavain/$date"
         }
         return try {
             val response =
-                httpClient.get<DvvModificationServiceModificationTokenResponse>(
+                httpClient.get<MutpaModificationTokenResponse>(
                     "kirjausavain/$date",
                 )
             logger.info {
@@ -88,16 +88,16 @@ class DvvModificationsServiceClient(
         }
     }
 
-    fun getModifications(updateToken: String, ssns: List<String>): DvvModificationsResponse {
+    fun getModifications(updateToken: String, ssns: List<String>): MutpaModificationsResponse {
         logger.info {
             "Fetching modifications with token $updateToken from DVV modifications service from $serviceUrl/muutokset"
         }
         return try {
             val response =
-                httpClient.post<DvvModificationsResponse>(
+                httpClient.post<MutpaModificationsResponse>(
                     "muutokset",
                     jsonBody =
-                        DvvModificationsRequest(
+                        MutpaModificationsRequest(
                             viimeisinKirjausavain =
                                 updateToken.toLongOrNull()
                                     ?: error("DVV update token is not a valid long: $updateToken"),
@@ -119,20 +119,20 @@ class DvvModificationsServiceClient(
     fun getBasicInfo(
         ssns: List<String>,
         infoGroups: List<String>,
-        dvvTraceId: UUID,
+        mutpaTraceId: UUID,
         externalId: EvakaUserId,
-    ): DvvBasicInfoResponse {
+    ): MutpaBasicInfoResponse {
         require(ssns.size <= 1000) { "Too many SSNs for one DVV basic info query: ${ssns.size}" }
         logger.info {
-            "Fetching the basic info of ${ssns.size} persons from DVV modifications service from $serviceUrl/perustiedot (DVV Trace-ID $dvvTraceId)"
+            "Fetching the basic info of ${ssns.size} persons from DVV modifications service from $serviceUrl/perustiedot (DVV Trace-ID $mutpaTraceId)"
         }
         val response =
-            httpClient.post<DvvBasicInfoResponse>(
+            httpClient.post<MutpaBasicInfoResponse>(
                 "perustiedot",
-                jsonBody = DvvBasicInfoRequest(hetulista = ssns, tietoryhmat = infoGroups),
+                jsonBody = MutpaBasicInfoRequest(hetulista = ssns, tietoryhmat = infoGroups),
                 headers =
                     mapOf(
-                        "Trace-ID" to dvvTraceId.toString(),
+                        "Trace-ID" to mutpaTraceId.toString(),
                         "External-ID" to externalId.toString(),
                     ),
             )
@@ -176,11 +176,11 @@ private fun configureCertificateCheck(
     builder.hostnameVerifier { _, _ -> true }
 }
 
-data class DvvModificationServiceModificationTokenResponse(
+data class MutpaModificationTokenResponse(
     @JsonProperty("viimeisinKirjausavain") var latestModificationToken: Long,
 )
 
 /** Callback interface that can be implemented by beans wishing to customize the HTTP requests. */
-fun interface DvvModificationRequestCustomizer {
+fun interface MutpaRequestCustomizer {
     fun customize(builder: Request.Builder)
 }
