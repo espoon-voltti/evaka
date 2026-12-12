@@ -7,7 +7,7 @@ java = "zulu-25"
 lefthook = "2.2.4"
 node = "26.14.0"
 "npm:pm2" = "7.1.4"
-uv = "0.13.10"
+uv = "0.13.13"
 "pipx:reuse" = "6.3.0"
 yarn = "4.19.0"
 
