@@ -45,6 +45,7 @@ import ExpandingInfo from 'lib-components/molecules/ExpandingInfo'
 import LabelValueList from 'lib-components/molecules/LabelValueList'
 import { InfoBox } from 'lib-components/molecules/MessageBoxes'
 import { DateRangePickerF } from 'lib-components/molecules/date-picker/DateRangePicker'
+import InfoModal from 'lib-components/molecules/modals/InfoModal'
 import { H1, H2, Label } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
 import { placementTypes as placementTypeValues } from 'lib-customizations/common'
@@ -52,9 +53,10 @@ import {
   featureFlags,
   additionalPlacementTypesForDocumentTemplates
 } from 'lib-customizations/employee'
-import { faPen } from 'lib-icons'
+import { faPen, faQuestion } from 'lib-icons'
 
 import { useTranslation } from '../../../state/i18n'
+import { UIContext } from '../../../state/ui'
 import { UserContext } from '../../../state/user'
 import {
   documentTemplateForm,
@@ -65,7 +67,8 @@ import {
   forceUnpublishDocumentTemplateMutation,
   publishDocumentTemplateMutation,
   updateDocumentTemplateBasicsMutation,
-  updateDocumentTemplateContentMutation
+  updateDocumentTemplateContentMutation,
+  updateEnivelPushMutation
 } from '../queries'
 
 import DeletionRulesEditor, {
@@ -232,7 +235,24 @@ const BasicsSection = React.memo(function BasicsSection({
   editingAllowed: boolean
 }) {
   const { i18n } = useTranslation()
+  const { setErrorMessage } = useContext(UIContext)
   const [editing, setEditing] = useState(false)
+  const [confirmingEnivelPush, setConfirmingEnivelPush] = useState(false)
+  const { mutateAsync: updateEnivelPush, isPending: enivelPushPending } =
+    useMutationResult(updateEnivelPushMutation)
+
+  const setEnivelPush = (enabled: boolean) =>
+    updateEnivelPush({ templateId: template.id, body: { enabled } }).then(
+      (result) => {
+        if (result.isFailure) {
+          setErrorMessage({
+            type: 'error',
+            title: i18n.common.error.unknown,
+            resolveLabel: i18n.common.ok
+          })
+        }
+      }
+    )
 
   return editing ? (
     <BasicsEditor template={template} onClose={() => setEditing(false)} />
@@ -298,6 +318,29 @@ const BasicsSection = React.memo(function BasicsSection({
                 label: 'Asiakirja arkistoitavissa',
                 value: template.archiveExternally ? 'Kyllä' : 'Ei'
               },
+              ...(featureFlags.enivelIntegration &&
+              getDocumentCategory(template.type) !== 'decision'
+                ? [
+                    {
+                      onlyValue: true,
+                      value: (
+                        <Checkbox
+                          label={
+                            i18n.documentTemplates.templateModal.enivelPush
+                          }
+                          checked={template.enivelPush}
+                          disabled={enivelPushPending}
+                          onChange={(enabled) =>
+                            enabled
+                              ? setConfirmingEnivelPush(true)
+                              : void setEnivelPush(false)
+                          }
+                          data-qa="enivel-push-checkbox"
+                        />
+                      )
+                    }
+                  ]
+                : []),
               {
                 label: i18n.documentTemplates.templateModal.deletionRetention,
                 value: `${template.deletionRetentionDays} ${i18n.common.days} ${
@@ -320,6 +363,30 @@ const BasicsSection = React.memo(function BasicsSection({
           )}
           {template.type === 'OTHER' && (
             <InfoBox message={i18n.documentTemplates.documentTypeInfos.OTHER} />
+          )}
+          {confirmingEnivelPush && (
+            <InfoModal
+              icon={faQuestion}
+              type="warning"
+              title={
+                i18n.documentTemplates.templateModal.enivelPushConfirmationTitle
+              }
+              text={
+                i18n.documentTemplates.templateModal.enivelPushConfirmationText
+              }
+              reject={{
+                action: () => setConfirmingEnivelPush(false),
+                label: i18n.common.cancel
+              }}
+              resolve={{
+                action: () => {
+                  setConfirmingEnivelPush(false)
+                  void setEnivelPush(true)
+                },
+                label: i18n.common.confirm
+              }}
+              data-qa="enivel-push-confirmation-modal"
+            />
           )}
         </GrovingDiv>
         <FixedSpaceColumn $spacing="xxs">

@@ -5108,6 +5108,10 @@ export const fi = {
       draft: 'Luonnos',
       export: 'Vie tiedostoon',
       import: 'Tuo tiedostosta',
+      enivelPushNow: 'Siirrä eNiveleen nyt',
+      enivelPushNowDone: 'Siirto on käynnistetty',
+      enivelPushNowInfo:
+        'Siirtää valmiit asiakirjat ja oppilastiedot eNiveleen heti.',
       filters: {
         validity: 'Voimassaolo',
         active: 'Käytössä',
@@ -5135,6 +5139,10 @@ export const fi = {
         'Tiedonohjaussuunnitelmassa määritelty tehtäväluokan numero. Jätä tyhjäksi jos asiakirjaa ei arkistoida.',
       archiveDurationMonths: 'Arkistointiaika (kuukautta)',
       archiveExternally: 'Siirrettävä ulkoiseen arkistoon ennen poistoa',
+      enivelPush: 'Asiakirjat siirretään eNiveleen',
+      enivelPushConfirmationTitle: 'Siirretäänkö asiakirjat eNiveleen?',
+      enivelPushConfirmationText:
+        'Tämän asiakirjapohjan valmiit asiakirjat siirretään eNiveleen seuraavassa siirrossa, myös jo aiemmin valmistuneet. Siirrettyjä asiakirjoja ei voi poistaa eNivelestä eVakan kautta.',
       endDecisionWhenUnitChanges: 'Päätös katkeaa, jos lapsi vaihtaa yksikköä',
       deletionRetentionDays: 'Säilytysaika eVakassa (päivää)',
       deletionRetention: 'Säilytysaika eVakassa',
