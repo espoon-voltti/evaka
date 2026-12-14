@@ -5,7 +5,7 @@
 [tools]
 java = "zulu-25"
 lefthook = "2.3.2"
-node = "26.14.0"
+node = "26.15.0"
 "npm:pm2" = "7.1.4"
 uv = "0.13.13"
 "pipx:reuse" = "6.3.0"
