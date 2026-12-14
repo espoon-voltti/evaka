@@ -201,6 +201,7 @@ companion object {
 - `suomiFi` - Suomi.fi message sending
 - `varda` - Varda integration
 - `archival` - Document archival jobs
+- `enivel` - eNivel integration
 
 ## Scheduled Jobs
 

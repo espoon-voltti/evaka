@@ -82,6 +82,7 @@ class DocumentMetadataUtilsTest {
                     archiveDurationMonths = null,
                     content = DocumentTemplateContent(sections = listOf()),
                     archiveExternally = true,
+                    enivelPush = false,
                     endDecisionWhenUnitChanges = if (documentType.decision) true else null,
                     deletionRetentionDays = 10 * 365,
                     deletionRetentionBasis = DocumentDeletionBasis.PLACEMENT_END,

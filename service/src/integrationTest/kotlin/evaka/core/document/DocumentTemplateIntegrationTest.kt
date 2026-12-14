@@ -29,6 +29,7 @@ import evaka.core.shared.security.AccessControl
 import evaka.core.shared.security.PilotFeature
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -335,6 +336,119 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
             assertEquals(1, it.size)
             assertEquals(1, it.first().documentCount)
         }
+    }
+
+    @Test
+    fun `enivel push can be turned on and off for a published template`() {
+        val created =
+            controller.createTemplate(dbInstance(), employee.user, now, testCreationRequest)
+        controller.updateDraftTemplateContent(
+            dbInstance(),
+            employee.user,
+            now,
+            created.id,
+            testContent,
+        )
+        controller.publishTemplate(dbInstance(), employee.user, now, created.id)
+
+        controller.updateEnivelPush(
+            dbInstance(),
+            employee.user,
+            now,
+            created.id,
+            DocumentTemplateController.EnivelPushRequest(enabled = true),
+        )
+        assertTrue(controller.getTemplate(dbInstance(), employee.user, now, created.id).enivelPush)
+
+        controller.updateEnivelPush(
+            dbInstance(),
+            employee.user,
+            now,
+            created.id,
+            DocumentTemplateController.EnivelPushRequest(enabled = false),
+        )
+        assertFalse(controller.getTemplate(dbInstance(), employee.user, now, created.id).enivelPush)
+    }
+
+    @Test
+    fun `enivel push is refused for a decision template`() {
+        val decisionTemplate =
+            controller.createTemplate(
+                dbInstance(),
+                employee.user,
+                now,
+                testCreationRequest.copy(
+                    type = ChildDocumentType.OTHER_DECISION,
+                    endDecisionWhenUnitChanges = true,
+                ),
+            )
+
+        assertThrows<BadRequest> {
+            controller.updateEnivelPush(
+                dbInstance(),
+                employee.user,
+                now,
+                decisionTemplate.id,
+                DocumentTemplateController.EnivelPushRequest(enabled = true),
+            )
+        }
+        assertFalse(
+            controller
+                .getTemplate(dbInstance(), employee.user, now, decisionTemplate.id)
+                .enivelPush,
+        )
+    }
+
+    @Test
+    fun `a new template and a duplicated template have enivel push off`() {
+        val created =
+            controller.createTemplate(dbInstance(), employee.user, now, testCreationRequest)
+        assertFalse(created.enivelPush)
+
+        controller.updateEnivelPush(
+            dbInstance(),
+            employee.user,
+            now,
+            created.id,
+            DocumentTemplateController.EnivelPushRequest(enabled = true),
+        )
+        val copy =
+            controller.duplicateTemplate(
+                dbInstance(),
+                employee.user,
+                now,
+                created.id,
+                testCreationRequest.copy(name = "copy"),
+            )
+        assertFalse(copy.enivelPush)
+    }
+
+    @Test
+    fun `changing a flagged draft to a decision type turns enivel push off`() {
+        val created =
+            controller.createTemplate(dbInstance(), employee.user, now, testCreationRequest)
+        controller.updateEnivelPush(
+            dbInstance(),
+            employee.user,
+            now,
+            created.id,
+            DocumentTemplateController.EnivelPushRequest(enabled = true),
+        )
+
+        controller.updateDraftTemplateBasics(
+            dbInstance(),
+            employee.user,
+            now,
+            created.id,
+            testCreationRequest.copy(
+                type = ChildDocumentType.OTHER_DECISION,
+                endDecisionWhenUnitChanges = true,
+            ),
+        )
+
+        val updated = controller.getTemplate(dbInstance(), employee.user, now, created.id)
+        assertEquals(ChildDocumentType.OTHER_DECISION, updated.type)
+        assertFalse(updated.enivelPush)
     }
 
     @Test

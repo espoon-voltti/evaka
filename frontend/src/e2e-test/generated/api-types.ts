@@ -615,6 +615,7 @@ export interface DevDocumentTemplate {
   deletionRetentionBasis: DocumentDeletionBasis
   deletionRetentionDays: number
   endDecisionWhenUnitChanges: boolean | null
+  enivelPush: boolean
   id: DocumentTemplateId
   language: UiLanguage
   legalBasis: string

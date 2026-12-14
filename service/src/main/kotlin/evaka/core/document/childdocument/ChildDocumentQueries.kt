@@ -208,6 +208,7 @@ SELECT
     dt.process_definition_number as template_process_definition_number,
     dt.archive_duration_months as template_archive_duration_months,
     dt.archive_externally as template_archive_externally,
+    dt.enivel_push as template_enivel_push,
     dt.end_decision_when_unit_changes as template_end_decision_when_unit_changes,
     dt.deletion_retention_days as template_deletion_retention_days,
     dt.deletion_retention_basis as template_deletion_retention_basis,

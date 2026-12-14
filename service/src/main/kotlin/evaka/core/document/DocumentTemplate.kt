@@ -449,6 +449,7 @@ data class DocumentTemplate(
     val processDefinitionNumber: String?,
     val archiveDurationMonths: Int?,
     val archiveExternally: Boolean,
+    val enivelPush: Boolean,
     val endDecisionWhenUnitChanges: Boolean?,
     val deletionRetentionDays: Int,
     val deletionRetentionBasis: DocumentDeletionBasis,

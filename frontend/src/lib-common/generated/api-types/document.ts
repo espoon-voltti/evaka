@@ -354,6 +354,7 @@ export interface DocumentTemplate {
   deletionRetentionBasis: DocumentDeletionBasis
   deletionRetentionDays: number
   endDecisionWhenUnitChanges: boolean | null
+  enivelPush: boolean
   id: DocumentTemplateId
   language: UiLanguage
   legalBasis: string
@@ -442,6 +443,13 @@ export interface DocumentWriteLock {
   lockedBy: EvakaUserId
   lockedByName: string
   opensAt: HelsinkiDateTime
+}
+
+/**
+* Generated from evaka.core.document.DocumentTemplateController.EnivelPushRequest
+*/
+export interface EnivelPushRequest {
+  enabled: boolean
 }
 
 /**

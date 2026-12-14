@@ -112,6 +112,7 @@ class DataRetentionSchemaTest : PureJdbiTest(resetDbBeforeEach = false) {
             "citizen_push_subscription.person_id",
             "citizen_user.id",
             "decision_reasoning_individual_selection.decision_id",
+            "enivel_child_document_push.child_document_id",
             "evaka_user.citizen_id",
             "invoiced_fee_decision.fee_decision_id",
             "invoiced_fee_decision.invoice_id",
