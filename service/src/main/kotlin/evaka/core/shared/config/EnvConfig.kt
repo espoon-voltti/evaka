@@ -13,6 +13,7 @@ import evaka.core.DataRetentionEnv
 import evaka.core.DatabaseEnv
 import evaka.core.DvvModificationsEnv
 import evaka.core.EmailEnv
+import evaka.core.EnivelEnv
 import evaka.core.EvakaEnv
 import evaka.core.JamixEnv
 import evaka.core.JwtEnv
@@ -118,6 +119,13 @@ class EnvConfig {
     fun nekkuEnv(evakaEnv: EvakaEnv, env: Environment): NekkuEnv? =
         when (evakaEnv.nekkuEnabled) {
             true -> NekkuEnv.fromEnvironment(env)
+            false -> null
+        }
+
+    @Bean
+    fun enivelEnv(evakaEnv: EvakaEnv, env: Environment): EnivelEnv? =
+        when (evakaEnv.enivelEnabled) {
+            true -> EnivelEnv.fromEnvironment(env)
             false -> null
         }
 
