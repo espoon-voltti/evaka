@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-import React from 'react'
+import React, { useCallback } from 'react'
 
 import { localDateRange, string } from 'lib-common/form/fields'
 import {
@@ -21,7 +21,12 @@ import type {
   AssistanceFactorUpdate
 } from 'lib-common/generated/api-types/assistance'
 import type { ChildId } from 'lib-common/generated/api-types/shared'
-import { first, second, useSelectMutation } from 'lib-common/query'
+import {
+  cancelMutation,
+  first,
+  second,
+  useSelectMutation
+} from 'lib-common/query'
 import type { UUID } from 'lib-common/types'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
@@ -65,13 +70,19 @@ interface Props {
   childId: ChildId
   assistanceFactor?: AssistanceFactor
   allRows: AssistanceFactorResponse[]
+  saving: boolean
+  onSavingChange: (saving: boolean) => void
   onClose: () => void
 }
 
-export const AssistanceFactorForm = React.memo(function AssistanceFactorForm(
-  props: Props
-) {
-  const initialData = props.assistanceFactor
+export const AssistanceFactorForm = React.memo(function AssistanceFactorForm({
+  childId,
+  assistanceFactor: initialData,
+  allRows,
+  saving,
+  onSavingChange,
+  onClose
+}: Props) {
   const { i18n, lang } = useTranslation()
 
   const form = useForm(
@@ -79,7 +90,7 @@ export const AssistanceFactorForm = React.memo(function AssistanceFactorForm(
     () => ({
       capacityFactor: initialData?.capacityFactor.toString() ?? '',
       validDuring: localDateRange.fromRange(initialData?.validDuring),
-      allRows: props.allRows,
+      allRows,
       ignoredId: initialData?.id
     }),
     {
@@ -89,21 +100,31 @@ export const AssistanceFactorForm = React.memo(function AssistanceFactorForm(
   )
   const { capacityFactor, validDuring } = useFormFields(form)
 
-  const [mutation, onClick] = useSelectMutation(
+  const [mutation, selectArgs] = useSelectMutation(
     () => (initialData ? second(initialData) : first()),
     [
       createAssistanceFactorMutation,
-      () => ({ child: props.childId, body: form.value() })
+      () => ({ child: childId, body: form.value() })
     ],
     [
       updateAssistanceFactorMutation,
       (assistanceFactor) => ({
-        childId: props.childId,
+        childId,
         id: assistanceFactor.id,
         body: form.value()
       })
     ]
   )
+  const onClick = useCallback(() => {
+    const args = selectArgs()
+    if (args !== cancelMutation) {
+      onSavingChange(true)
+    }
+    return args
+  }, [selectArgs, onSavingChange])
+  const onFailure = useCallback(() => {
+    onSavingChange(false)
+  }, [onSavingChange])
 
   return (
     <Tr data-qa="assistance-factor-form">
@@ -138,15 +159,17 @@ export const AssistanceFactorForm = React.memo(function AssistanceFactorForm(
         <FixedSpaceRow $justifyContent="flex-end" $spacing="m">
           <Button
             appearance="inline"
-            onClick={props.onClose}
+            onClick={onClose}
             text={i18n.common.cancel}
+            disabled={saving}
             data-qa="cancel"
           />
           <MutateButton
             appearance="inline"
             mutation={mutation}
             onClick={onClick}
-            onSuccess={props.onClose}
+            onSuccess={onClose}
+            onFailure={onFailure}
             text={i18n.common.save}
             disabled={!form.isValid()}
             data-qa="save"

@@ -49,7 +49,11 @@ export const AssistanceFactorSection = React.memo(
     const refSectionTop = useRef(null)
 
     const [mode, setMode] = useState<Mode | undefined>(undefined)
-    const clearMode = useCallback(() => setMode(undefined), [setMode])
+    const [saving, setSaving] = useState(false)
+    const clearMode = useCallback(() => {
+      setMode(undefined)
+      setSaving(false)
+    }, [])
 
     const [infoOpen, { off: closeInfo, toggle: toggleInfo }] = useBoolean(false)
 
@@ -110,6 +114,8 @@ export const AssistanceFactorSection = React.memo(
                 <AssistanceFactorForm
                   childId={childId}
                   allRows={rows}
+                  saving={saving}
+                  onSavingChange={setSaving}
                   onClose={clearMode}
                 />
               ) : undefined}
@@ -120,12 +126,15 @@ export const AssistanceFactorSection = React.memo(
                     childId={childId}
                     assistanceFactor={row.data}
                     allRows={rows}
+                    saving={saving}
+                    onSavingChange={setSaving}
                     onClose={clearMode}
                   />
                 ) : (
                   <AssistanceFactorRow
                     key={row.data.id}
                     assistanceFactor={row}
+                    disabled={saving}
                     onEdit={() => {
                       setMode({ type: 'edit', id: row.data.id })
                       scrollToRef(refSectionTop)

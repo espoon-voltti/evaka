@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-import React from 'react'
+import React, { useCallback } from 'react'
 
 import { localDateRange } from 'lib-common/form/fields'
 import type { OneOfOption } from 'lib-common/form/form'
@@ -22,7 +22,12 @@ import type {
   OtherAssistanceMeasureUpdate
 } from 'lib-common/generated/api-types/assistance'
 import type { ChildId } from 'lib-common/generated/api-types/shared'
-import { first, second, useSelectMutation } from 'lib-common/query'
+import {
+  cancelMutation,
+  first,
+  second,
+  useSelectMutation
+} from 'lib-common/query'
 import type { UUID } from 'lib-common/types'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
@@ -68,6 +73,8 @@ interface Props {
   childId: ChildId
   otherAssistanceMeasure?: OtherAssistanceMeasure
   allRows: OtherAssistanceMeasureResponse[]
+  saving: boolean
+  onSavingChange: (saving: boolean) => void
   onClose: () => void
 }
 
@@ -82,8 +89,14 @@ const typeOptions = (
   }))
 
 export const OtherAssistanceMeasureForm = React.memo(
-  function OtherAssistanceMeasureForm(props: Props) {
-    const initialData = props.otherAssistanceMeasure
+  function OtherAssistanceMeasureForm({
+    childId,
+    otherAssistanceMeasure: initialData,
+    allRows,
+    saving,
+    onSavingChange,
+    onClose
+  }: Props) {
     const { i18n, lang } = useTranslation()
 
     const form = useForm(
@@ -94,7 +107,7 @@ export const OtherAssistanceMeasureForm = React.memo(
           options: typeOptions(i18n)
         },
         validDuring: localDateRange.fromRange(initialData?.validDuring),
-        allRows: props.allRows,
+        allRows,
         ignoredId: initialData?.id
       }),
       {
@@ -104,21 +117,31 @@ export const OtherAssistanceMeasureForm = React.memo(
     )
     const { type, validDuring } = useFormFields(form)
 
-    const [mutation, onClick] = useSelectMutation(
+    const [mutation, selectArgs] = useSelectMutation(
       () => (initialData ? second(initialData) : first()),
       [
         createOtherAssistanceMeasureMutation,
-        () => ({ child: props.childId, body: form.value() })
+        () => ({ child: childId, body: form.value() })
       ],
       [
         updateOtherAssistanceMeasureMutation,
         (otherAssistanceMeasure) => ({
-          childId: props.childId,
+          childId,
           id: otherAssistanceMeasure.id,
           body: form.value()
         })
       ]
     )
+    const onClick = useCallback(() => {
+      const args = selectArgs()
+      if (args !== cancelMutation) {
+        onSavingChange(true)
+      }
+      return args
+    }, [selectArgs, onSavingChange])
+    const onFailure = useCallback(() => {
+      onSavingChange(false)
+    }, [onSavingChange])
 
     return (
       <Tr data-qa="other-assistance-measure-form">
@@ -148,15 +171,17 @@ export const OtherAssistanceMeasureForm = React.memo(
           <FixedSpaceRow $justifyContent="flex-end" $spacing="m">
             <Button
               appearance="inline"
-              onClick={props.onClose}
+              onClick={onClose}
               text={i18n.common.cancel}
+              disabled={saving}
               data-qa="cancel"
             />
             <MutateButton
               appearance="inline"
               mutation={mutation}
               onClick={onClick}
-              onSuccess={props.onClose}
+              onSuccess={onClose}
+              onFailure={onFailure}
               text={i18n.common.save}
               disabled={!form.isValid()}
               data-qa="save"

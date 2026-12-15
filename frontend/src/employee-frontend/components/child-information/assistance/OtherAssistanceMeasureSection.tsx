@@ -53,7 +53,11 @@ export const OtherAssistanceMeasureSection = React.memo(
     const refSectionTop = useRef(null)
 
     const [mode, setMode] = useState<Mode | undefined>(undefined)
-    const clearMode = useCallback(() => setMode(undefined), [setMode])
+    const [saving, setSaving] = useState(false)
+    const clearMode = useCallback(() => {
+      setMode(undefined)
+      setSaving(false)
+    }, [])
     const [info, setInfo] = useState<OtherAssistanceMeasureType | undefined>(
       undefined
     )
@@ -137,6 +141,8 @@ export const OtherAssistanceMeasureSection = React.memo(
                 <OtherAssistanceMeasureForm
                   childId={childId}
                   allRows={rows}
+                  saving={saving}
+                  onSavingChange={setSaving}
                   onClose={clearMode}
                 />
               ) : undefined}
@@ -147,12 +153,15 @@ export const OtherAssistanceMeasureSection = React.memo(
                     childId={childId}
                     otherAssistanceMeasure={row.data}
                     allRows={rows}
+                    saving={saving}
+                    onSavingChange={setSaving}
                     onClose={clearMode}
                   />
                 ) : (
                   <OtherAssistanceMeasureRow
                     key={row.data.id}
                     otherAssistanceMeasure={row}
+                    disabled={saving}
                     onEdit={() => {
                       setMode({ type: 'edit', id: row.data.id })
                       scrollToRef(refSectionTop)

@@ -44,7 +44,11 @@ export const DaycareAssistanceSection = React.memo(
     const refSectionTop = useRef(null)
 
     const [mode, setMode] = useState<Mode | undefined>(undefined)
-    const clearMode = useCallback(() => setMode(undefined), [setMode])
+    const [saving, setSaving] = useState(false)
+    const clearMode = useCallback(() => {
+      setMode(undefined)
+      setSaving(false)
+    }, [])
 
     const childId = props.childId
     const rowsResult = useMemo(
@@ -88,6 +92,8 @@ export const DaycareAssistanceSection = React.memo(
                 <DaycareAssistanceForm
                   childId={childId}
                   allRows={rows}
+                  saving={saving}
+                  onSavingChange={setSaving}
                   onClose={clearMode}
                 />
               ) : undefined}
@@ -98,12 +104,15 @@ export const DaycareAssistanceSection = React.memo(
                     childId={childId}
                     daycareAssistance={row.data}
                     allRows={rows}
+                    saving={saving}
+                    onSavingChange={setSaving}
                     onClose={clearMode}
                   />
                 ) : (
                   <DaycareAssistanceRow
                     key={row.data.id}
                     daycareAssistance={row}
+                    disabled={saving}
                     onEdit={() => {
                       setMode({ type: 'edit', id: row.data.id })
                       scrollToRef(refSectionTop)
