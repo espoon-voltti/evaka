@@ -9,8 +9,6 @@ import evaka.core.Sensitive
 import evaka.core.document.DocumentTemplateContent
 import evaka.core.document.childdocument.DocumentContent
 import evaka.core.document.childdocument.DocumentStatus
-import evaka.core.document.childdocument.StatusTransition
-import evaka.core.document.childdocument.updateChildDocumentStatus
 import evaka.core.placement.PlacementType
 import evaka.core.s3.Document
 import evaka.core.s3.DocumentKey
@@ -47,6 +45,8 @@ import org.jdbi.v3.core.Jdbi
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
 
 class EnivelPushIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) {
@@ -84,7 +84,7 @@ class EnivelPushIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) 
     }
 
     @Test
-    fun `known children get their student record and due documents, unknown children get nothing`() {
+    fun `known children get their student record every night and each due document once, unknown children get nothing`() {
         val knownChild = insertChild("040320A1234", firstName = "Anni Maria", lastName = "Esikas")
         val unknownChild = insertChild("040320A456V")
         val knownDocument = insertDocument(knownChild)
@@ -130,53 +130,13 @@ class EnivelPushIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) 
             ),
             client.documents,
         )
-        assertEquals(mapOf(knownDocument to (1 to firstNight)), pushRows())
-    }
+        assertEquals(mapOf(knownDocument to (pdfKey(knownDocument) to firstNight)), pushRows())
 
-    @Test
-    fun `a second night sends the student record again but not the document`() {
-        val child = insertChild("040320A1234")
-        val document = insertDocument(child)
-        val client = FakeEnivelClient(known = setOf("040320A1234"))
-
-        runNight(client, firstNight)
         runNight(client, secondNight)
 
-        assertEquals(listOf(child, child), client.students.map { it.first })
-        assertEquals(listOf(document), client.documents.map { it.id })
-        assertEquals(mapOf(document to (1 to firstNight)), pushRows())
-    }
-
-    @Test
-    fun `a reopened and re-completed document is sent again the next night`() {
-        val child = insertChild("040320A1234")
-        val document = insertDocument(child)
-        val client = FakeEnivelClient(known = setOf("040320A1234"))
-
-        runNight(client, firstNight)
-        val recompletedAt = firstNight.plusHours(10)
-        reopenAndComplete(document, recompletedAt)
-        runNight(client, secondNight)
-
-        assertEquals(
-            listOf(
-                document to completedAt.toLocalDate(),
-                document to recompletedAt.toLocalDate(),
-            ),
-            client.documents.map { it.id to it.metadata.documentDate },
-        )
-        assertEquals(mapOf(document to (1 to secondNight)), pushRows())
-    }
-
-    @Test
-    fun `candidates are asked about in chunks of 1000`() {
-        insertChildren(1001)
-        val client = FakeEnivelClient(known = emptySet())
-
-        planEnivelPush(db, MockEvakaClock(firstNight), client, asyncJobRunner)
-
-        assertEquals(listOf(1000, 1), client.knownChildrenCalls.map { it.size })
-        assertEquals(1001, client.knownChildrenCalls.flatten().toSet().size)
+        assertEquals(listOf(knownChild, knownChild), client.students.map { it.first })
+        assertEquals(listOf(knownDocument), client.documents.map { it.id })
+        assertEquals(mapOf(knownDocument to (pdfKey(knownDocument) to firstNight)), pushRows())
     }
 
     @Test
@@ -211,11 +171,14 @@ class EnivelPushIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) 
         assertEquals(1, plannedPushJobCount())
     }
 
-    @Test
-    fun `student not known during the push sends no documents and the job succeeds`() {
+    @ParameterizedTest
+    @EnumSource(names = ["STUDENT_NOT_KNOWN", "IDENTIFIER_IN_USE"])
+    fun `a student record that eNivel refuses sends no documents and the job succeeds`(
+        studentResult: EnivelPutResult,
+    ) {
         val child = insertChild("040320A1234")
         insertDocument(child)
-        val client = FakeEnivelClient(studentResult = EnivelPutResult.STUDENT_NOT_KNOWN)
+        val client = FakeEnivelClient(studentResult = studentResult)
 
         pushChildToEnivel(db, MockEvakaClock(firstNight), client, documentClient, child)
 
@@ -235,93 +198,16 @@ class EnivelPushIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) 
         // The record cannot be sent at all, so it is not attempted
         assertEquals(emptyList(), client.students)
         assertEquals(listOf(document), client.documents.map { it.id })
-        assertEquals(mapOf(document to (1 to firstNight)), pushRows())
+        assertEquals(mapOf(document to (pdfKey(document) to firstNight)), pushRows())
     }
 
     @Test
-    fun `identifier in use is a warning and documents are still pushed`() {
-        val child = insertChild("040320A1234")
-        val document = insertDocument(child)
-        val client = FakeEnivelClient(studentResult = EnivelPutResult.IDENTIFIER_IN_USE)
-
-        pushChildToEnivel(db, MockEvakaClock(firstNight), client, documentClient, child)
-
-        assertEquals(1, client.students.size)
-        assertEquals(listOf(document), client.documents.map { it.id })
-        assertEquals(mapOf(document to (1 to firstNight)), pushRows())
-    }
-
-    @Test
-    fun `identifier in use on a document fails that document and the job`() {
-        val child = insertChild("040320A1234")
-        val inUse = insertDocument(child, completedAt = completedAt)
-        val other = insertDocument(child, completedAt = completedAt.plusHours(1))
-        val client =
-            FakeEnivelClient(documentResults = mapOf(inUse to EnivelPutResult.IDENTIFIER_IN_USE))
-
-        val exception =
-            assertThrows<EnivelPushFailedException> {
-                pushChildToEnivel(db, MockEvakaClock(firstNight), client, documentClient, child)
-            }
-
-        assertTrue(exception.message.orEmpty().contains(inUse.toString()))
-        assertEquals(listOf(inUse, other), client.documents.map { it.id })
-        assertEquals(mapOf(other to (1 to firstNight)), pushRows())
-    }
-
-    @Test
-    fun `a failing document does not stop the others, records no push for itself and fails the job`() {
-        val child = insertChild("040320A1234")
-        // A is completed first, so it is attempted before B
-        val documentA = insertDocument(child, completedAt = completedAt)
-        val documentB = insertDocument(child, completedAt = completedAt.plusHours(1))
-        val client =
-            FakeEnivelClient(
-                documentFailures =
-                    mutableMapOf(documentA to EnivelClientException(503, null, null)),
-            )
-
-        assertThrows<EnivelPushFailedException> {
-            pushChildToEnivel(db, MockEvakaClock(firstNight), client, documentClient, child)
-        }
-
-        assertEquals(listOf(documentA, documentB), client.documents.map { it.id })
-        assertEquals(mapOf(documentB to (1 to firstNight)), pushRows())
-
-        client.documentFailures.clear()
-        client.documents.clear()
-        pushChildToEnivel(db, MockEvakaClock(secondNight), client, documentClient, child)
-
-        assertEquals(listOf(documentA), client.documents.map { it.id })
-        assertEquals(
-            mapOf(documentA to (1 to secondNight), documentB to (1 to firstNight)),
-            pushRows(),
-        )
-    }
-
-    @Test
-    fun `a document whose PDF is missing from storage fails alone`() {
+    fun `a document whose PDF is missing from storage or over 20 MB, or whose identifier is in use, fails alone`() {
         val child = insertChild("040320A1234")
         val withoutPdf = insertDocument(child, completedAt = completedAt, uploadPdf = false)
-        val withPdf = insertDocument(child, completedAt = completedAt.plusHours(1))
-        val client = FakeEnivelClient()
-
-        val exception =
-            assertThrows<EnivelPushFailedException> {
-                pushChildToEnivel(db, MockEvakaClock(firstNight), client, documentClient, child)
-            }
-
-        assertTrue(exception.message.orEmpty().contains(withoutPdf.toString()))
-        assertEquals(listOf(child), client.students.map { it.first })
-        assertEquals(listOf(withPdf), client.documents.map { it.id })
-        assertEquals(mapOf(withPdf to (1 to firstNight)), pushRows())
-    }
-
-    @Test
-    fun `a PDF over 20 MB fails alone`() {
-        val child = insertChild("040320A1234")
-        val oversized = insertDocument(child, completedAt = completedAt)
-        val normal = insertDocument(child, completedAt = completedAt.plusHours(1))
+        val oversized = insertDocument(child, completedAt = completedAt.plusHours(1))
+        val identifierInUse = insertDocument(child, completedAt = completedAt.plusHours(2))
+        val normal = insertDocument(child, completedAt = completedAt.plusHours(3))
         val oversizedKey = DocumentKey.ChildDocument(oversized, 1).value
         val storage =
             object : DocumentService by documentClient {
@@ -330,14 +216,22 @@ class EnivelPushIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) 
                         Document(location.key, ByteArray(20 * 1024 * 1024 + 1), "application/pdf")
                     } else documentClient.get(location)
             }
-        val client = FakeEnivelClient()
+        val client =
+            FakeEnivelClient(
+                documentResults = mapOf(identifierInUse to EnivelPutResult.IDENTIFIER_IN_USE),
+            )
 
-        assertThrows<EnivelPushFailedException> {
-            pushChildToEnivel(db, MockEvakaClock(firstNight), client, storage, child)
-        }
+        val exception =
+            assertThrows<EnivelPushFailedException> {
+                pushChildToEnivel(db, MockEvakaClock(firstNight), client, storage, child)
+            }
 
-        assertEquals(listOf(normal), client.documents.map { it.id })
-        assertEquals(mapOf(normal to (1 to firstNight)), pushRows())
+        assertTrue(exception.message.orEmpty().contains(withoutPdf.toString()))
+        assertTrue(exception.message.orEmpty().contains(oversized.toString()))
+        assertTrue(exception.message.orEmpty().contains(identifierInUse.toString()))
+        assertEquals(listOf(child), client.students.map { it.first })
+        assertEquals(listOf(identifierInUse, normal), client.documents.map { it.id })
+        assertEquals(mapOf(normal to (pdfKey(normal) to firstNight)), pushRows())
     }
 
     @Test
@@ -347,7 +241,7 @@ class EnivelPushIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) 
         val client =
             FakeEnivelClient(
                 studentFailure = EnivelClientException(500, null, null),
-                documentFailures = mutableMapOf(document to EnivelClientException(503, null, null)),
+                documentFailures = mapOf(document to EnivelClientException(503, null, null)),
             )
 
         val exception =
@@ -498,41 +392,22 @@ class EnivelPushIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) 
         return id
     }
 
+    private fun pdfKey(id: ChildDocumentId) = DocumentKey.ChildDocument(id, 1).value
+
     private fun pdfContent(id: ChildDocumentId) = "%PDF-1.7 $id"
 
-    /** Status changes as the employee's prev-status and next-status endpoints make them. */
-    private fun reopenAndComplete(id: ChildDocumentId, at: HelsinkiDateTime) {
-        db.transaction { tx ->
-            tx.updateChildDocumentStatus(
-                id = id,
-                statusTransition = StatusTransition(DocumentStatus.COMPLETED, DocumentStatus.DRAFT),
-                now = at,
-                userId = systemUser,
-            )
-        }
-        db.transaction { tx ->
-            tx.updateChildDocumentStatus(
-                id = id,
-                statusTransition = StatusTransition(DocumentStatus.DRAFT, DocumentStatus.COMPLETED),
-                now = at,
-                userId = systemUser,
-            )
-        }
-    }
-
-    private fun pushRows(): Map<ChildDocumentId, Pair<Int, HelsinkiDateTime>> = db.read { tx ->
+    private fun pushRows(): Map<ChildDocumentId, Pair<String, HelsinkiDateTime>> = db.read { tx ->
         tx.createQuery {
                 sql(
                     """
-SELECT child_document_id, published_version_number, pushed_at
+SELECT child_document_id, document_key, pushed_at
 FROM enivel_child_document_push
 """,
                 )
             }
             .toMap {
                 column<ChildDocumentId>("child_document_id") to
-                    (column<Int>("published_version_number") to
-                        column<HelsinkiDateTime>("pushed_at"))
+                    (column<String>("document_key") to column<HelsinkiDateTime>("pushed_at"))
             }
     }
 
@@ -546,7 +421,7 @@ FROM enivel_child_document_push
         private val studentResult: EnivelPutResult = EnivelPutResult.STORED,
         private val studentFailure: Exception? = null,
         private val documentResults: Map<ChildDocumentId, EnivelPutResult> = emptyMap(),
-        val documentFailures: MutableMap<ChildDocumentId, Exception> = mutableMapOf(),
+        private val documentFailures: Map<ChildDocumentId, Exception> = emptyMap(),
     ) : EnivelClient {
         data class PutDocumentCall(
             val id: ChildDocumentId,

@@ -47,6 +47,7 @@ test.describe('Employee - Document templates', () => {
     const nav = new EmployeeNav(page)
     await nav.openAndClickDropdownMenuItem('document-templates')
     const templates = new DocumentTemplatesListPage(page)
+    await expect(templates.enivelPushNowButton).toBeVisible()
 
     const jsonPath = await templates.templateRow(template.name).exportToPath()
     // oxlint-disable-next-line typescript/no-unsafe-assignment
@@ -112,49 +113,20 @@ test.describe('Employee - Document templates', () => {
     await modal.deletionRetentionBasisPlacementEnd.waitUntilChecked(false)
   })
 
-  test('The eNivel push button is not shown without the eNivel integration', async () => {
-    const nav = new EmployeeNav(page)
-    await nav.openAndClickDropdownMenuItem('document-templates')
-    const templates = new DocumentTemplatesListPage(page)
+  test('Documents of a published template are marked for eNivel after confirmation', async () => {
+    const template = await Fixture.documentTemplate({
+      published: true
+    }).save()
 
-    await expect(templates.createNewButton).toBeVisible()
-    await expect(templates.enivelPushNowButton).toBeHidden()
-  })
+    await page.goto(`${config.employeeUrl}/document-templates/${template.id}`)
+    const editor = new DocumentTemplateEditorPage(page)
+    await editor.enivelPushCheckbox.waitUntilChecked(false)
 
-  test.describe('with the eNivel integration', () => {
-    test.use({
-      evakaOptions: {
-        employeeCustomizations: {
-          featureFlags: {
-            enivelIntegration: true
-          }
-        }
-      }
-    })
+    await editor.enivelPushCheckbox.click()
+    await editor.enivelPushConfirmationModal.submit()
+    await editor.enivelPushCheckbox.waitUntilChecked(true)
 
-    test('Documents of a published template are marked for eNivel after confirmation', async () => {
-      const template = await Fixture.documentTemplate({
-        published: true
-      }).save()
-
-      await page.goto(`${config.employeeUrl}/document-templates/${template.id}`)
-      const editor = new DocumentTemplateEditorPage(page)
-      await editor.enivelPushCheckbox.waitUntilChecked(false)
-
-      await editor.enivelPushCheckbox.click()
-      await editor.enivelPushConfirmationModal.submit()
-      await editor.enivelPushCheckbox.waitUntilChecked(true)
-
-      await page.reload()
-      await editor.enivelPushCheckbox.waitUntilChecked(true)
-    })
-
-    test('The eNivel push button is shown on the templates list page', async () => {
-      const nav = new EmployeeNav(page)
-      await nav.openAndClickDropdownMenuItem('document-templates')
-      const templates = new DocumentTemplatesListPage(page)
-
-      await expect(templates.enivelPushNowButton).toBeVisible()
-    })
+    await page.reload()
+    await editor.enivelPushCheckbox.waitUntilChecked(true)
   })
 })

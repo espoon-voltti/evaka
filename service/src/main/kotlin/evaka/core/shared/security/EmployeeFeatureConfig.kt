@@ -20,4 +20,5 @@ data class EmployeeFeatureConfig(
     val allowEnglishChildDocumentsForAllTypes: Boolean,
     val messageSupportEmail: String?,
     val mcpServerEnabled: Boolean,
+    val enivelIntegrationEnabled: Boolean,
 )

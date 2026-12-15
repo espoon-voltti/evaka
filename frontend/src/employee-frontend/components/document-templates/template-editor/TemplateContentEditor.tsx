@@ -235,6 +235,7 @@ const BasicsSection = React.memo(function BasicsSection({
   editingAllowed: boolean
 }) {
   const { i18n } = useTranslation()
+  const { featureConfig } = useContext(UserContext)
   const { setErrorMessage } = useContext(UIContext)
   const [editing, setEditing] = useState(false)
   const [confirmingEnivelPush, setConfirmingEnivelPush] = useState(false)
@@ -318,7 +319,7 @@ const BasicsSection = React.memo(function BasicsSection({
                 label: 'Asiakirja arkistoitavissa',
                 value: template.archiveExternally ? 'Kyllä' : 'Ei'
               },
-              ...(featureFlags.enivelIntegration &&
+              ...(featureConfig?.enivelIntegrationEnabled &&
               getDocumentCategory(template.type) !== 'decision'
                 ? [
                     {

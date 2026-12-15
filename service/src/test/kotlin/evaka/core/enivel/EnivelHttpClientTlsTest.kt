@@ -61,19 +61,9 @@ class EnivelHttpClientTlsTest {
         server.enqueue(MockResponse().setResponseCode(200).setBody("""{"known":[]}"""))
 
         assertEquals(emptySet(), client.getKnownChildren(listOf(Sensitive("010118A9996"))))
-        assertEquals(
-            listOf(clientIdentity.certificate),
-            server.takeRequest().handshake!!.peerCertificates,
-        )
-    }
-
-    @Test
-    fun `certificate mode does not send the dev header`() {
-        val client = certificateModeClient(Identity.selfSigned("EC", "CN=evaka-enivel-test-client"))
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"known":[]}"""))
-
-        assertEquals(emptySet(), client.getKnownChildren(listOf(Sensitive("010118A9996"))))
-        assertNull(server.takeRequest().getHeader("X-Enivel-Dev-Source"))
+        val request = server.takeRequest()
+        assertEquals(listOf(clientIdentity.certificate), request.handshake!!.peerCertificates)
+        assertNull(request.getHeader("X-Enivel-Dev-Source"))
     }
 
     @Test

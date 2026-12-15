@@ -2843,7 +2843,7 @@ CREATE TABLE public.enivel_child_document_push (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     child_document_id uuid NOT NULL,
     pushed_at timestamp with time zone NOT NULL,
-    published_version_number integer NOT NULL
+    document_key text NOT NULL
 );
 
 -- Name: family_contact; Type: TABLE; Schema: public

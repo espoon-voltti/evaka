@@ -50,13 +50,12 @@ data class EnivelDueDocument(
     val id: ChildDocumentId,
     val title: String,
     val documentDate: LocalDate,
-    val versionNumber: Int,
     val documentKey: String,
 )
 
 /**
- * The child's documents to push: completed, of a template with eNivel push on, with a PDF of the
- * latest published version, and not pushed since that version or since their last status change.
+ * The child's documents to push: completed, of a template with eNivel push on, and with a PDF of
+ * the latest published version that is not the PDF pushed last.
  */
 fun Database.Read.getChildDocumentsDueForEnivel(childId: ChildId): List<EnivelDueDocument> =
     createQuery {
@@ -66,12 +65,11 @@ SELECT
     cd.id,
     dt.name AS title,
     (cd.status_modified_at AT TIME ZONE 'Europe/Helsinki')::date AS document_date,
-    latest.version_number,
     latest.document_key
 FROM child_document cd
 JOIN document_template dt ON dt.id = cd.template_id
 JOIN LATERAL (
-    SELECT v.version_number, v.document_key
+    SELECT v.document_key
     FROM child_document_published_version v
     WHERE v.child_document_id = cd.id
     ORDER BY v.version_number DESC
@@ -82,30 +80,26 @@ WHERE cd.child_id = ${bind(childId)}
 AND dt.enivel_push
 AND cd.status = 'COMPLETED'
 AND latest.document_key IS NOT NULL
-AND (
-    ep.id IS NULL
-    OR ep.published_version_number < latest.version_number
-    OR cd.status_modified_at > ep.pushed_at
-)
+AND ep.document_key IS DISTINCT FROM latest.document_key
 ORDER BY cd.status_modified_at, cd.id
 """,
         )
     }
     .toList<EnivelDueDocument>()
 
-/** Records the push of [versionNumber] at [now], replacing the document's earlier record. */
+/** Records the push of the PDF [documentKey] at [now], replacing the document's earlier record. */
 fun Database.Transaction.markChildDocumentPushedToEnivel(
     id: ChildDocumentId,
-    versionNumber: Int,
+    documentKey: String,
     now: HelsinkiDateTime,
 ) {
     createUpdate {
         sql(
             """
-INSERT INTO enivel_child_document_push (child_document_id, published_version_number, pushed_at)
-VALUES (${bind(id)}, ${bind(versionNumber)}, ${bind(now)})
+INSERT INTO enivel_child_document_push (child_document_id, document_key, pushed_at)
+VALUES (${bind(id)}, ${bind(documentKey)}, ${bind(now)})
 ON CONFLICT (child_document_id) DO UPDATE SET
-    published_version_number = excluded.published_version_number,
+    document_key = excluded.document_key,
     pushed_at = excluded.pushed_at
 """,
         )

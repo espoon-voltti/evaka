@@ -343,6 +343,8 @@ data class Section(
 enum class ChildDocumentType(
     val statuses: List<DocumentStatus>,
     val manuallyPublishable: Boolean,
+    // The constraint check$enivel_push_not_for_decisions on document_template lists the decision
+    // types by name, so a new decision type needs a migration that adds it there
     val decision: Boolean,
     val autoCompleteAtEndOfValidity: Boolean,
 ) : DatabaseEnum {

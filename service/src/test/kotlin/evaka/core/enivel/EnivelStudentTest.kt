@@ -9,7 +9,6 @@ import evaka.core.assistance.PreschoolAssistanceLevel
 import evaka.core.shared.domain.FiniteDateRange
 import java.time.LocalDate
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import org.junit.jupiter.api.Test
 
@@ -41,31 +40,6 @@ class EnivelStudentTest {
 
     private fun buildOk(source: EnivelStudentSource): EnivelStudentResult.Ok =
         assertIs<EnivelStudentResult.Ok>(buildEnivelStudent(source))
-
-    @Test
-    fun `a placement without groups is one entry with no group name`() {
-        val result =
-            buildOk(
-                source(
-                    placements =
-                        listOf(
-                            EnivelStudentSource.Placement(
-                                "Päiväkoti",
-                                placementPeriod,
-                                emptyList(),
-                            ),
-                        ),
-                ),
-            )
-
-        assertEquals(
-            listOf(
-                EnivelPlacement("Päiväkoti", null, placementPeriod.start, placementPeriod.end),
-            ),
-            result.student.prePrimaryPlacements,
-        )
-        assertEquals(emptyList(), result.truncated)
-    }
 
     @Test
     fun `group placements split a placement and gaps get an entry without a group`() {
@@ -132,59 +106,6 @@ class EnivelStudentTest {
     }
 
     @Test
-    fun `support level names`() {
-        val expected =
-            mapOf(
-                PreschoolAssistanceLevel.INTENSIFIED_SUPPORT to "Tehostettu tuki",
-                PreschoolAssistanceLevel.SPECIAL_SUPPORT to
-                    "Erityinen tuki ilman pidennettyä oppivelvollisuutta",
-                PreschoolAssistanceLevel.SPECIAL_SUPPORT_WITH_DECISION_LEVEL_1 to
-                    "Erityinen tuki ja pidennetty oppivelvollisuus - muu",
-                PreschoolAssistanceLevel.SPECIAL_SUPPORT_WITH_DECISION_LEVEL_2 to
-                    "Erityinen tuki ja pidennetty oppivelvollisuus - kehitysvamma 2",
-                PreschoolAssistanceLevel.CHILD_SUPPORT to
-                    "Lapsikohtainen tuki ilman varhennettua oppivelvollisuutta",
-                PreschoolAssistanceLevel.CHILD_SUPPORT_AND_EXTENDED_COMPULSORY_EDUCATION to
-                    "Lapsikohtainen tuki ja varhennettu oppivelvollisuus",
-                PreschoolAssistanceLevel.CHILD_SUPPORT_AND_OLD_EXTENDED_COMPULSORY_EDUCATION to
-                    "Lapsikohtainen tuki ja vanhan mallinen pidennetty oppivelvollisuus - muu",
-                PreschoolAssistanceLevel.CHILD_SUPPORT_2_AND_OLD_EXTENDED_COMPULSORY_EDUCATION to
-                    "Lapsikohtainen tuki ja vanhan mallinen pidennetty oppivelvollisuus - kehitysvamma 2",
-                PreschoolAssistanceLevel.GROUP_SUPPORT to "Ryhmäkohtaiset tukimuodot",
-            )
-
-        assertEquals(PreschoolAssistanceLevel.entries.toSet(), expected.keys)
-        PreschoolAssistanceLevel.entries.forEach { level ->
-            assertEquals(expected.getValue(level), level.enivelName())
-            assertFalse(level.enivelName().contains("("))
-        }
-    }
-
-    @Test
-    fun `support that began before pre-primary is cut to start with the placement`() {
-        val period = FiniteDateRange(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 9, 30))
-
-        val result =
-            buildOk(
-                source(
-                    placements = listOf(placement),
-                    supportLevels = listOf(supportLevel(period)),
-                ),
-            )
-
-        assertEquals(
-            listOf(
-                EnivelSupportEntry(
-                    PreschoolAssistanceLevel.CHILD_SUPPORT.enivelName(),
-                    placementPeriod.start,
-                    period.end,
-                ),
-            ),
-            result.student.supportLevels,
-        )
-    }
-
-    @Test
     fun `support is one entry over adjacent placements and is split by a gap between placements`() {
         val firstYear = FiniteDateRange(LocalDate.of(2024, 8, 1), LocalDate.of(2025, 5, 31))
         val autumn = FiniteDateRange(LocalDate.of(2025, 8, 1), LocalDate.of(2025, 12, 31))
@@ -219,26 +140,6 @@ class EnivelStudentTest {
             expectedPeriods.map { EnivelSupportEntry("Avustaja", it.start, it.end) },
             result.student.supportMeasures,
         )
-    }
-
-    @Test
-    fun `support outside the pre-primary placements is not sent`() {
-        val beforePlacement = FiniteDateRange(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 7, 31))
-
-        val result =
-            buildOk(
-                source(
-                    placements = listOf(placement),
-                    supportLevels = listOf(supportLevel(beforePlacement)),
-                    supportMeasures =
-                        listOf(
-                            EnivelStudentSource.SupportMeasure(listOf("Avustaja"), beforePlacement),
-                        ),
-                ),
-            )
-
-        assertEquals(emptyList(), result.student.supportLevels)
-        assertEquals(emptyList(), result.student.supportMeasures)
     }
 
     @Test

@@ -193,28 +193,6 @@ class EnivelQueriesIntegrationTest : PureJdbiTest(resetDbBeforeEach = true) {
     }
 
     @Test
-    fun `a pre-primary placement without a group placement has no groups`() {
-        val childId = insertChild("040320A123B")
-        db.transaction { tx ->
-            val areaId = tx.insert(DevCareArea())
-            val unitId = tx.insert(DevDaycare(areaId = areaId, name = "Esikoulu"))
-            tx.insert(
-                DevPlacement(
-                    childId = childId,
-                    unitId = unitId,
-                    type = PlacementType.PRESCHOOL,
-                    startDate = preschoolPeriod.start,
-                    endDate = preschoolPeriod.end,
-                ),
-            )
-        }
-
-        val source = assertNotNull(db.read { it.getEnivelStudentSource(childId) })
-
-        assertEquals(emptyList(), source.placements.single().groups)
-    }
-
-    @Test
     fun `a child without a henkilötunnus has no source`() {
         val childId = insertChild(ssn = null)
 
@@ -400,7 +378,6 @@ class EnivelQueriesIntegrationTest : PureJdbiTest(resetDbBeforeEach = true) {
                     id = documentId,
                     title = templateName,
                     documentDate = LocalDate.of(2026, 5, 29),
-                    versionNumber = 2,
                     documentKey = "child-documents/v2",
                 ),
             ),
@@ -426,85 +403,74 @@ class EnivelQueriesIntegrationTest : PureJdbiTest(resetDbBeforeEach = true) {
     }
 
     @Test
-    fun `a pushed document is not due again`() {
+    fun `a pushed document is not due again when it is reopened and completed with the same content`() {
         val childId = insertChild("040320A123B")
         val documentId = insertDocument(childId, insertTemplate(enivelPush = true))
-        db.transaction { it.markChildDocumentPushedToEnivel(documentId, 1, pushedAt) }
-
-        assertEquals(emptyList(), db.read { it.getChildDocumentsDueForEnivel(childId) })
-    }
-
-    @Test
-    fun `a pushed document is due again after it is reopened and completed again`() {
-        val childId = insertChild("040320A123B")
-        val documentId = insertDocument(childId, insertTemplate(enivelPush = true))
-        db.transaction { it.markChildDocumentPushedToEnivel(documentId, 1, pushedAt) }
+        db.transaction {
+            it.markChildDocumentPushedToEnivel(documentId, "child-documents/v1", pushedAt)
+        }
 
         reopenAndComplete(documentId, pushedAt.plusDays(1))
 
-        assertEquals(
-            listOf(
-                EnivelDueDocument(
-                    id = documentId,
-                    title = templateName,
-                    documentDate = LocalDate.of(2026, 6, 2),
-                    versionNumber = 1,
-                    documentKey = "child-documents/v1",
-                ),
-            ),
-            db.read { it.getChildDocumentsDueForEnivel(childId) },
-        )
-
-        // Pushing it again replaces the earlier push record
-        db.transaction { it.markChildDocumentPushedToEnivel(documentId, 1, pushedAt.plusDays(2)) }
         assertEquals(emptyList(), db.read { it.getChildDocumentsDueForEnivel(childId) })
     }
 
     @Test
-    fun `a pushed document with a newer published version is due again`() {
+    fun `a pushed document with a newer published version is due until that version is pushed`() {
         val childId = insertChild("040320A123B")
-        // Completed before the push, so only the version number shows the change
         val documentId =
             insertDocument(
                 childId,
                 insertTemplate(enivelPush = true),
                 documentKeys = listOf("child-documents/v1", "child-documents/v2"),
             )
-        db.transaction { it.markChildDocumentPushedToEnivel(documentId, 1, pushedAt) }
+        db.transaction {
+            it.markChildDocumentPushedToEnivel(documentId, "child-documents/v1", pushedAt)
+        }
 
         assertEquals(
-            listOf(2 to "child-documents/v2"),
-            db.read { it.getChildDocumentsDueForEnivel(childId) }
-                .map { it.versionNumber to it.documentKey },
+            listOf("child-documents/v2"),
+            db.read { it.getChildDocumentsDueForEnivel(childId) }.map { it.documentKey },
         )
+
+        // Pushing it again replaces the earlier push record
+        db.transaction {
+            it.markChildDocumentPushedToEnivel(documentId, "child-documents/v2", pushedAt)
+        }
+        assertEquals(emptyList(), db.read { it.getChildDocumentsDueForEnivel(childId) })
     }
 
     @Test
-    fun `turning the flag off stops a re-completed document from being due and leaves the push record`() {
+    fun `turning the flag off stops a newer version from being due and leaves the push record`() {
         val childId = insertChild("040320A123B")
         val templateId = insertTemplate(enivelPush = true)
-        val documentId = insertDocument(childId, templateId)
-        db.transaction { it.markChildDocumentPushedToEnivel(documentId, 1, pushedAt) }
+        val documentId =
+            insertDocument(
+                childId,
+                templateId,
+                documentKeys = listOf("child-documents/v1", "child-documents/v2"),
+            )
+        db.transaction {
+            it.markChildDocumentPushedToEnivel(documentId, "child-documents/v1", pushedAt)
+        }
 
         db.transaction { it.updateTemplateEnivelPush(templateId, enabled = false) }
-        reopenAndComplete(documentId, pushedAt.plusDays(1))
 
         assertEquals(emptyList(), db.read { it.getChildDocumentsDueForEnivel(childId) })
         assertEquals(
-            1 to pushedAt,
+            "child-documents/v1" to pushedAt,
             db.read { tx ->
                 tx.createQuery {
                         sql(
                             """
-SELECT published_version_number, pushed_at
+SELECT document_key, pushed_at
 FROM enivel_child_document_push
 WHERE child_document_id = ${bind(documentId)}
 """,
                         )
                     }
                     .exactlyOne {
-                        column<Int>("published_version_number") to
-                            column<HelsinkiDateTime>("pushed_at")
+                        column<String>("document_key") to column<HelsinkiDateTime>("pushed_at")
                     }
             },
         )

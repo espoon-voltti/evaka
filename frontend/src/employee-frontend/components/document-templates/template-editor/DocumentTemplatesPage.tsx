@@ -4,7 +4,7 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import orderBy from 'lodash/orderBy'
-import React, { useMemo, useState } from 'react'
+import React, { useContext, useMemo, useState } from 'react'
 import styled from 'styled-components'
 import { Link } from 'wouter'
 
@@ -39,7 +39,6 @@ import {
 import { DateRangePickerF } from 'lib-components/molecules/date-picker/DateRangePicker'
 import { H1, InformationText, Label } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
-import { featureFlags } from 'lib-customizations/employee'
 import {
   faCheck,
   faCopy,
@@ -52,6 +51,7 @@ import {
 
 import { exportTemplate } from '../../../generated/api-clients/document'
 import { useTranslation } from '../../../state/i18n'
+import { UserContext } from '../../../state/user'
 import { renderResult } from '../../async-rendering'
 import { FlexRow } from '../../common/styled/containers'
 import {
@@ -226,6 +226,7 @@ const filtersForm = object({
 export default React.memo(function DocumentTemplatesPage() {
   const { i18n } = useTranslation()
   const t = i18n.documentTemplates
+  const { featureConfig } = useContext(UserContext)
 
   const templates = useQueryResult(documentTemplateSummariesQuery())
 
@@ -353,7 +354,7 @@ export default React.memo(function DocumentTemplatesPage() {
           </FixedSpaceRow>
         </FixedSpaceColumn>
         <Gap />
-        {featureFlags.enivelIntegration && (
+        {featureConfig?.enivelIntegrationEnabled && (
           <>
             <EnivelPushNow />
             <Gap />

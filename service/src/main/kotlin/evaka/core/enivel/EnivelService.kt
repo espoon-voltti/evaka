@@ -5,6 +5,7 @@
 package evaka.core.enivel
 
 import evaka.core.EnivelEnv
+import evaka.core.Sensitive
 import evaka.core.identity.isValidSSN
 import evaka.core.s3.DocumentKey
 import evaka.core.s3.DocumentService
@@ -16,6 +17,7 @@ import evaka.core.shared.async.AsyncJobType
 import evaka.core.shared.async.removeUnclaimedJobs
 import evaka.core.shared.db.Database
 import evaka.core.shared.domain.EvakaClock
+import evaka.core.shared.domain.HelsinkiDateTime
 import fi.espoo.voltti.logging.loggers.info
 import fi.espoo.voltti.logging.loggers.warn
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -117,7 +119,7 @@ fun planEnivelPush(
         "Planned ${knownChildIds.size} eNivel push jobs (candidates: ${candidates.size})"
     }
 
-    // Thrown only now, so that the children of the batches that succeeded are pushed tonight
+    // Thrown only now, so that the children of the batches that succeeded are still planned
     firstFailure?.let { throw it }
 }
 
@@ -126,20 +128,15 @@ private fun isAcceptedByEnivel(ssn: String): Boolean =
     isValidSSN(ssn) && ssn.substring(7, 10).toInt() >= 2
 
 private fun logKnownChildrenFailure(batchIndex: Int, batchSize: Int, failure: Exception) {
-    val exception = failure.javaClass.simpleName
-    val clientFailure = failure as? EnivelClientException
+    val description = FailureDescription(failure)
     logger.warn(
         mapOf(
             "eventCode" to "ENIVEL_KNOWN_CHILDREN_FAILED",
             "batchIndex" to batchIndex,
             "batchSize" to batchSize,
-            "exception" to exception,
-            "status" to clientFailure?.status,
-            "problemType" to clientFailure?.problemType,
-        ),
+        ) + description.fields,
     ) {
-        "eNivel known-students question $batchIndex ($batchSize candidates) failed: $exception" +
-            (clientFailure?.let { " status ${it.status}, type ${it.problemType}" } ?: "")
+        "eNivel known-students question $batchIndex ($batchSize candidates) failed: $description"
     }
 }
 
@@ -155,10 +152,6 @@ fun pushChildToEnivel(
     documentClient: DocumentService,
     childId: ChildId,
 ) {
-    // Taken before the due documents are read: a document re-completed during this run then has a
-    // later status change than its recorded push, and is due again the next night
-    val now = clock.now()
-
     val source = db.read { it.getEnivelStudentSource(childId) }
     if (source == null) {
         logger.info(mapOf("eventCode" to "ENIVEL_STUDENT_SOURCE_MISSING", "childId" to childId)) {
@@ -167,45 +160,110 @@ fun pushChildToEnivel(
         return
     }
 
-    var firstFailure: Exception? = null
-    var studentFailed = false
-    var studentStored = false
-    when (val student = buildEnivelStudent(source)) {
-        is EnivelStudentResult.Unsendable -> logStudentUnsendable(childId, student.reason)
-        is EnivelStudentResult.Ok -> {
-            if (student.truncated.isNotEmpty()) {
-                logger.warn(
-                    mapOf(
-                        "eventCode" to "ENIVEL_STUDENT_TRUNCATED",
-                        "childId" to childId,
-                        "fields" to student.truncated,
-                    ),
-                ) {
-                    "eNivel student record of child $childId was cut to fit: ${student.truncated}"
-                }
-            }
-            try {
-                when (client.putStudent(childId, student.student)) {
-                    EnivelPutResult.STORED -> studentStored = true
-                    EnivelPutResult.STUDENT_NOT_KNOWN -> {
-                        logStudentNotKnown(childId)
-                        return
-                    }
-                    EnivelPutResult.IDENTIFIER_IN_USE ->
-                        logStudentUnsendable(childId, "identifier-in-use")
-                }
-            } catch (e: Exception) {
-                logPushFailure("ENIVEL_STUDENT_PUSH_FAILED", childId, null, e)
-                firstFailure = e
-                studentFailed = true
-            }
-        }
+    val student = pushStudentRecord(client, childId, source)
+    if (student == StudentPush.Refused) return
+
+    val documents = pushDueDocuments(db, client, documentClient, childId, source.ssn, clock.now())
+
+    val studentStored = student == StudentPush.Stored
+    logger.info(
+        mapOf(
+            "eventCode" to "ENIVEL_CHILD_PUSHED",
+            "childId" to childId,
+            "studentStored" to studentStored,
+            "documentIds" to documents.pushedIds,
+        ),
+    ) {
+        "eNivel push of child $childId: student record stored: $studentStored, documents pushed: ${documents.pushedIds}"
     }
 
-    val documents = db.read { it.getChildDocumentsDueForEnivel(childId) }
-    val pushedDocumentIds = mutableListOf<ChildDocumentId>()
-    val failedDocumentIds = mutableListOf<ChildDocumentId>()
-    for (document in documents) {
+    val studentFailure = (student as? StudentPush.Failed)?.failure
+    val firstFailure = studentFailure ?: documents.firstFailure
+    if (firstFailure != null) {
+        throw EnivelPushFailedException(
+            childId,
+            studentFailed = studentFailure != null,
+            documents.failedIds,
+            firstFailure,
+        )
+    }
+}
+
+private sealed interface StudentPush {
+    data object Stored : StudentPush
+
+    /** The record cannot be built from the child's data. The documents are still sent. */
+    data object Unsendable : StudentPush
+
+    /** eNivel does not take this child's data, so the documents are not sent either. */
+    data object Refused : StudentPush
+
+    /** The documents are still sent. */
+    data class Failed(val failure: Exception) : StudentPush
+}
+
+private fun pushStudentRecord(
+    client: EnivelClient,
+    childId: ChildId,
+    source: EnivelStudentSource,
+): StudentPush {
+    val student =
+        when (val result = buildEnivelStudent(source)) {
+            is EnivelStudentResult.Unsendable -> {
+                logStudentUnsendable(childId, result.reason)
+                return StudentPush.Unsendable
+            }
+            is EnivelStudentResult.Ok -> result
+        }
+    if (student.truncated.isNotEmpty()) {
+        logger.warn(
+            mapOf(
+                "eventCode" to "ENIVEL_STUDENT_TRUNCATED",
+                "childId" to childId,
+                "fields" to student.truncated,
+            ),
+        ) {
+            "eNivel student record of child $childId was cut to fit: ${student.truncated}"
+        }
+    }
+    return try {
+        when (client.putStudent(childId, student.student)) {
+            EnivelPutResult.STORED -> StudentPush.Stored
+            EnivelPutResult.STUDENT_NOT_KNOWN -> {
+                logStudentNotKnown(childId)
+                StudentPush.Refused
+            }
+            // eNivel ties the henkilötunnus to another student record, and the documents carry
+            // only the henkilötunnus, so they could be filed under that record
+            EnivelPutResult.IDENTIFIER_IN_USE -> {
+                logStudentUnsendable(childId, "identifier-in-use")
+                StudentPush.Refused
+            }
+        }
+    } catch (e: Exception) {
+        logPushFailure("ENIVEL_STUDENT_PUSH_FAILED", childId, null, e)
+        StudentPush.Failed(e)
+    }
+}
+
+private class DocumentsPush(
+    val pushedIds: List<ChildDocumentId>,
+    val failedIds: List<ChildDocumentId>,
+    val firstFailure: Exception?,
+)
+
+private fun pushDueDocuments(
+    db: Database.Connection,
+    client: EnivelClient,
+    documentClient: DocumentService,
+    childId: ChildId,
+    ssn: Sensitive<String>,
+    now: HelsinkiDateTime,
+): DocumentsPush {
+    val pushedIds = mutableListOf<ChildDocumentId>()
+    val failedIds = mutableListOf<ChildDocumentId>()
+    var firstFailure: Exception? = null
+    for (document in db.read { it.getChildDocumentsDueForEnivel(childId) }) {
         try {
             val pdf =
                 documentClient
@@ -214,16 +272,16 @@ fun pushChildToEnivel(
             if (pdf.size > MAX_PDF_BYTES) throw EnivelPdfTooLargeException(document.id, pdf.size)
             val metadata =
                 EnivelDocumentMetadata(
-                    socialSecurityNumber = source.ssn,
+                    socialSecurityNumber = ssn,
                     title = document.title.withoutControlCharacters().take(MAX_TITLE_LENGTH),
                     documentDate = document.documentDate,
                 )
             when (client.putDocument(document.id, metadata, pdf)) {
                 EnivelPutResult.STORED -> {
                     db.transaction {
-                        it.markChildDocumentPushedToEnivel(document.id, document.versionNumber, now)
+                        it.markChildDocumentPushedToEnivel(document.id, document.documentKey, now)
                     }
-                    pushedDocumentIds += document.id
+                    pushedIds += document.id
                 }
                 EnivelPutResult.STUDENT_NOT_KNOWN -> {
                     logStudentNotKnown(childId)
@@ -235,25 +293,10 @@ fun pushChildToEnivel(
         } catch (e: Exception) {
             logPushFailure("ENIVEL_DOCUMENT_PUSH_FAILED", childId, document.id, e)
             firstFailure = firstFailure ?: e
-            failedDocumentIds += document.id
+            failedIds += document.id
         }
     }
-
-    logger.info(
-        mapOf(
-            "eventCode" to "ENIVEL_CHILD_PUSHED",
-            "childId" to childId,
-            "studentStored" to studentStored,
-            "documentIds" to pushedDocumentIds,
-        ),
-    ) {
-        "eNivel push of child $childId: student record stored: $studentStored, documents pushed: $pushedDocumentIds"
-    }
-
-    if (firstFailure != null) {
-        // The cause is not attached: only ids, class names and statuses may reach the log
-        throw EnivelPushFailedException(childId, studentFailed, failedDocumentIds, firstFailure)
-    }
+    return DocumentsPush(pushedIds, failedIds, firstFailure)
 }
 
 private fun logStudentUnsendable(childId: ChildId, reason: String) =
@@ -267,30 +310,40 @@ private fun logStudentUnsendable(childId: ChildId, reason: String) =
         "eNivel student record of child $childId cannot be sent: $reason"
     }
 
-/** Logs only ids, the exception's class and, from eNivel, the status and problem type. */
 private fun logPushFailure(
     eventCode: String,
     childId: ChildId,
     documentId: ChildDocumentId?,
     failure: Exception,
 ) {
-    val exception = failure.javaClass.simpleName
-    val clientFailure = failure as? EnivelClientException
+    val description = FailureDescription(failure)
     logger.warn(
-        mapOf(
-            "eventCode" to eventCode,
-            "childId" to childId,
-            "documentId" to documentId,
-            "exception" to exception,
-            "status" to clientFailure?.status,
-            "problemType" to clientFailure?.problemType,
-        ),
+        mapOf("eventCode" to eventCode, "childId" to childId, "documentId" to documentId) +
+            description.fields,
     ) {
         "eNivel push of child $childId" +
             (documentId?.let { ", document $it," } ?: "") +
-            " failed: $exception" +
-            (clientFailure?.let { " status ${it.status}, type ${it.problemType}" } ?: "")
+            " failed: $description"
     }
+}
+
+/**
+ * What may reach the log of a failure: the exception's class and, from eNivel, the status and
+ * problem type.
+ */
+private class FailureDescription(failure: Exception) {
+    private val exception = failure.javaClass.simpleName
+    private val clientFailure = failure as? EnivelClientException
+
+    val fields: Map<String, Any?> =
+        mapOf(
+            "exception" to exception,
+            "status" to clientFailure?.status,
+            "problemType" to clientFailure?.problemType,
+        )
+
+    override fun toString(): String =
+        exception + (clientFailure?.let { " status ${it.status}, type ${it.problemType}" } ?: "")
 }
 
 private fun logStudentNotKnown(childId: ChildId) =
@@ -306,6 +359,9 @@ private class EnivelPdfTooLargeException(documentId: ChildDocumentId, size: Int)
         "The PDF of child document $documentId is $size bytes, over eNivel's limit of $MAX_PDF_BYTES",
     )
 
+/**
+ * The cause is not attached: only ids, class names, statuses and problem types may reach the log.
+ */
 class EnivelPushFailedException(
     childId: ChildId,
     studentFailed: Boolean,
@@ -315,6 +371,5 @@ class EnivelPushFailedException(
     RuntimeException(
         "eNivel push of child $childId failed (student record failed: $studentFailed, " +
             "failed documents: $failedDocumentIds), first failure: " +
-            firstFailure.javaClass.simpleName +
-            ((firstFailure as? EnivelClientException)?.let { " status ${it.status}" } ?: ""),
+            FailureDescription(firstFailure),
     )

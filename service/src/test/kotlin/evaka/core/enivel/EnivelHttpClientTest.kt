@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import tools.jackson.module.kotlin.jacksonMapperBuilder
 
@@ -123,23 +124,10 @@ class EnivelHttpClientTest {
         assertEquals(setOf(hetu1), client.getKnownChildren(listOf(hetu1, hetu2)))
     }
 
-    @Test
-    fun `a known students response without the known list throws without the body`() {
-        server.enqueue(
-            MockResponse().setResponseCode(200).setBody("""{"unknown":["010118A9996"]}"""),
-        )
-
-        val exception =
-            assertThrows<IllegalStateException> {
-                val _ = client.getKnownChildren(listOf(hetu1))
-            }
-
-        assertFalse(exception.message!!.contains("010118A9996"))
-    }
-
-    @Test
-    fun `a known students response that is not JSON throws without the body`() {
-        server.enqueue(MockResponse().setResponseCode(200).setBody("010118A9996"))
+    @ParameterizedTest
+    @ValueSource(strings = ["""{"unknown":["010118A9996"]}""", "010118A9996"])
+    fun `a known students response without the known list throws without the body`(body: String) {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(body))
 
         val exception =
             assertThrows<IllegalStateException> {
@@ -196,26 +184,18 @@ class EnivelHttpClientTest {
         assertEquals(EnivelPutResult.STORED, putStudent())
     }
 
-    @Test
-    fun `409 student-not-known is returned as a value`() {
-        server.enqueue(
-            MockResponse()
-                .setResponseCode(409)
-                .setBody("""{"type":"https://example.com/problems/student-not-known"}"""),
-        )
+    @ParameterizedTest
+    @CsvSource(
+        "https://example.com/problems/student-not-known, STUDENT_NOT_KNOWN",
+        "https://enivel.fi/problems/social-security-number-in-use, IDENTIFIER_IN_USE",
+    )
+    fun `409 with a documented problem type is returned as a value`(
+        problemType: String,
+        expected: EnivelPutResult,
+    ) {
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"type":"$problemType"}"""))
 
-        assertEquals(EnivelPutResult.STUDENT_NOT_KNOWN, putDocument())
-    }
-
-    @Test
-    fun `409 social-security-number-in-use is identifier in use`() {
-        server.enqueue(
-            MockResponse()
-                .setResponseCode(409)
-                .setBody("""{"type":"https://enivel.fi/problems/social-security-number-in-use"}"""),
-        )
-
-        assertEquals(EnivelPutResult.IDENTIFIER_IN_USE, putDocument())
+        assertEquals(expected, putDocument())
     }
 
     @Test
@@ -275,22 +255,10 @@ class EnivelHttpClientTest {
         )
     }
 
-    @Test
-    fun `409 with a body that is not JSON throws`() {
-        server.enqueue(MockResponse().setResponseCode(409).setBody("Conflict"))
-
-        val exception =
-            assertThrows<EnivelClientException> {
-                val _ = putDocument()
-            }
-
-        assertEquals(409, exception.status)
-        assertNull(exception.problemType)
-    }
-
-    @Test
-    fun `409 without a problem type throws`() {
-        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"title":"Conflict"}"""))
+    @ParameterizedTest
+    @ValueSource(strings = ["Conflict", """{"title":"Conflict"}"""])
+    fun `409 without a problem type throws`(body: String) {
+        server.enqueue(MockResponse().setResponseCode(409).setBody(body))
 
         val exception =
             assertThrows<EnivelClientException> {
