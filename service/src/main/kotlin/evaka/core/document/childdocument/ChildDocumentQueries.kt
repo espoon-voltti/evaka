@@ -825,6 +825,11 @@ fun Database.Read.getChildDocumentsEligibleForArchival(
                 WHERE upper(dt.validity) <= ${bind(eligibleDate)}
                   AND dt.archive_externally = true
                   AND cd.archived_at IS NULL
+                  AND cd.status = 'COMPLETED'
+                  AND EXISTS (
+                      SELECT FROM child_document_latest_published_version v
+                      WHERE v.child_document_id = cd.id AND v.document_key IS NOT NULL
+                  )
                 ORDER BY cd.created_at
                 """,
     )
