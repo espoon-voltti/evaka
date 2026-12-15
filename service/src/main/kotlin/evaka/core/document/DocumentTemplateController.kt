@@ -352,6 +352,42 @@ class DocumentTemplateController(
             .also { Audit.DocumentTemplateUpdateValidity.log(targetId = AuditId(templateId)) }
     }
 
+    data class EnivelPushRequest(val enabled: Boolean)
+
+    @PutMapping("/{templateId}/enivel-push")
+    fun updateEnivelPush(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @PathVariable templateId: DocumentTemplateId,
+        @RequestBody body: EnivelPushRequest,
+    ) {
+        db.connect { dbc ->
+                dbc.transaction { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.DocumentTemplate.UPDATE_ENIVEL_PUSH,
+                        templateId,
+                    )
+                    val template =
+                        tx.getTemplate(templateId)
+                            ?: throw NotFound("Document template $templateId not found")
+                    if (body.enabled && template.type.decision) {
+                        throw BadRequest("eNivel push is not allowed for decision templates")
+                    }
+                    tx.updateTemplateEnivelPush(templateId, body.enabled)
+                }
+            }
+            .also {
+                Audit.DocumentTemplateUpdateEnivelPush.log(
+                    targetId = AuditId(templateId),
+                    meta = mapOf("enabled" to body.enabled),
+                )
+            }
+    }
+
     @PutMapping("/{templateId}/publish")
     fun publishTemplate(
         db: Database,

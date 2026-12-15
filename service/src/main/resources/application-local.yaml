@@ -35,6 +35,10 @@ evaka:
       url: ""
       user_id: ""
       xroad_client_id: ""
+    enivel:
+      enabled: true
+      url: http://localhost:8000/
+      dev_source: evaka-local
     invoice:
       send_codebtor: true
     sfi:

@@ -4,7 +4,7 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import orderBy from 'lodash/orderBy'
-import React, { useMemo, useState } from 'react'
+import React, { useContext, useMemo, useState } from 'react'
 import styled from 'styled-components'
 import { Link } from 'wouter'
 
@@ -26,6 +26,7 @@ import LocalDate from 'lib-common/local-date'
 import { useMutationResult, useQueryResult } from 'lib-common/query'
 import AddButton from 'lib-components/atoms/buttons/AddButton'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
+import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
 import { SelectF } from 'lib-components/atoms/dropdowns/Select'
 import { CheckboxF } from 'lib-components/atoms/form/Checkbox'
 import MultiSelect from 'lib-components/atoms/form/MultiSelect'
@@ -36,7 +37,7 @@ import {
   FixedSpaceRow
 } from 'lib-components/layout/flex-helpers'
 import { DateRangePickerF } from 'lib-components/molecules/date-picker/DateRangePicker'
-import { H1, Label } from 'lib-components/typography'
+import { H1, InformationText, Label } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
 import {
   faCheck,
@@ -50,11 +51,13 @@ import {
 
 import { exportTemplate } from '../../../generated/api-clients/document'
 import { useTranslation } from '../../../state/i18n'
+import { UserContext } from '../../../state/user'
 import { renderResult } from '../../async-rendering'
 import { FlexRow } from '../../common/styled/containers'
 import {
   deleteDocumentTemplateMutation,
   documentTemplateSummariesQuery,
+  planEnivelPushMutation,
   updateDocumentTemplateValidityMutation
 } from '../queries'
 
@@ -185,6 +188,24 @@ const TemplateRow = React.memo(function TemplateRow({
   )
 })
 
+const EnivelPushNow = React.memo(function EnivelPushNow() {
+  const { i18n } = useTranslation()
+  const t = i18n.documentTemplates.templatesPage
+
+  return (
+    <FixedSpaceColumn $spacing="xs" $alignItems="flex-end">
+      <MutateButton
+        mutation={planEnivelPushMutation}
+        onClick={() => undefined}
+        text={t.enivelPushNow}
+        textDone={t.enivelPushNowDone}
+        data-qa="enivel-push-now"
+      />
+      <InformationText>{t.enivelPushNowInfo}</InformationText>
+    </FixedSpaceColumn>
+  )
+})
+
 const FilterLabel = styled(Label)`
   min-width: 180px;
 `
@@ -205,6 +226,7 @@ const filtersForm = object({
 export default React.memo(function DocumentTemplatesPage() {
   const { i18n } = useTranslation()
   const t = i18n.documentTemplates
+  const { featureConfig } = useContext(UserContext)
 
   const templates = useQueryResult(documentTemplateSummariesQuery())
 
@@ -332,6 +354,12 @@ export default React.memo(function DocumentTemplatesPage() {
           </FixedSpaceRow>
         </FixedSpaceColumn>
         <Gap />
+        {featureConfig?.enivelIntegrationEnabled && (
+          <>
+            <EnivelPushNow />
+            <Gap />
+          </>
+        )}
         <FlexRow $justifyContent="flex-end">
           <AddButton
             flipped

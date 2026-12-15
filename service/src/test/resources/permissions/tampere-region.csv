@@ -103,6 +103,7 @@
 ;"Yksiköiden luku";READ_UNITS;x;x;x;x;x;x;;x;x;x;x
 ;"Yksikön luonti";CREATE_UNIT;x;;;;;;;;;;
 ;"Yksikön toimintojen luku";READ_UNIT_FEATURES;x;;;;;;;;;;
+;"eNivel-siirron käynnistys";PLAN_ENIVEL_PUSH;x;;;;;;;;;;
 Hakemus;Luku;READ;x;;x;;;x;;x;;;
 Hakemus;"Palveluohjauksen viestien luku";"READ_SERVICE_WORKER_ACCOUNT_MESSAGES";x;;;;;x;;;;;
 Hakemus;"Metadatan luku";READ_METADATA;x;;;;;;;;;;
@@ -460,6 +461,7 @@ Kerhokausi;Poisto;DELETE;x;;;;;;;;;;
 Asiakirjapohja;Luku;READ;x;;;;;;;;;;
 Asiakirjapohja;Kopiointi;COPY;x;;;;;;;;;;
 Asiakirjapohja;Muokkaus;UPDATE;x;;;;;;;;;;
+Asiakirjapohja;"eNivel-siirron muokkaus";UPDATE_ENIVEL_PUSH;x;;;;;;;;;;
 Asiakirjapohja;Poisto;DELETE;x;;;;;;;;;;
 Asiakirjapohja;"Julkaisun peruminen";FORCE_UNPUBLISH;x;;;;;;;;;;
 Maksupäätös;Luku;READ;x;;x;x;x;;;;;;

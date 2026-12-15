@@ -48,6 +48,7 @@ data class EvakaEnv(
     val aromiEnabled: Boolean,
     val archivalEnabled: Boolean,
     val nekkuEnabled: Boolean,
+    val enivelEnabled: Boolean,
     val forceUnpublishDocumentTemplateEnabled: Boolean,
     val allowSfiAdmins: Boolean,
     val asyncJobRunnerDisabled: Boolean,
@@ -92,6 +93,7 @@ data class EvakaEnv(
                         ?: env.lookup("evaka.integration.sarma.enabled")
                         ?: false,
                 nekkuEnabled = env.lookup("evaka.integration.nekku.enabled") ?: false,
+                enivelEnabled = env.lookup("evaka.integration.enivel.enabled") ?: false,
                 forceUnpublishDocumentTemplateEnabled =
                     env.lookup("evaka.not_for_prod.force_unpublish_document_template_enabled")
                         ?: false,
@@ -652,6 +654,48 @@ data class NekkuEnv(
                                     LocalDate.parse(env.lookup<String>(deliveryDatesBeforeKey)),
                             )
                     },
+            )
+        }
+    }
+}
+
+/** eNivel is reached either with a client certificate and key, or with a [devSource]. */
+data class EnivelEnv(
+    val url: URI,
+    val clientCertificatePem: String?,
+    val clientKeyPem: Sensitive<String>?,
+    /** Sent instead of a client certificate to a local eNivel, which trusts it as the source */
+    val devSource: String? = null,
+) {
+    init {
+        val certificateMode = clientCertificatePem != null && clientKeyPem != null
+        val anyPem = clientCertificatePem != null || clientKeyPem != null
+        check(if (devSource == null) certificateMode else !anyPem) {
+            "Configure either both evaka.integration.enivel.client_certificate_pem and " +
+                "evaka.integration.enivel.client_key_pem, or evaka.integration.enivel.dev_source"
+        }
+        check(devSource != null || url.scheme == "https") {
+            "evaka.integration.enivel.url must be an https address when eNivel is reached with " +
+                "a client certificate"
+        }
+    }
+
+    companion object {
+        fun fromEnvironment(env: Environment): EnivelEnv {
+            val devSource = env.lookup<String?>("evaka.integration.enivel.dev_source")
+            check(devSource == null || env.activeProfiles.contains("local")) {
+                "evaka.integration.enivel.dev_source is for a local eNivel only and is refused " +
+                    "without the local profile"
+            }
+            return EnivelEnv(
+                url = URI.create(env.lookup("evaka.integration.enivel.url")),
+                clientCertificatePem =
+                    env.lookup("evaka.integration.enivel.client_certificate_pem"),
+                clientKeyPem =
+                    env.lookup<String?>("evaka.integration.enivel.client_key_pem")?.let {
+                        Sensitive(it)
+                    },
+                devSource = devSource,
             )
         }
     }

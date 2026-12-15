@@ -629,3 +629,4 @@ V630__staff_attendance_external_modified.sql
 V631__child_attendance_modified.sql
 V632__child_attendance_modified_indexes.sql
 V633__message_content_annotations.sql
+V634__enivel_push.sql

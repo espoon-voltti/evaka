@@ -402,6 +402,7 @@ class SystemController(
                                 featureConfig.allowEnglishChildDocumentsForAllTypes,
                             messageSupportEmail = featureConfig.messageSupportEmail,
                             mcpServerEnabled = env.mcpServerEnabled,
+                            enivelIntegrationEnabled = env.enivelEnabled,
                         )
 
                     EmployeeAuthResponse(

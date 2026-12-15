@@ -32,6 +32,7 @@ import evaka.core.document.childdocument.ChildDocumentService
 import evaka.core.document.childdocument.endExpiredChildDocumentDecisions
 import evaka.core.employee.deactivateInactiveEmployees
 import evaka.core.employee.deleteNeverLoggedInSsnEmployees
+import evaka.core.enivel.EnivelService
 import evaka.core.invoicing.service.FinanceDecisionGenerator
 import evaka.core.invoicing.service.InvoiceGenerator
 import evaka.core.invoicing.service.NewCustomerIncomeNotification
@@ -233,6 +234,10 @@ enum class ScheduledJob(
         ScheduledJobs::vardaUpdate,
         ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly(), retryCount = 1),
     ),
+    EnivelPush(
+        ScheduledJobs::pushToEnivel,
+        ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly(), retryCount = 1),
+    ),
     RemoveGuardiansFromAdults(
         ScheduledJobs::removeGuardiansFromAdults,
         ScheduledJobSettings(enabled = true, schedule = JobSchedule.nightly(), retryCount = 1),
@@ -376,6 +381,7 @@ class ScheduledJobs(
     private val attachmentService: AttachmentService,
     private val jamixService: JamixService,
     private val nekkuService: NekkuService,
+    private val enivelService: EnivelService,
     private val aromiService: AromiService,
     private val sfiMessagesClient: SfiMessagesClient?,
     private val sfiAsyncJobs: SfiAsyncJobs,
@@ -507,6 +513,10 @@ WHERE id IN (SELECT id FROM attendances_to_end)
     fun vardaUpdate(db: Database.Connection, clock: EvakaClock) {
         vardaUpdateService.updateUnits(db, clock)
         vardaUpdateService.planChildrenUpdate(db, clock)
+    }
+
+    fun pushToEnivel(db: Database.Connection, clock: EvakaClock) {
+        enivelService.planPush(db, clock)
     }
 
     fun removeOldDraftApplications(db: Database.Connection, clock: EvakaClock) {

@@ -335,6 +335,7 @@ sealed interface Action {
         READ_SYSTEM_NOTIFICATIONS(HasGlobalRole(ADMIN)),
         UPDATE_SYSTEM_NOTIFICATION(HasGlobalRole(ADMIN)),
         SEND_JAMIX_ORDERS(HasGlobalRole(ADMIN)),
+        PLAN_ENIVEL_PUSH(HasGlobalRole(ADMIN)),
         PLACEMENT_TOOL(HasGlobalRole(ADMIN)),
         // MCP server for AI-assisted test data generation (non-production only)
         MCP_PAGE(HasGlobalRole(ADMIN)),
@@ -1372,6 +1373,7 @@ sealed interface Action {
         READ(HasGlobalRole(ADMIN)),
         COPY(HasGlobalRole(ADMIN)),
         UPDATE(HasGlobalRole(ADMIN)),
+        UPDATE_ENIVEL_PUSH(HasGlobalRole(ADMIN)),
         DELETE(HasGlobalRole(ADMIN)),
         FORCE_UNPUBLISH(HasGlobalRole(ADMIN));
 

@@ -1527,6 +1527,7 @@ export class Fixture {
       processDefinitionNumber: null,
       archiveDurationMonths: null,
       archiveExternally: false,
+      enivelPush: false,
       endDecisionWhenUnitChanges: null,
       deletionRetentionDays: 3650,
       deletionRetentionBasis: 'PLACEMENT_END',

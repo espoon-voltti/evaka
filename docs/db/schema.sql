@@ -2780,10 +2780,12 @@ CREATE TABLE public.document_template (
     updated timestamp with time zone GENERATED ALWAYS AS (updated_at) STORED,
     deletion_retention_days integer NOT NULL,
     deletion_retention_basis public.document_deletion_basis NOT NULL,
+    enivel_push boolean NOT NULL,
     CONSTRAINT "check$archive_duration_months_positive" CHECK (((archive_duration_months IS NULL) OR (archive_duration_months > 0))),
     CONSTRAINT "check$archive_externally_requires_metadata" CHECK (((NOT archive_externally) OR ((process_definition_number IS NOT NULL) AND (archive_duration_months IS NOT NULL)))),
     CONSTRAINT "check$archive_fields_nullability" CHECK (((process_definition_number IS NOT NULL) = (archive_duration_months IS NOT NULL))),
     CONSTRAINT "check$deletion_retention_days_positive" CHECK ((deletion_retention_days > 0)),
+    CONSTRAINT "check$enivel_push_not_for_decisions" CHECK (((NOT enivel_push) OR (type <> ALL (ARRAY['OTHER_DECISION'::public.document_template_type, 'MIGRATED_DAYCARE_ASSISTANCE_NEED_DECISION'::public.document_template_type, 'MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION'::public.document_template_type])))),
     CONSTRAINT "check$process_definition_number_not_blank" CHECK ((process_definition_number <> ''::text)),
     CONSTRAINT "check$validity" CHECK ((NOT lower_inf(validity))),
     CONSTRAINT decision_config CHECK (((type = ANY (ARRAY['OTHER_DECISION'::public.document_template_type, 'MIGRATED_DAYCARE_ASSISTANCE_NEED_DECISION'::public.document_template_type, 'MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION'::public.document_template_type])) = (end_decision_when_unit_changes IS NOT NULL))),
@@ -2831,6 +2833,17 @@ CREATE TABLE public.employee_pin (
     failure_count smallint DEFAULT 0,
     created timestamp with time zone DEFAULT now() NOT NULL,
     updated timestamp with time zone DEFAULT now() NOT NULL
+);
+
+-- Name: enivel_child_document_push; Type: TABLE; Schema: public
+
+CREATE TABLE public.enivel_child_document_push (
+    id uuid DEFAULT ext.uuid_generate_v1mc() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    child_document_id uuid NOT NULL,
+    pushed_at timestamp with time zone NOT NULL,
+    document_key text NOT NULL
 );
 
 -- Name: family_contact; Type: TABLE; Schema: public
@@ -4564,6 +4577,11 @@ ALTER TABLE ONLY public.employee_pin
 
 ALTER TABLE ONLY public.employee
     ADD CONSTRAINT employee_pkey PRIMARY KEY (id);
+
+-- Name: enivel_child_document_push enivel_child_document_push_pkey; Type: CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.enivel_child_document_push
+    ADD CONSTRAINT enivel_child_document_push_pkey PRIMARY KEY (id);
 
 -- Name: evaka_user evaka_user_pkey; Type: CONSTRAINT; Schema: public
 
@@ -6612,6 +6630,10 @@ CREATE UNIQUE INDEX "uniq$daycare_group_acl_employee_group" ON public.daycare_gr
 
 CREATE UNIQUE INDEX "uniq$decision_number" ON public.decision USING btree (number);
 
+-- Name: uniq$enivel_child_document_push_document; Type: INDEX; Schema: public
+
+CREATE UNIQUE INDEX "uniq$enivel_child_document_push_document" ON public.enivel_child_document_push USING btree (child_document_id);
+
 -- Name: uniq$evaka_user_citizen; Type: INDEX; Schema: public
 
 CREATE UNIQUE INDEX "uniq$evaka_user_citizen" ON public.evaka_user USING btree (citizen_id) WHERE (citizen_id IS NOT NULL);
@@ -6855,6 +6877,10 @@ CREATE TRIGGER set_timestamp BEFORE UPDATE ON public.employee FOR EACH ROW EXECU
 -- Name: employee_pin set_timestamp; Type: TRIGGER; Schema: public
 
 CREATE TRIGGER set_timestamp BEFORE UPDATE ON public.employee_pin FOR EACH ROW EXECUTE FUNCTION public.trigger_refresh_updated();
+
+-- Name: enivel_child_document_push set_timestamp; Type: TRIGGER; Schema: public
+
+CREATE TRIGGER set_timestamp BEFORE UPDATE ON public.enivel_child_document_push FOR EACH ROW EXECUTE FUNCTION public.trigger_refresh_updated_at();
 
 -- Name: fee_alteration set_timestamp; Type: TRIGGER; Schema: public
 
@@ -7477,6 +7503,11 @@ ALTER TABLE ONLY public.employee_pin
 
 ALTER TABLE ONLY public.employee
     ADD CONSTRAINT employee_temporary_in_unit_id_fkey FOREIGN KEY (temporary_in_unit_id) REFERENCES public.daycare(id);
+
+-- Name: enivel_child_document_push enivel_child_document_push_child_document_id_fkey; Type: FK CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.enivel_child_document_push
+    ADD CONSTRAINT enivel_child_document_push_child_document_id_fkey FOREIGN KEY (child_document_id) REFERENCES public.child_document(id) ON DELETE CASCADE;
 
 -- Name: varda_unit evaka_daycare_id_fkey; Type: FK CONSTRAINT; Schema: public
 

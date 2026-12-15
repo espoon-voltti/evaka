@@ -9,7 +9,10 @@ import config from '../../config'
 import { Fixture } from '../../dev-api/fixtures'
 import { resetServiceState } from '../../generated/api-clients'
 import type { DevEmployee } from '../../generated/api-types'
-import { DocumentTemplatesListPage } from '../../pages/employee/documents/document-templates'
+import {
+  DocumentTemplateEditorPage,
+  DocumentTemplatesListPage
+} from '../../pages/employee/documents/document-templates'
 import EmployeeNav from '../../pages/employee/employee-nav'
 import { test, expect } from '../../playwright'
 import type { Page } from '../../utils/page'
@@ -44,6 +47,7 @@ test.describe('Employee - Document templates', () => {
     const nav = new EmployeeNav(page)
     await nav.openAndClickDropdownMenuItem('document-templates')
     const templates = new DocumentTemplatesListPage(page)
+    await expect(templates.enivelPushNowButton).toBeVisible()
 
     const jsonPath = await templates.templateRow(template.name).exportToPath()
     // oxlint-disable-next-line typescript/no-unsafe-assignment
@@ -107,5 +111,22 @@ test.describe('Employee - Document templates', () => {
     await expect(modal.deletionRetentionDaysInput).toHaveValue('1825')
     await modal.deletionRetentionBasisStatusTransition.waitUntilChecked(true)
     await modal.deletionRetentionBasisPlacementEnd.waitUntilChecked(false)
+  })
+
+  test('Documents of a published template are marked for eNivel after confirmation', async () => {
+    const template = await Fixture.documentTemplate({
+      published: true
+    }).save()
+
+    await page.goto(`${config.employeeUrl}/document-templates/${template.id}`)
+    const editor = new DocumentTemplateEditorPage(page)
+    await editor.enivelPushCheckbox.waitUntilChecked(false)
+
+    await editor.enivelPushCheckbox.click()
+    await editor.enivelPushConfirmationModal.submit()
+    await editor.enivelPushCheckbox.waitUntilChecked(true)
+
+    await page.reload()
+    await editor.enivelPushCheckbox.waitUntilChecked(true)
   })
 })

@@ -22,6 +22,7 @@ import type { DocumentTemplateContent } from 'lib-common/generated/api-types/doc
 import type { DocumentTemplateId } from 'lib-common/generated/api-types/shared'
 import type { DocumentTemplateSummary } from 'lib-common/generated/api-types/document'
 import type { Employee } from 'lib-common/generated/api-types/employee'
+import type { EnivelPushRequest } from 'lib-common/generated/api-types/document'
 import type { ExportedDocumentTemplate } from 'lib-common/generated/api-types/document'
 import type { GroupId } from 'lib-common/generated/api-types/shared'
 import type { JsonCompatible } from 'lib-common/json'
@@ -261,6 +262,24 @@ export async function updateDraftTemplateContent(
     url: uri`/employee/document-templates/${request.templateId}/content`.toString(),
     method: 'PUT',
     data: request.body satisfies JsonCompatible<DocumentTemplateContent>
+  })
+  return json
+}
+
+
+/**
+* Generated from evaka.core.document.DocumentTemplateController.updateEnivelPush
+*/
+export async function updateEnivelPush(
+  request: {
+    templateId: DocumentTemplateId,
+    body: EnivelPushRequest
+  }
+): Promise<void> {
+  const { data: json } = await client.request<JsonOf<void>>({
+    url: uri`/employee/document-templates/${request.templateId}/enivel-push`.toString(),
+    method: 'PUT',
+    data: request.body satisfies JsonCompatible<EnivelPushRequest>
   })
   return json
 }

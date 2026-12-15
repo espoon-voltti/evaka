@@ -128,6 +128,7 @@ export interface EmployeeFeatureConfig {
   decisionReasoningGenericRemoval: boolean
   decisionReasoningsEnabled: boolean
   decisionsWithoutReasonings: DecisionType[]
+  enivelIntegrationEnabled: boolean
   mcpServerEnabled: boolean
   messageSupportEmail: string | null
   openRangesHolidayQuestionnaire: boolean
