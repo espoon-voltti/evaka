@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-package evaka.core.dvv
+package evaka.core.vtj.mutpa
 
 import evaka.core.EvakaEnv
-import evaka.core.VtjDvvMode
+import evaka.core.VtjMutpaMode
 import evaka.core.identity.Ssn
 import evaka.core.person.addSSNToPerson
 import evaka.core.person.applyDeathEffects
@@ -26,20 +26,24 @@ import org.springframework.stereotype.Service
 private val logger = KotlinLogging.logger {}
 
 @Service
-class DvvModificationsService(
-    private val dvvModificationsServiceClient: DvvModificationsServiceClient,
+class MutpaModificationsService(
+    private val mutpaClient: MutpaClient,
     private val asyncJobRunner: AsyncJobRunner<AsyncJob>,
     private val evakaEnv: EvakaEnv,
 ) {
 
-    fun updatePersonsFromDvv(db: Database.Connection, clock: EvakaClock, ssns: List<String>): Int {
-        var token = db.read { it.getNextDvvModificationToken() } ?: seedToken(db, clock)
+    fun updatePersonsFromMutpa(
+        db: Database.Connection,
+        clock: EvakaClock,
+        ssns: List<String>,
+    ): Int {
+        var token = db.read { it.getNextMutpaModificationToken() } ?: seedToken(db, clock)
         var modificationCount = 0
         while (true) {
             logger.debug {
                 "Fetching dvv modifications with $token, found modifications so far: $modificationCount"
             }
-            val page = dvvModificationsServiceClient.getModifications(token, ssns)
+            val page = mutpaClient.getModifications(token, ssns)
             processModifications(db, clock.now(), token, page, ssns.size)
             modificationCount += page.muutokset.size
 
@@ -54,12 +58,10 @@ class DvvModificationsService(
     private fun seedToken(db: Database.Connection, clock: EvakaClock): String {
         val today = clock.today()
         val firstToken =
-            dvvModificationsServiceClient
-                .getFirstModificationToken(today)
-                ?.latestModificationToken
-                ?.toString() ?: error("Could not fetch the first DVV modification token of $today")
+            mutpaClient.getFirstModificationToken(today)?.latestModificationToken?.toString()
+                ?: error("Could not fetch the first DVV modification token of $today")
         logger.info { "Seeding the DVV modification token from $today: $firstToken" }
-        db.transaction { tx -> tx.storeDvvModificationToken("seed-$today", firstToken, 0, 0) }
+        db.transaction { tx -> tx.storeMutpaModificationToken("seed-$today", firstToken, 0, 0) }
         return firstToken
     }
 
@@ -67,7 +69,7 @@ class DvvModificationsService(
         db: Database.Connection,
         now: HelsinkiDateTime,
         token: String,
-        page: DvvModificationsResponse,
+        page: MutpaModificationsResponse,
         ssnCount: Int,
     ) {
         val personIds = db.read { tx ->
@@ -98,7 +100,11 @@ class DvvModificationsService(
                         }
 
                         is HenkilotunnusKorjaus -> {
-                            handleSsnDvvInfoGroup(db, personModifications.henkilotunnus, infoGroup)
+                            handleSsnMutpaInfoGroup(
+                                db,
+                                personModifications.henkilotunnus,
+                                infoGroup,
+                            )
                         }
 
                         else -> {
@@ -126,7 +132,7 @@ class DvvModificationsService(
             // and the job finds the person by SSN
             val ssns = tx.getSsnsOfPersons(personsToUpdateFromVtj)
             val modificationsOfPersons =
-                if (evakaEnv.vtjDvvMode == VtjDvvMode.COMPARE) {
+                if (evakaEnv.vtjMutpaMode == VtjMutpaMode.COMPARE) {
                     val personIdsAfterCorrections =
                         tx.getPersonIdsBySsns(
                                 page.muutokset.mapNotNull { Ssn.parse(it.henkilotunnus) }.toSet(),
@@ -148,7 +154,7 @@ class DvvModificationsService(
                 runAt = now,
             )
             if (token != page.viimeisinKirjausavain) {
-                tx.storeDvvModificationToken(
+                tx.storeMutpaModificationToken(
                     token,
                     page.viimeisinKirjausavain,
                     ssnCount,
@@ -160,7 +166,7 @@ class DvvModificationsService(
 
     private fun logModifications(
         personIds: Map<String, PersonId>,
-        modifications: List<DvvModification>,
+        modifications: List<MutpaModification>,
     ) {
         modifications.forEach { modification ->
             val person = personIds[modification.henkilotunnus]?.toString() ?: "not in eVaka"
@@ -202,10 +208,10 @@ class DvvModificationsService(
         db: Database.Connection,
         now: HelsinkiDateTime,
         ssn: String,
-        deathDvvInfoGroup: Kuolinpaiva,
+        deathMutpaInfoGroup: Kuolinpaiva,
     ) {
-        if (!deathDvvInfoGroup.kuollut) return
-        val dateOfDeath = deathDvvInfoGroup.kuolinpv?.asLocalDate() ?: return
+        if (!deathMutpaInfoGroup.kuollut) return
+        val dateOfDeath = deathMutpaInfoGroup.kuolinpv?.asLocalDate() ?: return
 
         db.transaction { tx ->
             tx.lockPersonBySSN(ssn)?.let { person ->
@@ -222,62 +228,63 @@ class DvvModificationsService(
         db: Database.Connection,
         now: HelsinkiDateTime,
         ssn: String,
-        restrictedInfoDvvInfoGroup: Turvakielto,
+        restrictedInfoMutpaInfoGroup: Turvakielto,
     ) {
         val _ = db.transaction { tx ->
             tx.getPersonBySSN(ssn)?.let {
                 logger.info {
-                    "Dvv modification for ${it.id}: restricted ${restrictedInfoDvvInfoGroup.turvakieltoAktiivinen}"
+                    "Dvv modification for ${it.id}: restricted ${restrictedInfoMutpaInfoGroup.turvakieltoAktiivinen}"
                 }
                 tx.updatePersonFromVtj(
                     it.copy(
-                        restrictedDetailsEnabled = restrictedInfoDvvInfoGroup.turvakieltoAktiivinen,
+                        restrictedDetailsEnabled =
+                            restrictedInfoMutpaInfoGroup.turvakieltoAktiivinen,
                         restrictedDetailsEndDate =
-                            restrictedInfoDvvInfoGroup.turvaLoppuPv?.asLocalDate(),
+                            restrictedInfoMutpaInfoGroup.turvaLoppuPv?.asLocalDate(),
                         streetAddress =
-                            if (restrictedInfoDvvInfoGroup.turvakieltoAktiivinen) ""
+                            if (restrictedInfoMutpaInfoGroup.turvakieltoAktiivinen) ""
                             else it.streetAddress,
                         postalCode =
-                            if (restrictedInfoDvvInfoGroup.turvakieltoAktiivinen) ""
+                            if (restrictedInfoMutpaInfoGroup.turvakieltoAktiivinen) ""
                             else it.postalCode,
                         postOffice =
-                            if (restrictedInfoDvvInfoGroup.turvakieltoAktiivinen) ""
+                            if (restrictedInfoMutpaInfoGroup.turvakieltoAktiivinen) ""
                             else it.postOffice,
                         mailingStreetAddress =
-                            if (restrictedInfoDvvInfoGroup.turvakieltoAktiivinen) ""
+                            if (restrictedInfoMutpaInfoGroup.turvakieltoAktiivinen) ""
                             else it.mailingStreetAddress,
                         mailingPostalCode =
-                            if (restrictedInfoDvvInfoGroup.turvakieltoAktiivinen) ""
+                            if (restrictedInfoMutpaInfoGroup.turvakieltoAktiivinen) ""
                             else it.mailingPostalCode,
                         mailingPostOffice =
-                            if (restrictedInfoDvvInfoGroup.turvakieltoAktiivinen) ""
+                            if (restrictedInfoMutpaInfoGroup.turvakieltoAktiivinen) ""
                             else it.mailingPostOffice,
                         municipalityOfResidence =
-                            if (restrictedInfoDvvInfoGroup.turvakieltoAktiivinen) ""
+                            if (restrictedInfoMutpaInfoGroup.turvakieltoAktiivinen) ""
                             else it.municipalityOfResidence,
                         municipalityOfResidenceCode =
-                            if (restrictedInfoDvvInfoGroup.turvakieltoAktiivinen) null
+                            if (restrictedInfoMutpaInfoGroup.turvakieltoAktiivinen) null
                             else it.municipalityOfResidenceCode,
                     ),
                     now,
                 )
-                if (restrictedInfoDvvInfoGroup.turvakieltoAktiivinen) {
+                if (restrictedInfoMutpaInfoGroup.turvakieltoAktiivinen) {
                     tx.replaceAddressPeriods(it.id, emptyList())
                 }
             }
         }
     }
 
-    private fun handleSsnDvvInfoGroup(
+    private fun handleSsnMutpaInfoGroup(
         db: Database.Connection,
         ssn: String,
-        ssnDvvInfoGroup: HenkilotunnusKorjaus,
+        ssnMutpaInfoGroup: HenkilotunnusKorjaus,
     ) {
         val _ = db.transaction { tx ->
             tx.getPersonBySSN(ssn)?.let {
                 logger.info { "Dvv modification for ${it.id}: ssn change" }
 
-                val newSsn = ssnDvvInfoGroup.aktiivinenHenkilotunnus?.let(Ssn::parse)
+                val newSsn = ssnMutpaInfoGroup.aktiivinenHenkilotunnus?.let(Ssn::parse)
                 if (newSsn != null) {
                     tx.addSSNToPerson(it.id, newSsn)
                 } else {

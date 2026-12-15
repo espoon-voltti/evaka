@@ -11,13 +11,13 @@ import evaka.core.ChildDocumentArchivalEnv
 import evaka.core.CitizenCalendarEnv
 import evaka.core.DataRetentionEnv
 import evaka.core.DatabaseEnv
-import evaka.core.DvvModificationsEnv
 import evaka.core.EmailEnv
 import evaka.core.EvakaEnv
 import evaka.core.JamixEnv
 import evaka.core.JwtEnv
 import evaka.core.KoskiEnv
 import evaka.core.MessageRemovalEnv
+import evaka.core.MutpaEnv
 import evaka.core.NekkuEnv
 import evaka.core.OphEnv
 import evaka.core.ScheduledJobsEnv
@@ -53,9 +53,7 @@ class EnvConfig {
 
     @Bean fun databaseEnv(env: Environment): DatabaseEnv = DatabaseEnv.fromEnvironment(env)
 
-    @Bean
-    fun dvvModificationsEnv(env: Environment): DvvModificationsEnv =
-        DvvModificationsEnv.fromEnvironment(env)
+    @Bean fun mutpaEnv(env: Environment): MutpaEnv = MutpaEnv.fromEnvironment(env)
 
     @Bean fun jwtEnv(env: Environment): JwtEnv = JwtEnv.fromEnvironment(env)
 

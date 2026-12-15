@@ -111,7 +111,7 @@ class VtjComparisonTest {
 
     @Test
     fun `a text difference has the masks and tells if only the case or the spaces differ`() {
-        val dvv =
+        val mutpa =
             person.copy(
                 residentialAddress = PersonAddress("Kamreerintie 4 A 009", "02100", "ESPOO"),
             )
@@ -139,13 +139,13 @@ class VtjComparisonTest {
                     ),
                 ),
             ),
-            compareVtjPersons(person, dvv),
+            compareVtjPersons(person, mutpa),
         )
     }
 
     @Test
     fun `codes are logged as such and dates as the difference in days`() {
-        val dvv =
+        val mutpa =
             person.copy(
                 nativeLanguage = NativeLanguage(code = "98"),
                 dateOfDeath = LocalDate.of(2026, 1, 10),
@@ -162,7 +162,7 @@ class VtjComparisonTest {
                     mapOf("kind" to "DATE", "missing" to "SOAP", "days" to null),
                 ),
             ),
-            compareVtjPersons(person, dvv),
+            compareVtjPersons(person, mutpa),
         )
         assertEquals(
             listOf(
@@ -181,7 +181,7 @@ class VtjComparisonTest {
     @Test
     fun `with restricted details on either side, a difference has only the field name`() {
         val soap = person.copy(restrictedDetails = RestrictedDetails(enabled = true))
-        val dvv =
+        val mutpa =
             soap.copy(
                 residentialAddress = null,
                 municipalityOfResidence = "Vantaa",
@@ -196,9 +196,9 @@ class VtjComparisonTest {
                 "municipalityOfResidence",
                 "municipalityOfResidenceCode",
             ),
-            compareVtjPersons(soap, dvv).map { it.field },
+            compareVtjPersons(soap, mutpa).map { it.field },
         )
-        assertEquals(emptyMap(), compareVtjPersons(soap, dvv).first().details)
+        assertEquals(emptyMap(), compareVtjPersons(soap, mutpa).first().details)
     }
 
     @Test

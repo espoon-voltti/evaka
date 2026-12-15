@@ -11,7 +11,6 @@ import evaka.core.application.PlacementToolData
 import evaka.core.calendarevent.CalendarEventTime
 import evaka.core.daycare.domain.Language
 import evaka.core.document.childdocument.ChildDocumentNotificationType
-import evaka.core.dvv.DvvModification
 import evaka.core.invoicing.service.IncomeNotificationType
 import evaka.core.koski.KoskiStudyRightKey
 import evaka.core.nekku.NekkuSpecialDietChoices
@@ -22,6 +21,7 @@ import evaka.core.shared.domain.DateRange
 import evaka.core.shared.domain.FiniteDateRange
 import evaka.core.shared.domain.HelsinkiDateTime
 import evaka.core.specialdiet.SpecialDiet
+import evaka.core.vtj.mutpa.MutpaModification
 import evaka.core.webpush.CitizenPushNotification
 import java.time.Duration
 import java.time.LocalDate
@@ -45,11 +45,19 @@ interface AsyncJobPayload {
 }
 
 sealed interface AsyncJob : AsyncJobPayload {
+    /**
+     * The earlier name of [MutpaModificationsRefresh]. The class name is stored in
+     * `async_job.type`, so this class is kept to run the jobs that older versions planned.
+     */
     data class DvvModificationsRefresh(
         @Deprecated("Ignored. Present only in jobs planned by older versions")
         val ssns: List<String>? = null,
         val requestingUserId: UUID,
     ) : AsyncJob {
+        override val user: AuthenticatedUser? = null
+    }
+
+    data object MutpaModificationsRefresh : AsyncJob {
         override val user: AuthenticatedUser? = null
     }
 
@@ -299,7 +307,7 @@ sealed interface AsyncJob : AsyncJobPayload {
      */
     data class UpdateFromVtj(
         val ssn: String,
-        val modifications: List<DvvModification>? = null,
+        val modifications: List<MutpaModification>? = null,
     ) : AsyncJob {
         override val user: AuthenticatedUser? = null
     }
@@ -600,6 +608,7 @@ sealed interface AsyncJob : AsyncJobPayload {
                     InitializeFamilyFromApplication::class,
                     InvoiceCorrectionMigration::class,
                     MigrateMunicipalMessageThreads::class,
+                    MutpaModificationsRefresh::class,
                     NotifyDecisionCreated::class,
                     NotifyFeeDecisionApproved::class,
                     NotifyFeeDecisionPdfGenerated::class,

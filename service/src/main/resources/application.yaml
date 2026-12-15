@@ -18,7 +18,7 @@ spring:
     group:
       integration-test:
         - enable_varda_mock_integration_endpoint
-        - enable_mock_dvv_api
+        - enable_mock_mutpa_api
         - enable_mcp
       local:
         - enable_dev_api

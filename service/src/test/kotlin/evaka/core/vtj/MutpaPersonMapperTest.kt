@@ -4,16 +4,16 @@
 
 package evaka.core.vtj
 
-import evaka.core.dvv.DvvBasicInfo
-import evaka.core.dvv.DvvBasicInfoResponse
-import evaka.core.dvv.DvvDate
-import evaka.core.dvv.DvvSsn
-import evaka.core.dvv.DvvText
-import evaka.core.dvv.HuoltajaSuppea
-import evaka.core.dvv.KotimainenOsoite
 import evaka.core.identity.Ssn
 import evaka.core.shared.config.defaultJsonMapperBuilder
 import evaka.core.shared.domain.DateRange
+import evaka.core.vtj.mutpa.HuoltajaSuppea
+import evaka.core.vtj.mutpa.KotimainenOsoite
+import evaka.core.vtj.mutpa.MutpaBasicInfo
+import evaka.core.vtj.mutpa.MutpaBasicInfoResponse
+import evaka.core.vtj.mutpa.MutpaDate
+import evaka.core.vtj.mutpa.MutpaSsn
+import evaka.core.vtj.mutpa.MutpaText
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -22,7 +22,7 @@ import org.springframework.core.io.ClassPathResource
 import tools.jackson.module.kotlin.readValue
 
 /** The fixtures are basic info responses of the DVV sandbox. */
-class DvvPersonMapperTest {
+class MutpaPersonMapperTest {
     private val today = LocalDate.of(2026, 11, 6)
 
     @Test
@@ -68,7 +68,7 @@ class DvvPersonMapperTest {
         assertEquals("Rajala", person(rows, "280709A909B").residentialAddress?.streetAddress)
         assertEquals(
             listOf(Ssn.from("280790-9696")),
-            mapDvvGuardians(groups(rows, "280709A909B"), today),
+            mapMutpaGuardians(groups(rows, "280709A909B"), today),
         )
     }
 
@@ -90,7 +90,7 @@ class DvvPersonMapperTest {
         val address =
             KotimainenOsoite(
                 tietoryhma = "VAKINAINEN_KOTIMAINEN_OSOITE",
-                katunimi = DvvText(fi = "Kauppakatu", sv = "Handelsgatan"),
+                katunimi = MutpaText(fi = "Kauppakatu", sv = "Handelsgatan"),
                 katunumero = "9",
                 huoneistokirjain = "A",
                 huoneistonumero = "000",
@@ -112,7 +112,7 @@ class DvvPersonMapperTest {
         assertNull(active.single().correctedToSsn())
         assertEquals(
             listOf(Ssn.from("120514A9501"), Ssn.from("010515A957D")),
-            mapDvvDependants(groups(active, "010192-921W"), today),
+            mapMutpaDependants(groups(active, "010192-921W"), today),
         )
     }
 
@@ -120,7 +120,7 @@ class DvvPersonMapperTest {
     fun `a guardian without an SSN is left out`() {
         assertEquals(
             listOf(Ssn.from("100391-9566")),
-            mapDvvGuardians(groups(basicInfo("guardian-without-ssn.json"), "140515A9342"), today),
+            mapMutpaGuardians(groups(basicInfo("guardian-without-ssn.json"), "140515A9342"), today),
         )
     }
 
@@ -185,11 +185,11 @@ class DvvPersonMapperTest {
         fun guardianship(ssn: String, type: String, start: LocalDate, end: LocalDate) =
             HuoltajaSuppea(
                 tietoryhma = "HUOLTAJA_SUPPEA",
-                huoltaja = DvvSsn(ssn),
+                huoltaja = MutpaSsn(ssn),
                 huoltajanRooli = "AITI",
                 huoltajanLaji = type,
-                huoltosuhteenAlkupv = DvvDate(start.toString(), "PAIVA"),
-                huoltosuhteenLoppupv = DvvDate(end.toString(), "PAIVA"),
+                huoltosuhteenAlkupv = MutpaDate(start.toString(), "PAIVA"),
+                huoltosuhteenLoppupv = MutpaDate(end.toString(), "PAIVA"),
             )
 
         val groups =
@@ -215,21 +215,21 @@ class DvvPersonMapperTest {
                 ),
             )
 
-        assertEquals(listOf(Ssn.from("280790-9696")), mapDvvGuardians(groups, today))
+        assertEquals(listOf(Ssn.from("280790-9696")), mapMutpaGuardians(groups, today))
     }
 
-    private fun basicInfo(file: String): List<DvvBasicInfo> =
+    private fun basicInfo(file: String): List<MutpaBasicInfo> =
         jsonMapper
-            .readValue<DvvBasicInfoResponse>(
-                ClassPathResource("dvv/basic-info/$file").inputStream.readAllBytes(),
+            .readValue<MutpaBasicInfoResponse>(
+                ClassPathResource("mutpa/basic-info/$file").inputStream.readAllBytes(),
             )
             .perustiedot
 
-    private fun groups(rows: List<DvvBasicInfo>, ssn: String) =
+    private fun groups(rows: List<MutpaBasicInfo>, ssn: String) =
         rows.single { it.henkilotunnus == ssn }.tietoryhmat
 
-    private fun person(rows: List<DvvBasicInfo>, ssn: String) =
-        mapDvvPerson(Ssn.from(ssn), groups(rows, ssn), today)
+    private fun person(rows: List<MutpaBasicInfo>, ssn: String) =
+        mapMutpaPerson(Ssn.from(ssn), groups(rows, ssn), today)
 
     companion object {
         private val jsonMapper = defaultJsonMapperBuilder().build()
