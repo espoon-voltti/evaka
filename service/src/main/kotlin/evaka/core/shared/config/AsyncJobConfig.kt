@@ -43,6 +43,7 @@ class AsyncJobConfig {
                 ),
                 AsyncJob.nightly,
                 AsyncJob.archival.withConfig(ArchivalPoolEnv.fromEnvironment(env).toPoolConfig()),
+                AsyncJob.enivel,
             ),
             jdbi,
             tracer,

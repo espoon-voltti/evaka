@@ -5139,6 +5139,10 @@ export const sv: typeof fi = {
       draft: 'Utkast',
       export: 'Exportera till fil',
       import: 'Importera från fil',
+      enivelPushNow: 'Överför till eNivel nu',
+      enivelPushNowDone: 'Överföringen har startats',
+      enivelPushNowInfo:
+        'Överför färdiga dokument och elevuppgifter till eNivel genast.',
       filters: {
         validity: 'Giltighet',
         active: 'I bruk',
@@ -5166,6 +5170,10 @@ export const sv: typeof fi = {
         'Uppgiftsklassens nummer som definierats i informationsstyrningsplanen. Lämna tomt om dokumentet inte arkiveras.',
       archiveDurationMonths: 'Arkiveringstid (månader)',
       archiveExternally: 'Ska överföras till externt arkiv före radering',
+      enivelPush: 'Dokumenten överförs till eNivel',
+      enivelPushConfirmationTitle: 'Ska dokumenten överföras till eNivel?',
+      enivelPushConfirmationText:
+        'Färdiga dokument som skapats med den här dokumentmallen överförs till eNivel vid nästa överföring, även tidigare färdigställda dokument. Överförda dokument kan inte tas bort från eNivel via eVaka.',
       endDecisionWhenUnitChanges: 'Beslutet avbryts om barnet byter enhet',
       deletionRetentionDays: 'Bevarandetid i eVaka (dagar)',
       deletionRetention: 'Bevarandetid i eVaka',

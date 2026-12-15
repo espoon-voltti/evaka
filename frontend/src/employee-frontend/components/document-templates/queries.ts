@@ -16,8 +16,10 @@ import {
   publishTemplate,
   updateDraftTemplateBasics,
   updateDraftTemplateContent,
+  updateEnivelPush,
   updateTemplateValidity
 } from '../../generated/api-clients/document'
+import { planEnivelPush } from '../../generated/api-clients/enivel'
 
 const q = new Queries()
 
@@ -54,6 +56,13 @@ export const updateDocumentTemplateContentMutation = q.mutation(
     ({ templateId }) => documentTemplateQuery({ templateId })
   ]
 )
+
+export const updateEnivelPushMutation = q.mutation(updateEnivelPush, [
+  documentTemplateSummariesQuery,
+  ({ templateId }) => documentTemplateQuery({ templateId })
+])
+
+export const planEnivelPushMutation = q.mutation(planEnivelPush)
 
 export const updateDocumentTemplateValidityMutation = q.mutation(
   updateTemplateValidity,

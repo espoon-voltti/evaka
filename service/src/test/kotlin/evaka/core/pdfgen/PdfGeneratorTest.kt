@@ -178,6 +178,7 @@ class PdfGeneratorTest {
                         archiveDurationMonths = null,
                         published = true,
                         archiveExternally = false,
+                        enivelPush = false,
                         endDecisionWhenUnitChanges = null,
                         deletionRetentionDays = 10 * 365,
                         deletionRetentionBasis = DocumentDeletionBasis.PLACEMENT_END,

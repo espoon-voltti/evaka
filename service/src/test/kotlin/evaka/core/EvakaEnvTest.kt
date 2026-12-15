@@ -12,7 +12,9 @@ import java.time.format.DateTimeParseException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.springframework.core.env.SystemEnvironmentPropertySource
 import org.springframework.mock.env.MockEnvironment
 
@@ -170,5 +172,83 @@ class EvakaEnvTest {
                 "EVAKA_INTEGRATION_NEKKU_ORDER_FREEZE_DELIVERY_DATES_BEFORE" to "2027-01-01",
             )
         assertFailsWith<DateTimeParseException> { NekkuEnv.fromEnvironment(e) }
+    }
+
+    private val enivelUrl = "evaka.integration.enivel.url" to "https://enivel.example.com/api/"
+    private val enivelCertificate =
+        "evaka.integration.enivel.client_certificate_pem" to "certificate-pem-value"
+    private val enivelKey = "evaka.integration.enivel.client_key_pem" to "key-pem-value"
+    private val enivelDevSource = "evaka.integration.enivel.dev_source" to "dev-source-value"
+
+    @Test
+    fun `eNivel authenticates with a client certificate and key`() {
+        val enivel = EnivelEnv.fromEnvironment(env(enivelUrl, enivelCertificate, enivelKey))
+
+        assertEquals("certificate-pem-value", enivel.clientCertificatePem)
+        assertEquals("key-pem-value", enivel.clientKeyPem?.value)
+        assertNull(enivel.devSource)
+    }
+
+    @Test
+    fun `a local eNivel can be reached with a dev source instead of a certificate`() {
+        val enivel =
+            EnivelEnv.fromEnvironment(
+                env(
+                        "evaka.integration.enivel.url" to "http://localhost:8889/push/v1",
+                        enivelDevSource,
+                    )
+                    .apply { setActiveProfiles("local") },
+            )
+
+        assertEquals("dev-source-value", enivel.devSource)
+        assertNull(enivel.clientCertificatePem)
+        assertNull(enivel.clientKeyPem)
+    }
+
+    @Test
+    fun `eNivel needs exactly one authentication mode`() {
+        listOf(
+                env(enivelUrl, enivelCertificate, enivelKey, enivelDevSource),
+                env(enivelUrl),
+                env(enivelUrl, enivelCertificate),
+                env(enivelUrl, enivelKey, enivelDevSource),
+            )
+            .forEach { e ->
+                e.setActiveProfiles("local")
+                val exception =
+                    assertFailsWith<IllegalStateException> { EnivelEnv.fromEnvironment(e) }
+                val message = exception.message!!
+                assertTrue(message.contains("evaka.integration.enivel.client_certificate_pem"))
+                assertTrue(message.contains("evaka.integration.enivel.client_key_pem"))
+                assertTrue(message.contains("evaka.integration.enivel.dev_source"))
+                assertFalse(message.contains("-value"))
+            }
+    }
+
+    @Test
+    fun `an eNivel dev source is refused without the local profile`() {
+        listOf(emptyArray(), arrayOf("production"), arrayOf("staging")).forEach { profiles ->
+            val e = env(enivelUrl, enivelDevSource).apply { setActiveProfiles(*profiles) }
+
+            val exception = assertFailsWith<IllegalStateException> { EnivelEnv.fromEnvironment(e) }
+
+            assertTrue(exception.message!!.contains("evaka.integration.enivel.dev_source"))
+            assertFalse(exception.message!!.contains("dev-source-value"))
+        }
+    }
+
+    @Test
+    fun `an eNivel address that is not https is refused with a client certificate`() {
+        val e =
+            env(
+                "evaka.integration.enivel.url" to "http://enivel.example.com/api/",
+                enivelCertificate,
+                enivelKey,
+            )
+
+        val exception = assertFailsWith<IllegalStateException> { EnivelEnv.fromEnvironment(e) }
+
+        assertTrue(exception.message!!.contains("evaka.integration.enivel.url"))
+        assertFalse(exception.message!!.contains("-value"))
     }
 }

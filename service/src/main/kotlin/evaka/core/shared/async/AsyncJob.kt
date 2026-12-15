@@ -586,6 +586,14 @@ sealed interface AsyncJob : AsyncJobPayload {
         override val user: AuthenticatedUser? = null
     }
 
+    class PlanEnivelPush : AsyncJob {
+        override val user: AuthenticatedUser? = null
+    }
+
+    data class PushChildToEnivel(val childId: ChildId) : AsyncJob {
+        override val user: AuthenticatedUser? = null
+    }
+
     companion object {
         val main =
             AsyncJobRunner.Pool(
@@ -727,6 +735,12 @@ sealed interface AsyncJob : AsyncJobPayload {
                     ArchiveVoucherValueDecision::class,
                     ArchiveChildDocument::class,
                 ),
+            )
+        val enivel =
+            AsyncJobRunner.Pool(
+                AsyncJobPool.Id(AsyncJob::class, "enivel"),
+                AsyncJobPool.Config(concurrency = 1),
+                setOf(PlanEnivelPush::class, PushChildToEnivel::class),
             )
     }
 }

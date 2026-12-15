@@ -158,6 +158,11 @@ interface BaseFeatureFlags {
   nekkuIntegration?: boolean
 
   /**
+   * Display eNivel student record integration related functions
+   */
+  enivelIntegration?: boolean
+
+  /**
    * Allow admin to force unpublish document templates.
    * Do not set in production.
    * Note the corresponding backend environment variable feature flag.

@@ -10,6 +10,7 @@ import {
   Checkbox,
   Element,
   FileInput,
+  Modal,
   MultiSelect,
   Radio,
   Select,
@@ -19,11 +20,13 @@ import {
 export class DocumentTemplatesListPage {
   createNewButton: Element
   importTemplate: Element
+  enivelPushNowButton: Element
   templateImportModal: TemplateImportModal
   templateModal: TemplateModal
   constructor(private readonly page: Page) {
     this.createNewButton = page.findByDataQa('create-template-button')
     this.importTemplate = page.findByDataQa('import-template')
+    this.enivelPushNowButton = page.findByDataQa('enivel-push-now')
     this.templateImportModal = new TemplateImportModal(
       page.findByDataQa('template-import-modal').locator
     )
@@ -149,6 +152,8 @@ export class DocumentTemplateEditorPage {
   confirmCreateQuestionButton: Element
   publishCheckbox: Checkbox
   saveButton: Element
+  enivelPushCheckbox: Checkbox
+  enivelPushConfirmationModal: Modal
   constructor(private readonly page: Page) {
     this.createNewSectionButton = page.findByDataQa('create-section-button')
     this.sectionNameInput = new TextInput(page.findByDataQa('name-input'))
@@ -161,6 +166,12 @@ export class DocumentTemplateEditorPage {
       page.findByDataQa('ready-to-publish-checkbox')
     )
     this.saveButton = page.findByDataQa('save-template')
+    this.enivelPushCheckbox = new Checkbox(
+      page.findByDataQa('enivel-push-checkbox')
+    )
+    this.enivelPushConfirmationModal = new Modal(
+      page.findByDataQa('enivel-push-confirmation-modal')
+    )
   }
 
   getSection(name: string) {
