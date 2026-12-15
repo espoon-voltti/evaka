@@ -255,10 +255,15 @@ The job runs immediately (`runAt = now`, `retryCount = 1`). Examples 01–11 and
     (`document_key`),
   - `upper(document_template.validity) <= today - delay`. The delay is
     `evaka.child_document_archival_delay_days`, default 30 (`core/EvakaEnv.kt:769`).
+  - If the template has **no validity end date**, the document qualifies when the child has
+    no placement that ends on or after `today - delay`.
+    The same delay is used, counted from the end of the last placement. With a delay of 0, the
+    document qualifies the day after the last placement ends, also during a gap between
+    placements, and at once if the child has no placements. The SQL scripts used before the
+    scheduled job never selected these documents, so this rule is a first version that the
+    product owner has not confirmed.
   - Ordered by `created_at`, with an optional limit of `evaka.child_document_archival_limit`
     (default 0 = unlimited).
-- Documents from **templates with no validity end date** (`NULL`)
-  never qualify because `upper(...)` is NULL. They can only be archived manually.
 - Jobs are scheduled without a user (`user = null`), so `ArchivalService` uses
   the system user. However, this user is not included in the Särmä request as the export initiator.
 
@@ -312,17 +317,15 @@ Each directory contains:
 
 ## 7. Notes on the current implementation
 
-1. **Documents from templates with no validity end date are never selected by the scheduled job**
-   (`upper(validity)` is NULL).
-2. **`creation/created` is the case completion date, not its creation date**
+1. **`creation/created` is the case completion date, not its creation date**
    (`creation.copy(created = caseFinishDate)`, `DocumentMetadataUtils.kt:287`). If the document
    has no COMPLETED entry, `Case_Finished` (and `created`) may precede `Case_Created`
    (example 13). This may be intentional if Särmä calculates retention from
    `created`, but there is no comment explaining it.
-3. **A guardian is included in `Agents` with the role "Henkilökunta" (staff)** (example 08):
+2. **A guardian is included in `Agents` with the role "Henkilökunta" (staff)** (example 08):
    `createAgents` assigns the same role to everyone who has recorded a process history entry.
-4. **The decision outcome and annulment are not reflected in the metadata** (examples 09–11).
-5. **Särmä's `instance_ids` value is not stored in eVaka.** It appears only in the log, so
+3. **The decision outcome and annulment are not reflected in the metadata** (examples 09–11).
+4. **Särmä's `instance_ids` value is not stored in eVaka.** It appears only in the log, so
    an archived copy can only be matched to an eVaka document using `RecordIdentifier`
    (= `child_document.id`).
 

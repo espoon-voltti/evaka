@@ -822,7 +822,16 @@ fun Database.Read.getChildDocumentsEligibleForArchival(
                 SELECT cd.id
                 FROM child_document cd
                 JOIN document_template dt ON cd.template_id = dt.id
-                WHERE upper(dt.validity) <= ${bind(eligibleDate)}
+                WHERE (
+                    upper(dt.validity) <= ${bind(eligibleDate)}
+                    OR (
+                        upper_inf(dt.validity)
+                        AND NOT EXISTS (
+                            SELECT FROM placement pl
+                            WHERE pl.child_id = cd.child_id AND pl.end_date >= ${bind(eligibleDate)}
+                        )
+                    )
+                )
                   AND dt.archive_externally = true
                   AND cd.archived_at IS NULL
                   AND cd.status = 'COMPLETED'
