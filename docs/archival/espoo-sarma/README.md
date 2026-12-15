@@ -253,6 +253,9 @@ The job runs immediately (`runAt = now`, `retryCount = 1`). Examples 01–11 and
   - `child_document.status = 'COMPLETED'`, as on the manual path,
   - the latest published version, which is the one that is uploaded, has a stored PDF
     (`document_key`),
+  - `document_template.type` is one that the metadata has a document type for (section 3):
+    VASU, MIGRATED_VASU, LEOPS, MIGRATED_LEOPS, HOJKS, PEDAGOGICAL_ASSESSMENT or
+    PEDAGOGICAL_REPORT. Documents of other types can only be archived manually.
   - `upper(document_template.validity) <= today - delay`. The delay is
     `evaka.child_document_archival_delay_days`, default 30 (`core/EvakaEnv.kt:769`).
   - If the template has **no validity end date**, the document qualifies when the child has

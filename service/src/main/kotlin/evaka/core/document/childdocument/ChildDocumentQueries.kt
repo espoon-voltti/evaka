@@ -816,6 +816,7 @@ fun childDocumentTemplateValidityNotEnded(today: LocalDate) = Predicate {
 
 fun Database.Read.getChildDocumentsEligibleForArchival(
     eligibleDate: LocalDate,
+    documentTypes: Set<ChildDocumentType>,
 ): List<ChildDocumentId> = createQuery {
     sql(
         """
@@ -833,6 +834,7 @@ fun Database.Read.getChildDocumentsEligibleForArchival(
                     )
                 )
                   AND dt.archive_externally = true
+                  AND dt.type = ANY (${bind(documentTypes)})
                   AND cd.archived_at IS NULL
                   AND cd.status = 'COMPLETED'
                   AND EXISTS (
