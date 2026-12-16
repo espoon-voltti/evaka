@@ -180,14 +180,15 @@ Each person is processed by an async job of its own. The job carries the person 
 
 A scheduled job plans these jobs every night at 02:00. The time is fixed so that the runs end well before the morning load.
 
-The `person` column `data_retention_last_attempted_at` records when a job last started a run for the person. The scheduled job picks the persons whose last attempt is the oldest. Persons who were never attempted come first, and among them the earliest created ones. For now every planned run is a dry run.
+The `person` column `data_retention_last_attempted_at` records when a job last started a run for the person. The scheduled job picks the persons whose last attempt is the oldest. Persons who were never attempted come first, and among them the earliest created ones.
 
 A dry run can also carry a mock time (`mockNow`), and the rules are then evaluated as of that time instead of now. Inserting such a job by hand shows what a run would remove in the future, for example ten years from now. A mock time is rejected in a real run. A run with a mock time does not record an attempt, so it does not postpone the person's next nightly run.
 
-Two environment variables control the planning:
+These environment variables control the planning:
 
 - `EVAKA_DATA_RETENTION_PERSONS_PER_NIGHT` is the number of persons planned each night. The default is 0, which plans nothing.
 - `EVAKA_DATA_RETENTION_MAX_MINUTES_PER_NIGHT` is the time allocation of the night. The default is 60 minutes. A job that starts after the allocation has run out is skipped. Its person keeps the old timestamp, so the person is among the first ones the next night.
+- `EVAKA_DATA_RETENTION_DRY_RUN` tells whether the planned runs are dry runs. The default is `true`. The planned runs delete data only when it is `false`. The value is fixed when the runs are planned, so changing it does not affect runs that are already in the queue. To stop them, delete the `DeleteExpiredPersonData` jobs whose `completed_at` is null from the `async_job` table.
 
 The timestamp is recorded in a transaction of its own before the run starts. A failed run therefore counts as an attempt too. A person whose run keeps failing does not stay at the front of the queue.
 

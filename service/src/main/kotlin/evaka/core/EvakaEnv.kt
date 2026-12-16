@@ -817,7 +817,12 @@ data class VtjSyncEnv(
     }
 }
 
-data class DataRetentionEnv(val personsPerNight: Int, val maxDurationPerNight: Duration) {
+data class DataRetentionEnv(
+    val personsPerNight: Int,
+    val maxDurationPerNight: Duration,
+    /** Whether the nightly runs only log what they would delete */
+    val dryRun: Boolean,
+) {
     companion object {
         fun fromEnvironment(env: Environment) =
             DataRetentionEnv(
@@ -826,6 +831,7 @@ data class DataRetentionEnv(val personsPerNight: Int, val maxDurationPerNight: D
                     Duration.ofMinutes(
                         env.lookup("evaka.data_retention.max_minutes_per_night") ?: 60,
                     ),
+                dryRun = env.lookup("evaka.data_retention.dry_run") ?: true,
             )
     }
 }

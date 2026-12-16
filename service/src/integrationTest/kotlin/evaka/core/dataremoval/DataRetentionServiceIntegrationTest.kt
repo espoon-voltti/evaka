@@ -234,7 +234,7 @@ UNION ALL SELECT DISTINCT 'child_images' FROM child_images WHERE child_id = ${bi
     }
 
     @Test
-    fun `the nightly runs are dry runs for the persons whose last attempt is the oldest`() {
+    fun `the nightly runs are for the persons whose last attempt is the oldest, and delete nothing when they are dry runs`() {
         val attemptedLongAgo = DevPerson()
         db.transaction { tx ->
             tx.insert(attemptedLongAgo, DevPersonType.ADULT)
@@ -248,6 +248,11 @@ UNION ALL SELECT DISTINCT 'child_images' FROM child_images WHERE child_id = ${bi
             asyncJobRunner,
             personCount = 2,
             maxDuration = Duration.ofHours(1),
+            dryRun = true,
+        )
+        assertContains(
+            logAppender.list.map { it.formattedMessage },
+            "Planned data retention dry runs for 2 persons, skipped if started after ${clock.now().plusHours(1)}",
         )
         assertEquals(2, asyncJobRunner.runPendingJobsSync(clock))
 
@@ -258,6 +263,27 @@ UNION ALL SELECT DISTINCT 'child_images' FROM child_images WHERE child_id = ${bi
     }
 
     @Test
+    fun `the nightly runs delete the expired data when they are real runs`() {
+        planDataRetentionRuns(
+            db,
+            clock,
+            asyncJobRunner,
+            personCount = 2,
+            maxDuration = Duration.ofHours(1),
+            dryRun = false,
+        )
+        assertContains(
+            logAppender.list.map { it.formattedMessage },
+            "Planned data retention real runs for 2 persons, skipped if started after ${clock.now().plusHours(1)}",
+        )
+        asyncJobRunner.runPendingJobsSync(clock)
+
+        assertEquals(emptySet(), remaining(longGone.id))
+        assertEquals(setOf("person", "child", "placement"), remaining(recent.id))
+        assertEquals(clock.now(), lastAttemptedAt(recent.id))
+    }
+
+    @Test
     fun `the runs that would start after the time allocation of the night are skipped`() {
         planDataRetentionRuns(
             db,
@@ -265,6 +291,7 @@ UNION ALL SELECT DISTINCT 'child_images' FROM child_images WHERE child_id = ${bi
             asyncJobRunner,
             personCount = 2,
             maxDuration = Duration.ofHours(1),
+            dryRun = true,
         )
         val afterTheAllocation = MockEvakaClock(clock.now().plusHours(1).plusSeconds(1))
         // The first skipped run removes the other

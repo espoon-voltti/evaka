@@ -116,6 +116,7 @@ fun planDataRetentionRuns(
     asyncJobRunner: AsyncJobRunner<AsyncJob>,
     personCount: Int,
     maxDuration: Duration,
+    dryRun: Boolean,
 ) {
     val now = clock.now()
     val skipIfStartedAfter = now + maxDuration
@@ -126,7 +127,7 @@ fun planDataRetentionRuns(
             personIds.map { personId ->
                 AsyncJob.DeleteExpiredPersonData(
                     personId,
-                    dryRun = true,
+                    dryRun = dryRun,
                     optimized = true,
                     skipIfStartedAfter = skipIfStartedAfter,
                 )
@@ -137,7 +138,7 @@ fun planDataRetentionRuns(
         personIds
     }
     logger.info {
-        "Planned data retention dry runs for ${personIds.size} persons, skipped if started after $skipIfStartedAfter"
+        "Planned data retention ${if (dryRun) "dry runs" else "real runs"} for ${personIds.size} persons, skipped if started after $skipIfStartedAfter"
     }
 }
 

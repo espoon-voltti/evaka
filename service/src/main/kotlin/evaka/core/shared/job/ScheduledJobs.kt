@@ -811,6 +811,7 @@ WHERE id IN (SELECT id FROM attendances_to_end)
             asyncJobRunner,
             personCount = dataRetentionEnv.personsPerNight,
             maxDuration = dataRetentionEnv.maxDurationPerNight,
+            dryRun = dataRetentionEnv.dryRun,
         )
 
     fun cleanUpEvakaUsersOfDeletedPersons(db: Database.Connection, clock: EvakaClock) {
