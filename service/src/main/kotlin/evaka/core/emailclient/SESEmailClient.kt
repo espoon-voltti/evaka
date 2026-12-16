@@ -98,11 +98,7 @@ ${content.html}
                 is AccountSendingPausedException -> {
                     logger.error(e) { "Will not send email (traceId: $traceId): ${e.message}" }
                 }
-
-                else -> {
-                    logger.error(e) { "Couldn't send email (traceId: $traceId): ${e.message}" }
-                    throw e
-                }
+                else -> throw e
             }
         }
     }
