@@ -64,7 +64,7 @@ SPDX-License-Identifier: LGPL-2.1-or-later
     </div>
 
     <div class="page">
-      <div th:replace="~{shared/common :: decision-details }"></div>
+      <div th:replace="~{shared/common :: decision-details(${decision.decidedByName}, null) }"></div>
     </div>
 
     <div class="page">
