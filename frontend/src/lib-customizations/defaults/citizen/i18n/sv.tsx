@@ -186,10 +186,10 @@ const sv: Translations = {
     requiresStrongAuth: 'kräver stark autentisering'
   },
   footer: {
-    cityLabel: '© Esbo stad',
+    cityLabel: '© [kommunens namn]',
     privacyPolicyLink: (
       <a
-        href="https://www.espoo.fi/sv/staden-och-beslutsfattandet/dataskydd/dataskyddsbeskrivningar#smbarnspedagogik-och-frskoleundervisning-91379"
+        href="https://kommun.placeholder/dataskyddsbeskrivningar"
         data-qa="footer-policy-link"
         style={{ color: colors.main.m2 }}
       >
@@ -199,7 +199,7 @@ const sv: Translations = {
     accessibilityStatement: 'Tillgänglighetsutlåtande',
     sendFeedbackLink: (
       <a
-        href="https://easiointi.espoo.fi/eFeedback/sv/Feedback/20-S%C3%A4hk%C3%B6iset%20asiointipalvelut"
+        href="https://kommun.placeholder/respons"
         data-qa="footer-feedback-link"
         style={{ color: colors.main.m2 }}
       >
@@ -209,11 +209,10 @@ const sv: Translations = {
   },
   loginPage: {
     welcomeTitle: 'Välkommen till eVaka',
-    title: 'Esbo stads småbarnspedagogik',
+    title: '[Kommunens] småbarnspedagogik',
     systemNotification: 'Viktigt meddelande',
     helpLink: 'Anvisningar',
-    helpUrl:
-      'https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/evaka',
+    helpUrl: 'https://kommun.placeholder/evaka',
     login: {
       title: 'Logga in',
       formTitle: 'Logga in med e-postadress',
@@ -226,11 +225,11 @@ const sv: Translations = {
           <P>
             Om du inte kan logga in här, se instruktionerna för{' '}
             <a
-              href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/evaka"
+              href="https://kommun.placeholder/evaka"
               target="_blank"
               rel="noreferrer"
             >
-              eVaka | Esbo stad
+              eVaka | [kommunens namn]
             </a>
             . Du kan också logga in med stark autentisering.
           </P>
@@ -390,13 +389,13 @@ const sv: Translations = {
         För information om privata daghem,{' '}
         <ExternalLink
           text="klicka här."
-          href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/ansokan-till-privat-smabarnspedagogik"
+          href="https://kommun.placeholder/privat-smabarnspedagogik"
           newTab
         />
       </span>
     ),
     searchLabel: 'Sök med adress eller enhetens namn',
-    searchPlaceholder: 'T.ex. Purola daghem',
+    searchPlaceholder: 'T.ex. [enhetens namn]',
     address: 'Adress',
     noResults: 'Inga sökresultat',
     keywordRequired: 'Ange ett sökord',
@@ -436,8 +435,7 @@ const sv: Translations = {
       map: 'Karta',
       list: 'Enheter'
     },
-    serviceVoucherLink:
-      'https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/ansokan-till-privat-smabarnspedagogik#section-55369',
+    serviceVoucherLink: 'https://kommun.placeholder/servicesedel',
     noApplying: 'Ingen sökning via eVaka, kontakta tjänsten',
     backToSearch: 'Tillbaka till sökning',
     zoomIn: 'Zooma in',
@@ -775,7 +773,7 @@ const sv: Translations = {
         'Ditt barn har en motsvarande oavslutad ansökan. Gå tillbaka till vyn Ansökningar och bearbeta den befintliga ansökan eller ta kontakt med servicehandledningen.',
       transferApplicationInfo: {
         DAYCARE:
-          'Barnet har redan en plats i Esbo stads småbarnspedagogik. Med denna ansökan kan du ansöka om byte till en annan enhet som erbjuder småbarnspedagogik.',
+          'Barnet har redan en plats i [kommunens] småbarnspedagogik. Med denna ansökan kan du ansöka om byte till en annan enhet som erbjuder småbarnspedagogik.',
         PRESCHOOL: (
           <span>
             Barnet har redan en förskoleplats. Med denna ansökan kan du ansöka
@@ -793,10 +791,13 @@ const sv: Translations = {
         <P>
           Du kan ändra i ansökan så länge den inte har tagits till behandling.
           Därefter kan du göra ändringar i ansökan genom att kontakta
-          servicehandledningen inom småbarnspedagogik tfn 09 81627600. Du kan
-          återta ansökan som du redan lämnat in genom att meddela detta per
+          servicehandledningen inom småbarnspedagogik tfn [telefonnummer]. Du
+          kan återta ansökan som du redan lämnat in genom att meddela detta per
           e-post till servicehandledningen inom småbarnspedagogik{' '}
-          <a href="mailto:dagis@esbo.fi">dagis@esbo.fi</a>.
+          <a href="mailto:servicehandledning@kommun.placeholder">
+            servicehandledning@kommun.placeholder
+          </a>
+          .
         </P>
       )
     },
@@ -844,7 +845,7 @@ const sv: Translations = {
                 inkomstutredningen och servicesedelns tilläggspris hittar du
                 här:{' '}
                 <a
-                  href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/klientavgifterna-smabarnspedagogik"
+                  href="https://kommun.placeholder/avgifter"
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -862,8 +863,8 @@ const sv: Translations = {
               <P>
                 Barn deltar i förskoleundervisning året innan läroplikten
                 inleds. Förskoleundervisningen är avgiftsfri. Anmälningstiden
-                till förskoleundervisningen 2027–2028 är 8.–19.1.2027. Förskolan
-                börjar i 11.8.2027. Beslutet delges inom mars i{' '}
+                till förskoleundervisningen [läsår] är [anmälningstid].
+                Förskolan börjar [startdatum]. Beslutet delges i{' '}
                 <a
                   href="https://www.suomi.fi/meddelanden"
                   target="_blank"
@@ -893,11 +894,11 @@ const sv: Translations = {
           CLUB: (
             <>
               <P>
-                Ansökningsperioden för klubbar som börjar på hösten är i mars.
-                Om ditt barn får en klubbplats, du får beslutet om det under
-                april-maj. Beslutet fattas för en verksamhetsperiod för perioden
-                (augusti till slutet av maj). Beslut om klubbplats kommer till
-                Suomi.fi-tjänsten.
+                Ansökningsperioden för klubbar som börjar på hösten är
+                [ansökningstid]. Om ditt barn får en klubbplats, du får beslutet
+                om det [beslutets tidpunkt]. Beslutet fattas för en
+                verksamhetsperiod för perioden (augusti till slutet av maj).
+                Beslut om klubbplats kommer till Suomi.fi-tjänsten.
               </P>
               <P>
                 En klubbansökan kan också lämnas in utanför ansökningsperioden
@@ -936,7 +937,7 @@ const sv: Translations = {
             se denna ansökan, vänligen ta kontakt med servicehandledningen.
             Kontaktinformation hittar du{' '}
             <a
-              href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/ansokan-till-smabarnspedagogik-och-servicehandledning#section-38795"
+              href="https://kommun.placeholder/servicehandledning"
               target="_blank"
               rel="noreferrer"
             >
@@ -1133,9 +1134,7 @@ const sv: Translations = {
             'För att kunna välja dagvårdsbehov, välj först det önskade startdatumet',
           info: {
             DAYCARE: [],
-            PRESCHOOL: [
-              'Den finskspråkiga och den svenskspråkiga förskoleundervisningen börjar den 11 augusti 2027.'
-            ],
+            PRESCHOOL: ['Förskoleundervisningen börjar [startdatum].'],
             CLUB: [
               'Klubbar följer förskolans arbetstid och semester. Klubbens verksamhetsperiod är från augusti till slutet av maj och ansökas om separat för varje operationsperiod. Olika klubbar möts olika veckodagar.'
             ]
@@ -1156,7 +1155,8 @@ const sv: Translations = {
                 Det är möjligt att senarelägga det önskade startdatumet så länge
                 ansökan inte har tagits upp till behandling. Därefter kan du
                 ändra det önskade startdatumet genom att kontakta
-                servicehandledningen inom småbarnspedagogik (tfn 09 816 27600).
+                servicehandledningen inom småbarnspedagogik (tfn
+                [telefonnummer]).
               </>
             ),
             PRESCHOOL: (
@@ -1164,7 +1164,8 @@ const sv: Translations = {
                 Det är möjligt att senarelägga det önskade startdatumet så länge
                 ansökan inte har tagits upp till behandling. Därefter kan du
                 ändra det önskade startdatumet genom att kontakta
-                servicehandledningen inom småbarnspedagogik (tfn 09 816 27600).
+                servicehandledningen inom småbarnspedagogik (tfn
+                [telefonnummer]).
               </>
             ),
             CLUB: null
@@ -1193,9 +1194,8 @@ const sv: Translations = {
                 Bifoga till ansökan ett arbets- eller studieintyg av båda
                 vårdnadshavarna som bor i samma hushåll. Om du inte kan lägga
                 till bilagor till ansökan elektroniskt, skicka dem per post till
-                adressen Servicehandledningen inom småbarnspedagogik PB 32,
-                02070 Esbo stad. Behandlingstiden på två veckor börjar när vi
-                har tagit emot ansökan och bilagorna som behövs.
+                adressen [postadress]. Behandlingstiden på två veckor börjar när
+                vi har tagit emot ansökan och bilagorna som behövs.
               </P>
             ),
             subtitle:
@@ -1222,9 +1222,8 @@ const sv: Translations = {
                 för enheten för förskoleundervisning.
               </P>
               <P>
-                Om du behöver småbarnspedagogik från och med den 1 augusti 2024
-                innan förskolan börjar, beakta detta när du väljer önskat
-                startdatum.
+                Om du behöver småbarnspedagogik från och med [datum] innan
+                förskolan börjar, beakta detta när du väljer önskat startdatum.
               </P>
               <P>
                 När du söker till en servicesedelenhet, ansök om servicesedeln
@@ -1277,8 +1276,7 @@ const sv: Translations = {
                 som orsakar behovet av kvälls- eller skiftomsorg. Vi
                 rekommenderar att bilagan skickas elektroniskt här. Om du inte
                 kan lägga till bilagor till ansökan elektroniskt, skicka dem per
-                post till adressen Servicehandledning inom småbarnspedagogik PB
-                32, 02070 Esbo stad.
+                post till adressen [postadress].
               </P>
             ),
             PRESCHOOL: (
@@ -1291,9 +1289,7 @@ const sv: Translations = {
                   eller studier som orsakar behovet av kvälls- eller
                   skiftomsorg. Vi rekommenderar att bilagan skickas elektroniskt
                   här. Om du inte kan lägga till bilagor till ansökan
-                  elektroniskt, skicka dem per post till adressen
-                  Servicehandledning inom småbarnspedagogik PB 32, 02070 Esbo
-                  stad.
+                  elektroniskt, skicka dem per post till adressen [postadress].
                 </P>
                 <P>
                   Om en vårdnadshavare som bor i samma hushåll regelbundet utför
@@ -1480,8 +1476,7 @@ const sv: Translations = {
             )
           },
           mapLink: 'Enheter på kartan',
-          serviceVoucherLink:
-            'https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/ansokan-till-privat-smabarnspedagogik#section-55369',
+          serviceVoucherLink: 'https://kommun.placeholder/servicesedel',
           languageFilter: {
             label: 'Enhetens språk:',
             fi: 'finska',
@@ -1632,7 +1627,7 @@ const sv: Translations = {
         hasFutureAddress:
           'Adressen som finns i befolkningsdatabasen har ändrats/ska ändras',
         futureAddressInfo:
-          'Esbos småbarnspedagogik betraktar adressen i befolkningsdatabasen som den officiella adressen. Adressen ändras i befolkningsregistret när du gör en flyttanmälan till posten eller magistraten.',
+          '[Kommunens] småbarnspedagogik betraktar adressen i befolkningsdatabasen som den officiella adressen. Adressen ändras i befolkningsregistret när du gör en flyttanmälan till posten eller magistraten.',
         guardianFutureAddressEqualsChildFutureAddress:
           'Jag flyttar till samma adress som barnet\n',
         firstNamePlaceholder: 'Alla förnamn',
@@ -1869,7 +1864,10 @@ const sv: Translations = {
           Antalet vuxna och barn som bor i samma hushåll påverkar
           klientavgifterna. Om uppgifterna om familjen har ändrats, kontakta
           enheten för klientavgifter, e-post{' '}
-          <a href="mailto:vaka.maksut@espoo.fi">vaka.maksut@espoo.fi</a>.
+          <a href="mailto:klientavgifter@kommun.placeholder">
+            klientavgifter@kommun.placeholder
+          </a>
+          .
         </P>
       ),
       summary: (adults: number, children: number) =>
@@ -2056,7 +2054,7 @@ const sv: Translations = {
           <a
             target="_blank"
             rel="noreferrer"
-            href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/avgifter-inom-smabarnspedagogik"
+            href="https://kommun.placeholder/avgifter"
           >
             här
           </a>
@@ -2065,7 +2063,7 @@ const sv: Translations = {
         </p>
         <p>
           Mer information om avgifterna:{' '}
-          <a href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/avgifter-inom-smabarnspedagogik">
+          <a href="https://kommun.placeholder/avgifter">
             Avgifter inom småbarnspedagogik
           </a>
         </p>
@@ -2122,7 +2120,7 @@ const sv: Translations = {
           <a
             target="_blank"
             rel="noreferrer"
-            href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/klientavgifterna-smabarnspedagogik"
+            href="https://kommun.placeholder/inkomstgranser"
           >
             här
           </a>
@@ -2756,10 +2754,10 @@ const sv: Translations = {
     <>
       <H1>Tillgänglighetsutlåtande</H1>
       <P>
-        Detta tillgänglighetsutlåtande gäller Esbo stads webbtjänst eVaka för
+        Detta tillgänglighetsutlåtande gäller [kommunens] webbtjänst eVaka för
         småbarnspedagogik på adressen{' '}
-        <a href="https://espoonvarhaiskasvatus.fi">espoonvarhaiskasvatus.fi</a>.
-        Esbo stad strävar efter att garantera webbtjänstens tillgänglighet,
+        <a href="https://kommun.placeholder">[tjänstens adress]</a>. [Kommunens
+        namn] strävar efter att garantera webbtjänstens tillgänglighet,
         kontinuerligt förbättra användarupplevelsen och tillämpa ändamålsenliga
         tillgänglighetskrav.
       </P>
@@ -2819,8 +2817,8 @@ const sv: Translations = {
       <P>
         Du får hjälp med e-tjänsterna vid{' '}
         <ExternalLink
-          href="https://www.espoo.fi/sv/esbo-stad/kundservice/servicepunkterna-och-esbo-info/servicepunkterna"
-          text="Esbo stads servicepunkter"
+          href="https://kommun.placeholder/servicepunkter"
+          text="[kommunens] servicepunkter"
         />
         . Rådgivarna vid servicepunkterna hjälper användare, för vilka de
         digitala tjänsterna inte är tillgängliga.
@@ -2838,12 +2836,12 @@ const sv: Translations = {
         om det för oss administratörer. Du kan berätta om ett
         tillgänglighetsproblem eller ge oss respons med{' '}
         <ExternalLink
-          href="https://easiointi.espoo.fi/eFeedback/sv/Feedback/20-S%C3%A4hk%C3%B6iset%20asiointipalvelut"
+          href="https://kommun.placeholder/respons"
           text="webbformuläret"
         />{' '}
         eller per e-post{' '}
-        <a href="mailto:evakatuki@espoo.fi">evakatuki@espoo.fi</a>. Det kan ta
-        14 dagar att få ett svar.
+        <a href="mailto:stod@kommun.placeholder">stod@kommun.placeholder</a>.
+        Det kan ta 14 dagar att få ett svar.
       </P>
       <H2>Verkställighetsförfarande</H2>
       <P>

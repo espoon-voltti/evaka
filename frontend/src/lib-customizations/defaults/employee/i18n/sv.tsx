@@ -295,9 +295,9 @@ export const sv: typeof fi = {
     logout: 'Logga ut'
   },
   footer: {
-    cityLabel: 'Esbo stad',
-    linkLabel: 'Esbo småbarnspedagogik',
-    linkHref: 'https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik'
+    cityLabel: '[Kommunens namn]',
+    linkLabel: '[Kommunens] småbarnspedagogik',
+    linkHref: 'https://kommun.placeholder/smabarnspedagogik'
   },
   language: {
     title: 'Språk',
@@ -332,7 +332,7 @@ export const sv: typeof fi = {
     subtitle: 'Personuppgifter och enheter',
     systemNotification: 'Viktigt meddelande',
     login: 'Logga in',
-    loginAD: 'Esbo AD',
+    loginAD: '[Kommunens namn] AD',
     loginEvaka: 'Tjänsteleverantör',
     error: {
       noRole: 'Du har inte den nödvändiga rollen',
@@ -4651,12 +4651,7 @@ export const sv: typeof fi = {
       invoicedByMunicipality: 'Faktureras från eVaka',
       invoicingByEvaka: 'Enhetens fakturering sker från eVaka',
       decisionCustomization: {
-        handler: [
-          'Palveluohjaus',
-          'Varhaiskasvatusyksikön johtaja',
-          'Ledare inom småbarnspedagogik',
-          'Svenska bildningstjänster / Småbarnspedagogik'
-        ]
+        handler: ['Palveluohjaus', 'Varhaiskasvatusyksikön johtaja']
       },
       nekkuNoWeekendMealOrders: 'Nekku-beställningar görs inte för helger'
     },
@@ -4670,17 +4665,17 @@ export const sv: typeof fi = {
       additionalInfo:
         'Du kan skriva tilläggsinfo om enheten (syns inte för kommunmedlem)',
       phone: 't.ex. +358 40 555 5555',
-      email: 'fornamn.efternamn@esbo.fi',
-      url: 't.ex. https://www.esbo.fi/sv/verksamhetsställen/15585',
-      streetAddress: 'Gatunamn t.ex. Björk-Mankans väg 22 B 24',
+      email: 'fornamn.efternamn@kommun.placeholder',
+      url: 't.ex. https://kommun.placeholder/verksamhetsstallen/123',
+      streetAddress: 'Gatunamn t.ex. [gatuadress]',
       postalCode: 'Postnummer',
       postOffice: 'Verksamhetsställe',
-      location: 't.ex. 60.223038, 24.692637',
+      location: 't.ex. 60.123456, 24.123456',
       manager: {
         name: 'Förnamn Efternamn'
       },
       decisionCustomization: {
-        name: 't.ex. Morgonrodnans daghem'
+        name: 't.ex. [enhetens namn]'
       }
     },
     error: {
@@ -5260,7 +5255,7 @@ export const sv: typeof fi = {
     }
   },
   welcomePage: {
-    text: 'Du är inloggad på Esbo stads eVaka-tjänst. Ditt användarkonto har ännu inte beviljats rättigheter som möjliggör användning av tjänsten. Du får nödvändiga behörigheter av din egen ledare.'
+    text: 'Du är inloggad på [kommunens] eVaka-tjänst. Ditt användarkonto har ännu inte beviljats rättigheter som möjliggör användning av tjänsten. Du får nödvändiga behörigheter av din egen ledare.'
   },
   validationErrors: {
     ...components.validationErrors,
@@ -5358,7 +5353,7 @@ export const sv: typeof fi = {
     popupLink: 'Tilltalsnamn',
     title: 'Tilltalsnamn',
     description:
-      'Du kan definiera ditt tilltalsnamn som används i eVaka. Tilltalsnamnet ska vara ett av dina förnamn. Om ditt namn har ändrats och du behöver uppdatera ditt nya namn i eVaka, kontakta Esbo HelpDesk.',
+      'Du kan definiera ditt tilltalsnamn som används i eVaka. Tilltalsnamnet ska vara ett av dina förnamn.',
     select: 'Välj tilltalsnamn',
     confirm: 'Bekräfta'
   },

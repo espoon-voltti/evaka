@@ -12,8 +12,29 @@ const customizations: EmployeeMobileCustomizations = {
   appConfig,
   featureFlags,
   translations: {
-    fi: {},
-    sv: {}
+    fi: {
+      mobile: {
+        landerText1:
+          'Tervetuloa käyttämään Espoon varhaiskasvatuksen mobiilisovellusta!'
+      },
+      components: {
+        metadata: {
+          organizationName: 'Espoon kaupungin esiopetus ja varhaiskasvatus'
+        }
+      }
+    },
+    sv: {
+      mobile: {
+        landerText1:
+          'Välkommen att använda Esbo stads mobilapp för småbarnspedagogik!'
+      },
+      components: {
+        metadata: {
+          organizationName:
+            'Esbo stads förskoleundervisning och småbarnspedagogik'
+        }
+      }
+    }
   },
   additionalStaffAttendanceTypes
 }

@@ -12,6 +12,11 @@ const customizations: EmployeeMobileCustomizations = {
   featureFlags,
   translations: {
     fi: {
+      components: {
+        metadata: {
+          organizationName: 'Ylöjärven kaupunki, varhaiskasvatus'
+        }
+      },
       mobile: {
         landerText1: 'Tervetuloa käyttämään eVaka Ylöjärvi -mobiilisovellusta!'
       },

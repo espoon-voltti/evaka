@@ -15,6 +15,11 @@ const customizations: EmployeeMobileCustomizations = {
   appConfig: {},
   translations: {
     fi: {
+      components: {
+        metadata: {
+          organizationName: 'Turun kaupungin varhaiskasvatus'
+        }
+      },
       absences: {
         title: 'Poissaolomerkintä',
         absenceTypes: {
@@ -35,6 +40,11 @@ const customizations: EmployeeMobileCustomizations = {
       }
     },
     sv: {
+      components: {
+        metadata: {
+          organizationName: 'Åbo stads småbarnspedagogik'
+        }
+      },
       absences: {
         absenceTypes: {
           PLANNED_ABSENCE: 'Avtalsfrånvaro',

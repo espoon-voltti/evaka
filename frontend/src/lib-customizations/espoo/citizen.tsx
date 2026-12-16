@@ -4,8 +4,12 @@
 
 import styled from 'styled-components'
 
+import { colors } from 'lib-common/themes/evaka-theme'
+import ExternalLink from 'lib-components/atoms/ExternalLink'
+import UnorderedList from 'lib-components/atoms/UnorderedList'
 import { FixedSpaceColumn } from 'lib-components/layout/flex-helpers'
-import { P } from 'lib-components/typography'
+import { H1, H2, P } from 'lib-components/typography'
+import { Gap } from 'lib-components/white-space'
 import type { CitizenCustomizations } from 'lib-customizations/types'
 
 import { appConfig } from './appConfigs'
@@ -24,10 +28,261 @@ const customizations: CitizenCustomizations = {
   langs: ['fi', 'sv', 'en'],
   translations: {
     fi: {
+      footer: {
+        cityLabel: '© Espoon kaupunki',
+        privacyPolicyLink: (
+          <a
+            href="https://www.espoo.fi/fi/kaupunki-ja-paatoksenteko/tietosuoja/tietosuojaselosteet#varhaiskasvatus-ja-esiopetus-91379"
+            data-qa="footer-policy-link"
+            style={{ color: colors.main.m2 }}
+          >
+            Tietosuojaselosteet
+          </a>
+        ),
+        sendFeedbackLink: (
+          <a
+            href="https://easiointi.espoo.fi/eFeedback/fi/Feedback/20-S%C3%A4hk%C3%B6iset%20asiointipalvelut"
+            data-qa="footer-feedback-link"
+            style={{ color: colors.main.m2 }}
+          >
+            Lähetä palautetta
+          </a>
+        )
+      },
+      loginPage: {
+        title: 'Espoon kaupungin varhaiskasvatus',
+        helpUrl: 'https://www.espoo.fi/fi/palvelut/evaka',
+        login: {
+          infoBoxText: (
+            <>
+              <P>
+                Mikäli kirjautuminen tästä ei onnistu, katso ohjeet{' '}
+                <a
+                  href="https://www.espoo.fi/fi/palvelut/evaka"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  eVaka | Espoon kaupunki
+                </a>
+                . Voit kirjautua myös käyttämällä vahvaa tunnistautumista.
+              </P>
+            </>
+          )
+        }
+      },
+      map: {
+        searchPlaceholder: 'Esim. Purolan päiväkoti',
+        privateUnitInfo: (
+          <span>
+            Tietoa yksityisistä päiväkodeista löydät{' '}
+            <ExternalLink
+              text="täältä."
+              href="https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/yksityiseen-varhaiskasvatukseen-hakeminen"
+              newTab
+            />
+          </span>
+        ),
+        serviceVoucherLink:
+          'https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/yksityiseen-varhaiskasvatukseen-hakeminen#section-55369',
+        mainInfo:
+          'Tässä näkymässä voit hakea kartalta Espoon varhaiskasvatus-, esiopetus- ja kerhopaikkoja.'
+      },
+      personalDetails: {
+        familySizeSection: {
+          description: (
+            <P $noMargin>
+              Samassa taloudessa asuvien aikuisten ja lasten määrä vaikuttaa
+              asiakasmaksuihin. Jos perheen tiedoissa on tapahtunut muutos, ole
+              yhteydessä asiakasmaksutiimiin, sähköposti{' '}
+              <a href="mailto:vaka.maksut@espoo.fi">vaka.maksut@espoo.fi</a>.
+            </P>
+          )
+        }
+      },
+      accessibilityStatement: (
+        <>
+          <H1>Saavutettavuusseloste</H1>
+          <P>
+            Tämä saavutettavuusseloste koskee Espoon kaupungin
+            varhaiskasvatuksen eVaka-verkkopalvelua osoitteessa{' '}
+            <a href="https://espoonvarhaiskasvatus.fi">
+              espoonvarhaiskasvatus.fi
+            </a>
+            . Espoon kaupunki pyrkii takaamaan verkkopalvelun saavutettavuuden,
+            parantamaan käyttäjäkokemusta jatkuvasti ja soveltamaan
+            asianmukaisia saavutettavuusvaatimuksia.
+          </P>
+          <H2>Palvelun vaatimustenmukaisuus</H2>
+          <P>
+            Verkkopalvelu täyttää lain asettamat saavutettavuusvaatimukset (WCAG
+            2.1, taso AA) suurimmalta osin, mutta palvelussa on vielä joitakin
+            osia, jotka eivät ole vaatimusten mukaisia.
+          </P>
+          <H2>Toimet saavutettavuuden tukemiseksi</H2>
+          <P>
+            Varmistamme verkkopalvelun saavutettavuuden muun muassa seuraavilla
+            toimenpiteillä:
+          </P>
+          <ul>
+            <li>
+              Saavutettavuus huomioidaan jo palvelun suunnitteluvaiheessa, muun
+              muassa valitsemalla saavutettavat värit ja kirjasinten koot.
+            </li>
+            <li>
+              Palvelun elementit on määritelty semantiikaltaan johdonmukaisiksi.
+            </li>
+            <li>Palvelua testataan ruudunlukijalla kehitystyön yhteydessä.</li>
+            <li>
+              Erilaiset käyttäjät testaavat palvelua ja antavat
+              saavutettavuudesta palautetta.
+            </li>
+            <li>
+              Palvelun saavutettavuudesta huolehditaan jatkuvalla valvonnalla
+              sisällön ja/tai teknisen toteutuksen muuttuessa.
+            </li>
+          </ul>
+          <P>
+            Tätä saavutettavuusselostetta päivitetään palvelun muutosten ja
+            saavutettavuuden tarkistusten yhteydessä.
+          </P>
+          <H2>Tunnetut saavutettavuusongelmat</H2>
+          <P>
+            Käyttäjät saattavat edelleen kohdata verkkopalvelussa joitakin
+            ongelmia. Tunnetut saavutettavuusongelmat on kuvattu alla. Jos
+            huomaat palvelussa ongelman, joka ei ole luettelossa, otathan
+            yhteyttä meihin ylläpitäjiin.
+          </P>
+          <ul>
+            <li>
+              Kosketusnäyttöä käytettäessä joidenkin toimintojen kosketusalueet
+              saattavat olla liian pieniä.
+            </li>
+          </ul>
+          <H2>Kolmannet osapuolet</H2>
+          <P>
+            Verkkopalvelussa käytetään seuraavia kolmannen osapuolen palveluita,
+            joiden saavutettavuutta emme voi taata.
+          </P>
+          <ul>
+            <li>Suomi.fi-tunnistautuminen</li>
+            <li>Leaflet-karttapalvelu</li>
+          </ul>
+          <H2>Vaihtoehtoiset asiointitavat</H2>
+          <P>
+            Saat apua sähköiseen asiointiin{' '}
+            <ExternalLink
+              href="https://www.espoo.fi/fi/espoon-kaupunki/asiakaspalvelu/asiointipisteet-ja-espoo-info/asiointipisteet"
+              text="Espoon kaupungin asiointipisteistä"
+            />
+            . Asiointipisteiden palveluneuvojat auttavat käyttäjiä, joille
+            digipalvelut eivät ole saavutettavissa.
+          </P>
+          <H2>Selosteen laatiminen</H2>
+          <P>
+            Tämä seloste on laadittu 12.4.2022. Palvelun saavutettavuuden on
+            arvioinut palvelun kehitystiimi sekä ulkopuolinen
+            asiantuntija-arvioija. Viimeisin ulkopuolinen asiantuntija-arvio on
+            tehty keväällä 2024. Saavutettavuusseloste on päivitetty viimeksi
+            30.6.2026.
+          </P>
+          <H2>Anna palautetta</H2>
+          <P>
+            Jos huomaat saavutettavuusongelman eVaka-verkkopalvelussa, kerro
+            siitä meille ylläpitäjille. Voit kertoa saavutettavuusongelmasta tai
+            antaa meille palautetta{' '}
+            <ExternalLink
+              href="https://easiointi.espoo.fi/eFeedback/fi/Feedback/20-S%C3%A4hk%C3%B6iset%20asiointipalvelut"
+              text="verkkolomakkeella"
+            />{' '}
+            tai sähköpostitse{' '}
+            <a href="mailto:evakatuki@espoo.fi">evakatuki@espoo.fi</a>.
+            Vastauksen saamisessa voi kestää 14 päivää.
+          </P>
+          <H2>Täytäntöönpanomenettely</H2>
+          <P>
+            Jos et ole tyytyväinen ylläpitäjiltä saamaasi vastaukseen, tai et
+            saa vastausta 14 päivän aikana, voit tehdä ilmoituksen Traficomille.
+            Traficomin sivulla kerrotaan tarkasti, miten ilmoituksen voi tehdä
+            ja miten asia käsitellään.
+          </P>
+
+          <P>
+            <strong>Valvontaviranomaisen yhteystiedot:</strong>
+            <br />
+            Liikenne- ja viestintävirasto Traficom
+            <br />
+            Saavutettavuusvalvonta
+            <br />
+            <a href="mailto:saavutettavuus@traficom.fi">
+              saavutettavuus@traficom.fi
+            </a>
+            <br />
+            Vaihde: 029 534 5000
+            <br />
+            <ExternalLink
+              href="https://www.saavutettavuusvaatimukset.fi"
+              text="www.saavutettavuusvaatimukset.fi"
+            />
+          </P>
+        </>
+      ),
+      components: {
+        metadata: {
+          organizationName: 'Espoon kaupungin esiopetus ja varhaiskasvatus'
+        }
+      },
       applications: {
         editor: {
+          actions: {
+            allowOtherGuardianAccess: (
+              <span>
+                Ymmärrän, että tieto hakemuksesta menee myös lapsen toiselle
+                huoltajalle. Jos tieto ei saa mennä toiselle huoltajalle, ole
+                yhteydessä palveluohjaukseen. Palveluohjauksen yhteystiedot
+                löydät{' '}
+                <a
+                  href="https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/varhaiskasvatukseen-hakeminen-ja-palveluohjaus#section-38795"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  täältä
+                </a>
+                .
+              </span>
+            )
+          },
           heading: {
             info: {
+              CLUB: (
+                <>
+                  <P>
+                    Hakuaika syksyllä käynnistyviin kerhoihin on maaliskuussa.
+                    Jos lapsenne saa kerhopaikan, saatte päätöksen siitä
+                    huhti-toukokuun aikana. Päätös tehdään yhden toimintakauden
+                    ajaksi (elokuusta toukokuun loppuun). Päätös kerhopaikasta
+                    tulee Suomi.fi-palveluun tai postitse, mikäli ette ole
+                    ottanut palvelua käyttöön.
+                  </P>
+                  <P>
+                    Kerhohakemuksen voi jättää myös hakuajan ulkopuolella ja sen
+                    jälkeen, kun kerhojen toimintakausi on jo alkanut.
+                    Hakuaikana saapuneet hakemukset käsitellään kuitenkin ensin,
+                    ja hakuajan ulkopuolella tulleet hakemukset käsitellään
+                    saapumisjärjestyksessä. Kerhohakemus kohdistuu yhdelle
+                    kerhokaudelle. Kauden päättyessä hakemus poistetaan
+                    järjestelmästä.
+                  </P>
+                  <P>
+                    Kerhotoiminta on maksutonta, eikä siihen osallistuminen
+                    vaikuta Kelan maksamaan kotihoidontukeen. Jos lapselle sen
+                    sijaan on myönnetty varhaiskasvatuspaikka tai yksityisen
+                    hoidon tuki, ei hänelle voida myöntää kerhopaikkaa.
+                  </P>
+                  <P $fitted={true}>
+                    * Tähdellä merkityt tiedot ovat pakollisia
+                  </P>
+                </>
+              ),
               DAYCARE: (
                 <>
                   <P>
@@ -407,6 +662,8 @@ const customizations: CitizenCustomizations = {
               }
             },
             units: {
+              serviceVoucherLink:
+                'https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/yksityiseen-varhaiskasvatukseen-hakeminen#section-55369',
               info: {
                 DAYCARE: (
                   <>
@@ -512,6 +769,23 @@ const customizations: CitizenCustomizations = {
           }
         },
         creation: {
+          transferApplicationInfo: {
+            DAYCARE:
+              'Lapsella on jo paikka Espoon varhaiskasvatuksessa. Tällä hakemuksella voit hakea siirtoa toiseen varhaiskasvatusta tarjoavaan yksikköön Espoossa.'
+          },
+          applicationInfo: (
+            <P>
+              Hakemukseen voi tehdä muutoksia niin kauan kuin hakemusta ei ole
+              otettu käsittelyyn. Tämän jälkeen muutokset hakemukseen tehdään
+              ottamalla yhteyttä varhaiskasvatuksen palveluohjaukseen (puh. 09
+              816 31000). Voit perua jo tehdyn hakemuksen ilmoittamalla siitä
+              sähköpostilla varhaiskasvatuksen palveluohjaukseen{' '}
+              <a href="mailto:vaka.palveluohjaus@espoo.fi">
+                vaka.palveluohjaus@espoo.fi
+              </a>
+              .
+            </P>
+          ),
           daycare4monthWarning: (
             <>
               Uuden hakemuksen käsittelyaika on 4 kuukautta.
@@ -524,6 +798,96 @@ const customizations: CitizenCustomizations = {
         }
       },
       income: {
+        description: (
+          <>
+            <P>
+              Tällä sivulla voit lähettää selvitykset varhaiskasvatusmaksuun
+              vaikuttavista omista ja lastesi tuloista. Voit myös tarkastella
+              palauttamiasi tuloselvityksiä ja muokata tai poistaa niitä, kunnes
+              viranomainen on käsitellyt tiedot. Lomakkeen käsittelyn jälkeen
+              voit päivittää tulotietojasi toimittamalla uuden lomakkeen.
+            </P>
+
+            <P>
+              Kunnallisen varhaiskasvatuksen asiakasmaksut määräytyvät
+              prosenttiosuutena perheen bruttotuloista. Maksut vaihtelevat
+              perheen koon ja tulojen sekä varhaiskasvatusajan mukaan. Tarkista
+              asiakastiedotteen taulukosta (jonka löydät{' '}
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href="https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/maksut-varhaiskasvatuksessa"
+              >
+                täältä
+              </a>
+              ) tarvitseeko sinun toimittaa tuloselvitystä, vai kuuluuko
+              perheenne automaattisesti korkeimman varhaiskasvatusmaksun
+              piiriin.
+            </P>
+            <P>
+              Lisätietoja maksuista:{' '}
+              <a href="https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/maksut-varhaiskasvatuksessa">
+                Maksut varhaiskasvatuksessa
+              </a>
+            </P>
+            <strong>Tärkeää</strong>
+            <ul>
+              <li>
+                Maksu määräytyy kaikkien samassa osoitteessa asuvien aikuisten
+                tulojen perusteella. Sinun ja mahdollisen samassa osoitteessa
+                asuvan puolisosi on ilmoitettava tulonne erikseen.
+              </li>
+            </ul>
+          </>
+        ),
+        formDescription: (
+          <>
+            <P>
+              Tuloselvitys liitteineen palautetaan kahden viikon kuluessa
+              varhaiskasvatuksen aloittamisesta. Maksu voidaan määrätä
+              puutteellisilla tulotiedoilla korkeimpaan maksuun. Puutteellisia
+              tulotietoja ei korjata takautuvasti oikaisuvaatimusajan jälkeen.
+            </P>
+            <P>
+              Asiakasmaksu peritään päätöksen mukaisesta varhaiskasvatuksen
+              alkamispäivästä lähtien.
+            </P>
+            <P>
+              Asiakkaan on viipymättä ilmoitettava tulojen ja perhekoon
+              muutoksista varhaiskasvatuksen asiakasmaksuyksikköön. Viranomainen
+              on tarvittaessa oikeutettu perimään varhaiskasvatusmaksuja myös
+              takautuvasti.
+            </P>
+            <P>
+              <strong>Huomioitavaa:</strong>
+            </P>
+            <Gap $size="xs" />
+            <UnorderedList>
+              <li>
+                Maksu voidaan tarkistaa kesken toimintavuotta, mikäli perheen
+                tilanteessa, tuloissa tai lapsen palveluntarpeessa tapahtuu
+                muutos. Maksua voidaan muuttaa myös lainsäädännön muutosten tai
+                kaupunginhallituksen päätösten mukaisesti.
+              </li>
+              <li>
+                Jos perheen tuloissa tapahtuu olennaisia (+/-10 %) muutoksia, on
+                uusi tuloselvitys tehtävä välittömästi.
+              </li>
+            </UnorderedList>
+            <P>
+              Katso voimassaolevat tulorajat{' '}
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href="https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/varhaiskasvatuksen-asiakasmaksut#section-59617"
+              >
+                tästä
+              </a>
+              .
+            </P>
+            <P>* Tähdellä merkityt tiedot ovat pakollisia</P>
+          </>
+        ),
         assure: (
           <MultiLineCheckboxLabel>
             <span>
@@ -549,10 +913,260 @@ const customizations: CitizenCustomizations = {
       }
     },
     sv: {
+      footer: {
+        cityLabel: '© Esbo stad',
+        privacyPolicyLink: (
+          <a
+            href="https://www.espoo.fi/sv/staden-och-beslutsfattandet/dataskydd/dataskyddsbeskrivningar#smbarnspedagogik-och-frskoleundervisning-91379"
+            data-qa="footer-policy-link"
+            style={{ color: colors.main.m2 }}
+          >
+            Dataskyddsbeskrivningar
+          </a>
+        ),
+        sendFeedbackLink: (
+          <a
+            href="https://easiointi.espoo.fi/eFeedback/sv/Feedback/20-S%C3%A4hk%C3%B6iset%20asiointipalvelut"
+            data-qa="footer-feedback-link"
+            style={{ color: colors.main.m2 }}
+          >
+            Skicka feedback
+          </a>
+        )
+      },
+      loginPage: {
+        title: 'Esbo stads småbarnspedagogik',
+        helpUrl:
+          'https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/evaka',
+        login: {
+          infoBoxText: (
+            <>
+              <P>
+                Om du inte kan logga in här, se instruktionerna för{' '}
+                <a
+                  href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/evaka"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  eVaka | Esbo stad
+                </a>
+                . Du kan också logga in med stark autentisering.
+              </P>
+            </>
+          )
+        }
+      },
+      map: {
+        searchPlaceholder: 'T.ex. Purola daghem',
+        privateUnitInfo: (
+          <span>
+            För information om privata daghem,{' '}
+            <ExternalLink
+              text="klicka här."
+              href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/ansokan-till-privat-smabarnspedagogik"
+              newTab
+            />
+          </span>
+        ),
+        serviceVoucherLink:
+          'https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/ansokan-till-privat-smabarnspedagogik#section-55369'
+      },
+      personalDetails: {
+        familySizeSection: {
+          description: (
+            <P $noMargin>
+              Antalet vuxna och barn som bor i samma hushåll påverkar
+              klientavgifterna. Om uppgifterna om familjen har ändrats, kontakta
+              enheten för klientavgifter, e-post{' '}
+              <a href="mailto:vaka.maksut@espoo.fi">vaka.maksut@espoo.fi</a>.
+            </P>
+          )
+        }
+      },
+      accessibilityStatement: (
+        <>
+          <H1>Tillgänglighetsutlåtande</H1>
+          <P>
+            Detta tillgänglighetsutlåtande gäller Esbo stads webbtjänst eVaka
+            för småbarnspedagogik på adressen{' '}
+            <a href="https://espoonvarhaiskasvatus.fi">
+              espoonvarhaiskasvatus.fi
+            </a>
+            . Esbo stad strävar efter att garantera webbtjänstens
+            tillgänglighet, kontinuerligt förbättra användarupplevelsen och
+            tillämpa ändamålsenliga tillgänglighetskrav.
+          </P>
+          <H2>Tjänstens överensstämmelse med kraven</H2>
+          <P>
+            Webbtjänsten uppfyller till största delen de lagstadgade
+            tillgänglighetskraven (WCAG 2.1, nivå AA), men tjänsten har ännu
+            vissa delar som inte uppfyller kraven.
+          </P>
+          <H2>Åtgärder för att stödja tillgängligheten</H2>
+          <P>
+            Vi säkerställer webbtjänstens tillgänglighet bland annat genom
+            följande åtgärder:
+          </P>
+          <ul>
+            <li>
+              Tillgängligheten beaktas redan i tjänstens planeringsfas, bland
+              annat genom att välja tillgängliga färger och teckenstorlekar.
+            </li>
+            <li>
+              Elementen i tjänsten har definierats semantiskt konsekventa.
+            </li>
+            <li>Tjänsten testas med skärmläsare under utvecklingsarbetet.</li>
+            <li>
+              Olika användare testar tjänsten och ger respons på
+              tillgängligheten.
+            </li>
+            <li>
+              Tjänstens tillgänglighet säkerställs genom kontinuerlig
+              övervakning när innehållet och/eller det tekniska genomförandet
+              ändras.
+            </li>
+          </ul>
+          <P>
+            Detta tillgänglighetsutlåtande uppdateras i samband med ändringar i
+            tjänsten och granskningar av tillgängligheten.
+          </P>
+          <H2>Kända tillgänglighetsproblem</H2>
+          <P>
+            Användare kan fortfarande stöta på vissa problem i webbtjänsten.
+            Kända tillgänglighetsproblem beskrivs nedan. Om du upptäcker ett
+            problem i tjänsten som inte finns med på listan, vänligen kontakta
+            oss administratörer.
+          </P>
+          <ul>
+            <li>
+              När pekskärm används kan beröringsytorna för vissa funktioner vara
+              för små.
+            </li>
+          </ul>
+          <H2>Tredje parter</H2>
+          <P>
+            Webbtjänsten använder följande tredjepartstjänster, vars
+            tillgänglighet vi inte kan garantera.
+          </P>
+          <ul>
+            <li>Suomi.fi-identifikation</li>
+            <li>Karttjänsten Leaflet</li>
+          </ul>
+          <H2>Alternativa sätt att sköta ärenden</H2>
+          <P>
+            Du får hjälp med e-tjänsterna vid{' '}
+            <ExternalLink
+              href="https://www.espoo.fi/sv/esbo-stad/kundservice/servicepunkterna-och-esbo-info/servicepunkterna"
+              text="Esbo stads servicepunkter"
+            />
+            . Rådgivarna vid servicepunkterna hjälper användare, för vilka de
+            digitala tjänsterna inte är tillgängliga.
+          </P>
+          <H2>Utarbetandet av utlåtandet</H2>
+          <P>
+            Detta utlåtande har utarbetats 12.4.2022. Tjänstens tillgänglighet
+            har bedömts av tjänstens utvecklingsteam samt en extern
+            expertbedömare. Den senaste externa expertbedömningen gjordes våren
+            2024. Tillgänglighetsutlåtandet har senast uppdaterats 30.6.2026.
+          </P>
+          <H2>Ge respons</H2>
+          <P>
+            Om du upptäcker ett tillgänglighetsproblem i webbtjänsten eVaka,
+            berätta om det för oss administratörer. Du kan berätta om ett
+            tillgänglighetsproblem eller ge oss respons med{' '}
+            <ExternalLink
+              href="https://easiointi.espoo.fi/eFeedback/sv/Feedback/20-S%C3%A4hk%C3%B6iset%20asiointipalvelut"
+              text="webbformuläret"
+            />{' '}
+            eller per e-post{' '}
+            <a href="mailto:evakatuki@espoo.fi">evakatuki@espoo.fi</a>. Det kan
+            ta 14 dagar att få ett svar.
+          </P>
+          <H2>Verkställighetsförfarande</H2>
+          <P>
+            Om du inte är nöjd med det svar du fått av administratörerna, eller
+            om du inte får något svar inom 14 dagar, kan du göra en anmälan till
+            Traficom. På Traficoms webbplats finns detaljerad information om hur
+            du kan göra en anmälan och hur ärendet behandlas.
+          </P>
+
+          <P>
+            <strong>Tillsynsmyndighetens kontaktuppgifter:</strong>
+            <br />
+            Transport- och kommunikationsverket Traficom
+            <br />
+            Tillgänglighetstillsyn
+            <br />
+            <a href="mailto:tillganglighet@traficom.fi">
+              tillganglighet@traficom.fi
+            </a>
+            <br />
+            Växel: 029 534 5000
+            <br />
+            <ExternalLink
+              href="https://www.tillganglighetskrav.fi"
+              text="www.tillganglighetskrav.fi"
+            />
+          </P>
+        </>
+      ),
+      components: {
+        metadata: {
+          organizationName:
+            'Esbo stads förskoleundervisning och småbarnspedagogik'
+        }
+      },
       applications: {
         editor: {
+          actions: {
+            allowOtherGuardianAccess: (
+              <span>
+                Jag förstår att denna ansökan också kommer att vara synlig för
+                den andra vårdnadshavaren. Om den andra vårdnadshavaren inte ska
+                kunna se denna ansökan, vänligen ta kontakt med
+                servicehandledningen. Kontaktinformation hittar du{' '}
+                <a
+                  href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/ansokan-till-smabarnspedagogik-och-servicehandledning#section-38795"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  här
+                </a>
+                .
+              </span>
+            )
+          },
           heading: {
             info: {
+              CLUB: (
+                <>
+                  <P>
+                    Ansökningsperioden för klubbar som börjar på hösten är i
+                    mars. Om ditt barn får en klubbplats, du får beslutet om det
+                    under april-maj. Beslutet fattas för en verksamhetsperiod
+                    för perioden (augusti till slutet av maj). Beslut om
+                    klubbplats kommer till Suomi.fi-tjänsten.
+                  </P>
+                  <P>
+                    En klubbansökan kan också lämnas in utanför
+                    ansökningsperioden och vidare efter att klubbens säsong
+                    redan har börjat. Under ansökningsperioden De mottagna
+                    ansökningarna behandlas dock först och ansökningsperioden
+                    ansökningar som tas emot utifrån kommer att behandlas i
+                    ankomstordning. Klubbansökan är för en för klubbsäsongen. I
+                    slutet av perioden kommer ansökan att raderas systemet.
+                  </P>
+                  <P>
+                    Klubbaktiviteter är gratis, inte deltagande påverkar
+                    hemvårdsbidraget som betalas av FPA. Om ett barn det
+                    istället för att beviljas förskoleundervisning eller privat
+                    vårdbidrag kan han inte beviljas klubbplats.
+                  </P>
+                  <P $fitted={true}>
+                    * Informationen markerad med en stjärna krävs.
+                  </P>
+                </>
+              ),
               DAYCARE: (
                 <>
                   <P>
@@ -946,6 +1560,8 @@ const customizations: CitizenCustomizations = {
               }
             },
             units: {
+              serviceVoucherLink:
+                'https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/ansokan-till-privat-smabarnspedagogik#section-55369',
               info: {
                 DAYCARE: (
                   <>
@@ -1055,6 +1671,21 @@ const customizations: CitizenCustomizations = {
           }
         },
         creation: {
+          transferApplicationInfo: {
+            DAYCARE:
+              'Barnet har redan en plats i Esbo stads småbarnspedagogik. Med denna ansökan kan du ansöka om byte till en annan enhet som erbjuder småbarnspedagogik.'
+          },
+          applicationInfo: (
+            <P>
+              Du kan ändra i ansökan så länge den inte har tagits till
+              behandling. Därefter kan du göra ändringar i ansökan genom att
+              kontakta servicehandledningen inom småbarnspedagogik tfn 09
+              81627600. Du kan återta ansökan som du redan lämnat in genom att
+              meddela detta per e-post till servicehandledningen inom
+              småbarnspedagogik <a href="mailto:dagis@esbo.fi">dagis@esbo.fi</a>
+              .
+            </P>
+          ),
           daycare4monthWarning: (
             <>
               En ny ansökan behandlas inom 4 månader.
@@ -1067,6 +1698,98 @@ const customizations: CitizenCustomizations = {
         }
       },
       income: {
+        description: (
+          <>
+            <p>
+              På denna sida kan du skicka utredningar om dina och dina barns
+              inkomster som påverkar avgiften för småbarnspedagogik. Du kan
+              också granska, redigera eller radera inkomstutredningar som du har
+              lämnat in tills myndigheten har behandlat uppgifterna. Efter att
+              blanketten har behandlats kan du uppdatera inkomstuppgifterna
+              genom att lämna in en ny blankett.
+            </p>
+            <p>
+              Avgifterna för kommunal småbarnspedagogik beräknas i procentandel
+              av familjens bruttoinkomster. Avgifterna varierar beroende på
+              familjens storlek och inkomster samt barnets vårdtid inom
+              småbarnspedagogik. Kontrollera från tabellen som finns i
+              kundmeddelandet (fattas{' '}
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/avgifter-inom-smabarnspedagogik"
+              >
+                här
+              </a>
+              ) om du behöver lämna in en inkomstutredning, eller om er familj
+              omfattas av den högsta avgiftsklassen för småbarnspedagogik.
+            </p>
+            <p>
+              Mer information om avgifterna:{' '}
+              <a href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/avgifter-inom-smabarnspedagogik">
+                Avgifter inom småbarnspedagogik
+              </a>
+            </p>
+            <strong>Viktigt</strong>
+            <ul>
+              <li>
+                Avgiften baseras på inkomsten för alla vuxna som bor på samma
+                adress. Du och eventuell make/maka som bor på samma adress måste
+                anmäla era inkomster separat.
+              </li>
+            </ul>
+          </>
+        ),
+        formDescription: (
+          <>
+            <P>
+              Inkomstutredningen jämte dess bilagor lämnas in inom två veckor
+              efter att småbarnspedagogiken startats. En bristfällig
+              inkomstutredning kan leda till den högsta avgiften. Bristfälliga
+              inkomstuppgifter korrigeras inte med retroaktiv verkan efter
+              omprövningstidens utgång.
+            </P>
+            <P>
+              Klientavgiften tas ut från och med den dag då småbarnspedagogiken
+              startar.
+            </P>
+            <P>
+              Klienten ska omedelbart informera om förändringar i inkomst och
+              familjestorlek till enheten för klientavgifter. Myndigheten har
+              vid behov rätt att bära upp avgifterna för småbarnspedagogiken
+              även retroaktivt.
+            </P>
+            <P>
+              <strong>Observera:</strong>
+            </P>
+            <Gap $size="xs" />
+            <UnorderedList>
+              <li>
+                Avgiften kan justeras i mitten av verksamhetsperioden om en
+                sådan betydande förändring sker i familjens situation, inkomster
+                eller barnets veckotimmar, som kan inverka på avgiften för
+                småbarnspedagogik. Avgiften kan också ändras om lagstiftningen
+                ändras eller på beslut av stadsstyrelsen.
+              </li>
+              <li>
+                Om det sker väsentliga förändringar i familjens inkomster (+/-10
+                %), ska en ny inkomstutredning göras omedelbart.
+              </li>
+            </UnorderedList>
+            <P>
+              Se nuvarande inkomstgränserna{' '}
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href="https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik/klientavgifterna-smabarnspedagogik"
+              >
+                här
+              </a>
+              .
+            </P>
+            <P>* Uppgifter markerade med en asterisk är obligatoriska</P>
+          </>
+        ),
         assure: (
           <MultiLineCheckboxLabel>
             <span>
@@ -1092,14 +1815,275 @@ const customizations: CitizenCustomizations = {
       }
     },
     en: {
+      footer: {
+        cityLabel: '© City of Espoo',
+        privacyPolicyLink: (
+          <a
+            href="https://www.espoo.fi/en/city-and-decision-making/data-protection/privacy-notices#early-childhood-education-and-pre-primary-education-91379"
+            data-qa="footer-policy-link"
+            style={{ color: colors.main.m2 }}
+          >
+            Privacy Notices
+          </a>
+        ),
+        sendFeedbackLink: (
+          <a
+            href="https://easiointi.espoo.fi/eFeedback/en/Feedback/20-S%C3%A4hk%C3%B6iset%20asiointipalvelut"
+            data-qa="footer-feedback-link"
+            style={{ color: colors.main.m2 }}
+          >
+            Give feedback
+          </a>
+        )
+      },
+      loginPage: {
+        title: 'City of Espoo early childhood education',
+        helpUrl: 'https://www.espoo.fi/fi/palvelut/evaka',
+        login: {
+          infoBoxText: (
+            <>
+              <P>
+                If you are not able to log in here, see the instructions{' '}
+                <a
+                  href="https://www.espoo.fi/fi/palvelut/evaka"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  eVaka | Espoon kaupunki
+                </a>
+                . You can also log in with strong authentication.
+              </P>
+            </>
+          )
+        }
+      },
+      map: {
+        searchPlaceholder: 'For example Purolan päiväkoti',
+        privateUnitInfo: (
+          <span>
+            For information on private units,{' '}
+            <ExternalLink
+              text="click here."
+              href="https://www.espoo.fi/en/childcare-and-education/early-childhood-education/applying-private-early-childhood-education"
+              newTab
+            />
+          </span>
+        ),
+        serviceVoucherLink:
+          'https://www.espoo.fi/en/childcare-and-education/early-childhood-education/applying-private-early-childhood-education#section-55369',
+        mainInfo:
+          "In this view, you can search the map for Espoo's early childhood education, pre-primary education and club places."
+      },
+      personalDetails: {
+        familySizeSection: {
+          description: (
+            <P $noMargin>
+              The number of adults and children living in the same household
+              affects the client fees. If your family details have changed,
+              please contact the client fee unit, email{' '}
+              <a href="mailto:vaka.maksut@espoo.fi">vaka.maksut@espoo.fi</a>.
+            </P>
+          )
+        }
+      },
+      accessibilityStatement: (
+        <>
+          <H1>Accessibility statement</H1>
+          <P>
+            This accessibility statement applies to the City of Espoo’s early
+            childhood education eVaka online service at{' '}
+            <a href="https://espoonvarhaiskasvatus.fi">
+              espoonvarhaiskasvatus.fi
+            </a>
+            . The City of Espoo strives to guarantee the accessibility of the
+            online service, continuously improve the user experience and apply
+            appropriate accessibility requirements.
+          </P>
+          <H2>Compliance of the service</H2>
+          <P>
+            The online service meets the accessibility requirements set by law
+            (WCAG 2.1, Level AA) for the most part, but the service still has
+            some parts that do not meet the requirements.
+          </P>
+          <H2>Measures to support accessibility</H2>
+          <P>
+            We ensure the accessibility of the online service with, among
+            others, the following measures:
+          </P>
+          <ul>
+            <li>
+              Accessibility is taken into account already in the design phase of
+              the service, for example by choosing accessible colours and font
+              sizes.
+            </li>
+            <li>
+              The elements of the service are defined to be semantically
+              consistent.
+            </li>
+            <li>
+              The service is tested with a screen reader during development.
+            </li>
+            <li>
+              Various users test the service and give feedback on its
+              accessibility.
+            </li>
+            <li>
+              The accessibility of the service is maintained through continuous
+              monitoring when its content and/or technical implementation
+              changes.
+            </li>
+          </ul>
+          <P>
+            This accessibility statement is updated in conjunction with changes
+            to the service and accessibility reviews.
+          </P>
+          <H2>Known accessibility issues</H2>
+          <P>
+            Users may still encounter some issues in the online service. Known
+            accessibility issues are described below. If you notice an issue in
+            the service that is not listed, please contact us, the
+            administrators.
+          </P>
+          <ul>
+            <li>
+              When using a touch screen, the touch areas of some functions may
+              be too small.
+            </li>
+          </ul>
+          <H2>Third parties</H2>
+          <P>
+            The online service uses the following third-party services, the
+            accessibility of which we cannot guarantee.
+          </P>
+          <ul>
+            <li>Suomi.fi identification</li>
+            <li>Leaflet map service</li>
+          </ul>
+          <H2>Alternative ways of accessing the service</H2>
+          <P>
+            You can get help with using the electronic services at{' '}
+            <ExternalLink
+              href="https://www.espoo.fi/en/city-espoo/customer-service/service-points-and-espoo-info/service-points"
+              text="the City of Espoo’s Service Points"
+            />
+            . The service advisors at the Service Points help users for whom
+            digital services are not accessible.
+          </P>
+          <H2>Preparation of this accessibility statement</H2>
+          <P>
+            This statement was drawn up on 12 April 2022. The accessibility of
+            the service has been assessed by the development team of the service
+            and an external expert assessor. The latest external expert
+            assessment was carried out in spring 2024. The accessibility
+            statement was last updated on 30 June 2026.
+          </P>
+          <H2>Give feedback</H2>
+          <P>
+            If you notice an accessibility issue in the eVaka online service,
+            please let us, the administrators, know. You can report an
+            accessibility issue or give us feedback using the{' '}
+            <ExternalLink
+              href="https://easiointi.espoo.fi/eFeedback/en/Feedback/20-S%C3%A4hk%C3%B6iset%20asiointipalvelut"
+              text="online form"
+            />{' '}
+            or by emailing{' '}
+            <a href="mailto:evakatuki@espoo.fi">evakatuki@espoo.fi</a>.
+            Receiving a reply may take 14 days.
+          </P>
+          <H2>Enforcement procedure</H2>
+          <P>
+            If you are not satisfied with the reply you have received from the
+            administrators, or if you do not receive a reply within 14 days, you
+            can submit a report to Traficom. Traficom’s website explains in
+            detail how you can submit a report and how the matter will be
+            processed.
+          </P>
+
+          <P>
+            <strong>Contact information of the supervisory authority:</strong>
+            <br />
+            Finnish Transport and Communications Agency Traficom
+            <br />
+            Digital Accessibility Supervision
+            <br />
+            <a href="mailto:saavutettavuus@traficom.fi">
+              saavutettavuus@traficom.fi
+            </a>
+            <br />
+            Switchboard: 029 534 5000
+            <br />
+            <ExternalLink
+              href="https://www.webaccessibility.fi"
+              text="www.webaccessibility.fi"
+            />
+          </P>
+        </>
+      ),
+      components: {
+        metadata: {
+          organizationName:
+            'City of Espoo pre-primary education and early childhood education'
+        }
+      },
       applications: {
         editor: {
+          actions: {
+            allowOtherGuardianAccess: (
+              <span>
+                I understand that the application will also be visible to the
+                other guardian. If the other guardian should not be able to see
+                this application, please contact the Early Childhood Education
+                Service Guidance, whose contact information can be found{' '}
+                <a
+                  href="https://www.espoo.fi/childcare-and-education/early-childhood-education/service-guidance-and-applying-early-childhood-education#section-38795"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  here
+                </a>
+                .
+              </span>
+            )
+          },
           heading: {
             title: {
               DAYCARE:
                 'Early childhood education and service voucher application'
             },
             info: {
+              CLUB: (
+                <>
+                  <P>
+                    The application period for clubs that start in the autumn is
+                    in March. If your child is given a place in a club, you will
+                    receive a decision in April or May. The decision will cover
+                    one operating period (from August until the end of May). The
+                    decision will be sent to the Suomi.fi service.
+                  </P>
+                  <P>
+                    You can also submit a club application outside of the
+                    application period and after the clubs’ operating period has
+                    started. We will, however, first process all applications
+                    that are submitted during the application period. The
+                    applications that are submitted outside of the application
+                    period will be processed in the order in which they are
+                    received. The club application is for one operating period.
+                    At the end of the period, the application will be removed
+                    from the system.
+                  </P>
+                  <P>
+                    Club activities are free of charge and participation in club
+                    activities will not affect the child home care allowance
+                    paid by Kela. However, if the child has been granted a place
+                    in early childhood education or your family has been granted
+                    private daycare allowance, a place in a club cannot be
+                    granted to the child
+                  </P>
+                  <P $fitted={true}>
+                    * Information marked with an asterisk is required
+                  </P>
+                </>
+              ),
               DAYCARE: (
                 <>
                   <P>
@@ -1529,6 +2513,8 @@ const customizations: CitizenCustomizations = {
               }
             },
             units: {
+              serviceVoucherLink:
+                'https://www.espoo.fi/en/childcare-and-education/early-childhood-education/applying-private-early-childhood-education#section-55369',
               info: {
                 DAYCARE: (
                   <>
@@ -1629,6 +2615,24 @@ const customizations: CitizenCustomizations = {
           }
         },
         creation: {
+          transferApplicationInfo: {
+            DAYCARE:
+              'Your child already has a place in the City of Espoo’s early childhood education. Use this application to apply for a transfer to another early childhood education unit.'
+          },
+          applicationInfo: (
+            <P>
+              You can make changes to your application until its processing
+              starts. After this, you can make changes to your application by
+              contacting early childhood education service counselling (tel. 09
+              816 31000). If you wish to cancel an application you have
+              submitted, please send an email to early childhood education
+              service counselling (
+              <a href="mailto:vaka.palveluohjaus@espoo.fi">
+                vaka.palveluohjaus@espoo.fi
+              </a>
+              ).
+            </P>
+          ),
           daycare4monthWarning: (
             <>
               The processing time for a new application is 4 months.
@@ -1641,6 +2645,99 @@ const customizations: CitizenCustomizations = {
         }
       },
       income: {
+        description: (
+          <>
+            <p>
+              On this page, you can submit statements on your and your
+              children&apos;s earnings that affect the early childhood education
+              fee. You can also view, edit, or delete income statements that you
+              have submitted until the authority has processed the information.
+              After the form has been processed, you can update your income
+              information by submitting a new form.
+            </p>
+            <p>
+              The client fees for municipal early childhood education are
+              determined as a percentage of the family’s gross income. The fees
+              vary according to family size, income and time in early childhood
+              education. Check the table in the customer bulletin (found{' '}
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href="https://www.espoo.fi/en/childcare-and-education/early-childhood-education/early-childhood-education-fees"
+              >
+                here
+              </a>
+              ) to see if you need to submit an income statement or if your
+              family belongs to the category of the highest early childhood
+              education fee.
+            </p>
+            <p>
+              More information on the fees:{' '}
+              <a href="https://www.espoo.fi/en/childcare-and-education/early-childhood-education/early-childhood-education-fees">
+                Early childhood education fees
+              </a>
+            </p>
+            <strong>Important</strong>
+            <ul>
+              <li>
+                The fee is determined based on the income of all adults living
+                at the same address. You and your possible spouse living at the
+                same address must both declare your income separately.
+              </li>
+            </ul>
+          </>
+        ),
+        formDescription: (
+          <>
+            <P>
+              The income statement and its attachments must be submitted within
+              two weeks of the beginning of early childhood education. In case
+              of incomplete income information, the fee may be set at the
+              highest fee. Incorrect income information will not be corrected
+              retroactively after the deadline for requesting administrative
+              review.
+            </P>
+            <P>
+              The client fee is charged from the first day of early education in
+              accordance with the decision.
+            </P>
+            <P>
+              The client must immediately inform the client fee unit of changes
+              in income and family size. If necessary, the authority is also
+              entitled to collect early childhood education fees
+              retrospectively.
+            </P>
+            <P>
+              <strong>To be noted:</strong>
+            </P>
+            <Gap $size="xs" />
+            <UnorderedList>
+              <li>
+                The fee can be reviewed during the operating year if there are
+                changes in the family&apos;s situation, income, or the
+                child&apos;s service needs. The fee can also be changed in
+                accordance with changes in legislation or decisions made by the
+                city council.
+              </li>
+              <li>
+                If there are significant changes (+/-10%) in the family&apos;s
+                income, a new income statement must be made immediately.
+              </li>
+            </UnorderedList>
+            <P>
+              See current income thresholds{' '}
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href="https://www.espoo.fi/en/childcare-and-education/early-childhood-education/early-childhood-education-fees"
+              >
+                here
+              </a>
+              .
+            </P>
+            <P>* The information denoted with an asterisk is mandatory.</P>
+          </>
+        ),
         assure: (
           <MultiLineCheckboxLabel>
             <span>

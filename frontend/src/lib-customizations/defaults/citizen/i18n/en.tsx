@@ -186,10 +186,10 @@ const en: Translations = {
     requiresStrongAuth: 'requires strong authentication'
   },
   footer: {
-    cityLabel: '© City of Espoo',
+    cityLabel: '© [municipality name]',
     privacyPolicyLink: (
       <a
-        href="https://www.espoo.fi/en/city-and-decision-making/data-protection/privacy-notices#early-childhood-education-and-pre-primary-education-91379"
+        href="https://municipality.placeholder/privacy-notices"
         data-qa="footer-policy-link"
         style={{ color: colors.main.m2 }}
       >
@@ -199,7 +199,7 @@ const en: Translations = {
     accessibilityStatement: 'Accessibility statement',
     sendFeedbackLink: (
       <a
-        href="https://easiointi.espoo.fi/eFeedback/en/Feedback/20-S%C3%A4hk%C3%B6iset%20asiointipalvelut"
+        href="https://municipality.placeholder/feedback"
         data-qa="footer-feedback-link"
         style={{ color: colors.main.m2 }}
       >
@@ -209,10 +209,10 @@ const en: Translations = {
   },
   loginPage: {
     welcomeTitle: 'Welcome to eVaka',
-    title: 'City of Espoo early childhood education',
+    title: '[Municipality name] early childhood education',
     systemNotification: 'Important announcement',
     helpLink: 'Instructions',
-    helpUrl: 'https://www.espoo.fi/fi/palvelut/evaka',
+    helpUrl: 'https://municipality.placeholder/evaka',
     login: {
       title: 'Log in',
       formTitle: 'Log in with email address',
@@ -225,11 +225,11 @@ const en: Translations = {
           <P>
             If you are not able to log in here, see the instructions{' '}
             <a
-              href="https://www.espoo.fi/fi/palvelut/evaka"
+              href="https://municipality.placeholder/evaka"
               target="_blank"
               rel="noreferrer"
             >
-              eVaka | Espoon kaupunki
+              eVaka | [municipality name]
             </a>
             . You can also log in with strong authentication.
           </P>
@@ -382,19 +382,19 @@ const en: Translations = {
   map: {
     title: 'Units on the map',
     mainInfo:
-      "In this view, you can search the map for Espoo's early childhood education, pre-primary education and club places.",
+      'In this view, you can search the map for [municipality name]’s early childhood education, pre-primary education and club places.',
     privateUnitInfo: (
       <span>
         For information on private units,{' '}
         <ExternalLink
           text="click here."
-          href="https://www.espoo.fi/en/childcare-and-education/early-childhood-education/applying-private-early-childhood-education"
+          href="https://municipality.placeholder/private-early-childhood-education"
           newTab
         />
       </span>
     ),
     searchLabel: 'Search by address or by a unit name',
-    searchPlaceholder: 'For example Purolan päiväkoti',
+    searchPlaceholder: 'For example [unit name]',
     address: 'Address',
     noResults: 'No results',
     keywordRequired: 'Type a keyword',
@@ -434,8 +434,7 @@ const en: Translations = {
       map: 'Map',
       list: 'Units'
     },
-    serviceVoucherLink:
-      'https://www.espoo.fi/en/childcare-and-education/early-childhood-education/applying-private-early-childhood-education#section-55369',
+    serviceVoucherLink: 'https://municipality.placeholder/service-voucher',
     noApplying: 'No applying via eVaka, contact the unit',
     backToSearch: 'Back to search',
     zoomIn: 'Zoom in',
@@ -771,7 +770,7 @@ const en: Translations = {
         'The child already has a similar unfinished application. Please return to the Applications view and complete the existing application or contact the Early Childhood Education Service Guidance.',
       transferApplicationInfo: {
         DAYCARE:
-          'Your child already has a place in the City of Espoo’s early childhood education. Use this application to apply for a transfer to another early childhood education unit.',
+          'Your child already has a place in [municipality name]’s early childhood education. Use this application to apply for a transfer to another early childhood education unit.',
         PRESCHOOL: (
           <span>
             Your child already has a place in pre-primary education. Use this
@@ -787,11 +786,11 @@ const en: Translations = {
         <P>
           You can make changes to your application until its processing starts.
           After this, you can make changes to your application by contacting
-          early childhood education service counselling (tel. 09 816 31000). If
-          you wish to cancel an application you have submitted, please send an
-          email to early childhood education service counselling (
-          <a href="mailto:vaka.palveluohjaus@espoo.fi">
-            vaka.palveluohjaus@espoo.fi
+          early childhood education service counselling (tel. [phone number]).
+          If you wish to cancel an application you have submitted, please send
+          an email to early childhood education service counselling (
+          <a href="mailto:service-counselling@municipality.placeholder">
+            service-counselling@municipality.placeholder
           </a>
           ).
         </P>
@@ -843,7 +842,7 @@ const en: Translations = {
                 fees, additional fees for service voucher users and how to
                 deliver the income statement form here:{' '}
                 <a
-                  href="https://www.espoo.fi/en/childcare-and-education/early-childhood-education/early-childhood-education-fees"
+                  href="https://municipality.placeholder/early-childhood-education-fees"
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -860,9 +859,9 @@ const en: Translations = {
                 Children attend pre-primary education in the year preceding the
                 start of their compulsory education. Pre-primary education is
                 free of charge. Enrolment for pre-primary education in the
-                2027–2028 school year takes place between 8 and 19 January 2027.
-                Finnish and Swedish pre-primary education begins on 11 August
-                2027. The decisions will be sent to the{' '}
+                [school year] school year takes place [enrolment period].
+                Pre-primary education begins on [start date]. The decisions will
+                be sent to the{' '}
                 <a
                   href="https://www.suomi.fi/messages"
                   target="_blank"
@@ -889,11 +888,11 @@ const en: Translations = {
           CLUB: (
             <>
               <P>
-                The application period for clubs that start in the autumn is in
-                March. If your child is given a place in a club, you will
-                receive a decision in April or May. The decision will cover one
-                operating period (from August until the end of May). The
-                decision will be sent to the Suomi.fi service.
+                The application period for clubs that start in the autumn is
+                [application period]. If your child is given a place in a club,
+                you will receive a decision [decision time]. The decision will
+                cover one operating period (from August until the end of May).
+                The decision will be sent to the Suomi.fi service.
               </P>
               <P>
                 You can also submit a club application outside of the
@@ -935,7 +934,7 @@ const en: Translations = {
             application, please contact the Early Childhood Education Service
             Guidance, whose contact information can be found{' '}
             <a
-              href="https://www.espoo.fi/childcare-and-education/early-childhood-education/service-guidance-and-applying-early-childhood-education#section-38795"
+              href="https://municipality.placeholder/service-counselling"
               target="_blank"
               rel="noreferrer"
             >
@@ -1136,9 +1135,7 @@ const en: Translations = {
           missing: 'To select service need first set the preferred start date',
           info: {
             DAYCARE: [],
-            PRESCHOOL: [
-              'Finnish and Swedish pre-primary education starts on 11 August 2027.'
-            ],
+            PRESCHOOL: ['Pre-primary education starts on [start date].'],
             CLUB: [
               'Clubs follow pre-primary education work and vacation times.'
             ]
@@ -1160,7 +1157,7 @@ const en: Translations = {
                 You can postpone your desired start date until the processing of
                 your application starts. After this, you can make changes to
                 your desired start date by contacting early childhood education
-                service counselling (tel. 09 816 31000).
+                service counselling (tel. [phone number]).
               </>
             ),
             PRESCHOOL: (
@@ -1168,7 +1165,7 @@ const en: Translations = {
                 You can postpone your desired start date until the processing of
                 your application starts. After this, you can make changes to
                 your desired start date by contacting early childhood education
-                service counselling (tel. 09 816 31000).
+                service counselling (tel. [phone number]).
               </>
             ),
             CLUB: null
@@ -1201,8 +1198,7 @@ const en: Translations = {
                 </strong>{' '}
                 of both guardians living in the same household. If you are
                 unable to add attachments to your online application, please
-                send the documents by post to Early childhood education service
-                counselling, P.O. Box 3125, 02070 City of Espoo. The processing
+                send the documents by post to [postal address]. The processing
                 period of two weeks will not begin until we have received the
                 application and the required attachments.
               </P>
@@ -1233,8 +1229,8 @@ const en: Translations = {
                 pre-primary education unit.
               </P>
               <P>
-                If your child needs early childhood education as of 1 August
-                2024 before pre-primary education starts, please take this into
+                If your child needs early childhood education as of [date]
+                before pre-primary education starts, please take this into
                 account when selecting the desired starting date.
               </P>
               <P>
@@ -1297,9 +1293,8 @@ const en: Translations = {
                 proof of the child’s need for evening or round-the-clock care.
                 We recommend that you send the additional documents through this
                 online system. If you are unable to add attachments to your
-                online application, please send the documents by post to Early
-                childhood education service counselling, P.O. Box 3125, 02070
-                City of Espoo.
+                online application, please send the documents by post to [postal
+                address].
               </P>
             ),
             PRESCHOOL: (
@@ -1322,8 +1317,7 @@ const en: Translations = {
                   evening or round-the-clock care. We recommend that you send
                   the additional documents through this online system. If you
                   are unable to add attachments to your online application,
-                  please send the documents by post to Early childhood education
-                  service counselling, P.O. Box 3125, 02070 City of Espoo.
+                  please send the documents by post to [postal address].
                 </P>
               </>
             )
@@ -1510,7 +1504,7 @@ const en: Translations = {
           },
           mapLink: 'Unit map view',
           serviceVoucherLink:
-            'https://www.espoo.fi/en/childcare-and-education/early-childhood-education/applying-private-early-childhood-education#section-55369',
+            'https://municipality.placeholder/service-voucher',
           languageFilter: {
             label: 'Language of the location:',
             fi: 'Finnish',
@@ -1663,7 +1657,7 @@ const en: Translations = {
         otherChildrenChoiceInfo: 'Select children living in the same household',
         hasFutureAddress: 'Address in VTJ is changing',
         futureAddressInfo:
-          'Espoo’s early childhood education considers the address retrieved from the Population Register Centre as the official address. The address in the Population Register Centre changes when the applicant makes a notification of move to Posti or the Local Register Office.',
+          '[Municipality name]’s early childhood education considers the address retrieved from the Population Register Centre as the official address. The address in the Population Register Centre changes when the applicant makes a notification of move to Posti or the Local Register Office.',
         guardianFutureAddressEqualsChildFutureAddress:
           'Moving in with the child',
         firstNamePlaceholder: 'First names',
@@ -1904,7 +1898,10 @@ const en: Translations = {
           The number of adults and children living in the same household affects
           the client fees. If your family details have changed, please contact
           the client fee unit, email{' '}
-          <a href="mailto:vaka.maksut@espoo.fi">vaka.maksut@espoo.fi</a>.
+          <a href="mailto:client-fees@municipality.placeholder">
+            client-fees@municipality.placeholder
+          </a>
+          .
         </P>
       ),
       summary: (adults: number, children: number) =>
@@ -2091,7 +2088,7 @@ const en: Translations = {
           <a
             target="_blank"
             rel="noreferrer"
-            href="https://www.espoo.fi/en/childcare-and-education/early-childhood-education/early-childhood-education-fees"
+            href="https://municipality.placeholder/early-childhood-education-fees"
           >
             here
           </a>
@@ -2100,7 +2097,7 @@ const en: Translations = {
         </p>
         <p>
           More information on the fees:{' '}
-          <a href="https://www.espoo.fi/en/childcare-and-education/early-childhood-education/early-childhood-education-fees">
+          <a href="https://municipality.placeholder/early-childhood-education-fees">
             Early childhood education fees
           </a>
         </p>
@@ -2156,7 +2153,7 @@ const en: Translations = {
           <a
             target="_blank"
             rel="noreferrer"
-            href="https://www.espoo.fi/en/childcare-and-education/early-childhood-education/early-childhood-education-fees"
+            href="https://municipality.placeholder/income-thresholds"
           >
             here
           </a>
@@ -2791,10 +2788,10 @@ const en: Translations = {
     <>
       <H1>Accessibility statement</H1>
       <P>
-        This accessibility statement applies to the City of Espoo’s early
+        This accessibility statement applies to [municipality name]’s early
         childhood education eVaka online service at{' '}
-        <a href="https://espoonvarhaiskasvatus.fi">espoonvarhaiskasvatus.fi</a>.
-        The City of Espoo strives to guarantee the accessibility of the online
+        <a href="https://municipality.placeholder">[service address]</a>.
+        [Municipality name] strives to guarantee the accessibility of the online
         service, continuously improve the user experience and apply appropriate
         accessibility requirements.
       </P>
@@ -2855,8 +2852,8 @@ const en: Translations = {
       <P>
         You can get help with using the electronic services at{' '}
         <ExternalLink
-          href="https://www.espoo.fi/en/city-espoo/customer-service/service-points-and-espoo-info/service-points"
-          text="the City of Espoo’s Service Points"
+          href="https://municipality.placeholder/service-points"
+          text="[municipality name]’s Service Points"
         />
         . The service advisors at the Service Points help users for whom digital
         services are not accessible.
@@ -2875,12 +2872,14 @@ const en: Translations = {
         let us, the administrators, know. You can report an accessibility issue
         or give us feedback using the{' '}
         <ExternalLink
-          href="https://easiointi.espoo.fi/eFeedback/en/Feedback/20-S%C3%A4hk%C3%B6iset%20asiointipalvelut"
+          href="https://municipality.placeholder/feedback"
           text="online form"
         />{' '}
         or by emailing{' '}
-        <a href="mailto:evakatuki@espoo.fi">evakatuki@espoo.fi</a>. Receiving a
-        reply may take 14 days.
+        <a href="mailto:support@municipality.placeholder">
+          support@municipality.placeholder
+        </a>
+        . Receiving a reply may take 14 days.
       </P>
       <H2>Enforcement procedure</H2>
       <P>

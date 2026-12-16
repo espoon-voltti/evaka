@@ -12,6 +12,11 @@ const customizations: EmployeeMobileCustomizations = {
   featureFlags,
   translations: {
     fi: {
+      components: {
+        metadata: {
+          organizationName: 'Nokian kaupunki, varhaiskasvatus ja esiopetus'
+        }
+      },
       mobile: {
         landerText1: 'Tervetuloa käyttämään eVaka Nokia -mobiilisovellusta!'
       },
