@@ -42,6 +42,15 @@ export default defineConfig({
         }
       },
       {
+        resolve: { preserveSymlinks: true },
+        test: {
+          name: 'lib-customizations',
+          environment: 'jsdom',
+          include: ['src/lib-customizations/**/*.spec.{ts,tsx}'],
+          alias
+        }
+      },
+      {
         test: {
           name: 'lib-common',
           environment: 'node',
