@@ -2738,6 +2738,8 @@ const sv: Translations = {
       templateValidityEnded:
         'Tiden för att fylla i blanketten har gått ut och den kan inte längre skickas. Be vid behov personalen om en ny blankett.',
       decisionNumber: 'Beslutsnummer',
+      attachments: 'Bilagor',
+      attachmentPublished: (date: string) => `publicerad ${date}`,
       sendingConfirmationTitle: 'Är du säker på att du vill skicka dokumentet?',
       sendingConfirmationText:
         'Kontrollera att du har fyllt i alla fält. Svaren kan inte ändras efter att de har skickats.'

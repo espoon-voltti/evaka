@@ -7,6 +7,7 @@
 import type { ChildDocumentCitizenDetails } from 'lib-common/generated/api-types/document'
 import type { ChildDocumentCitizenSummary } from 'lib-common/generated/api-types/document'
 import type { ChildDocumentId } from 'lib-common/generated/api-types/shared'
+import type { ChildDocumentPublishedVersionId } from 'lib-common/generated/api-types/shared'
 import type { JsonCompatible } from 'lib-common/json'
 import type { JsonOf } from 'lib-common/json'
 import type { PersonId } from 'lib-common/generated/api-types/shared'
@@ -29,6 +30,21 @@ export function downloadChildDocument(
 ): { url: Uri } {
   return {
     url: uri`/citizen/child-documents/${request.documentId}/pdf`.withBaseUrl(client.defaults.baseURL ?? '')
+  }
+}
+
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentControllerCitizen.downloadChildDocumentAttachment
+*/
+export function downloadChildDocumentAttachment(
+  request: {
+    documentId: ChildDocumentId,
+    versionId: ChildDocumentPublishedVersionId
+  }
+): { url: Uri } {
+  return {
+    url: uri`/citizen/child-documents/${request.documentId}/attachments/${request.versionId}/pdf`.withBaseUrl(client.defaults.baseURL ?? '')
   }
 }
 

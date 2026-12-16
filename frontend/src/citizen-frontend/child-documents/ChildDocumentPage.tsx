@@ -45,11 +45,14 @@ import { PersonName } from 'lib-components/molecules/PersonNames'
 import { H1, H2, Label } from 'lib-components/typography'
 import { useOpenFile } from 'lib-components/utils/openFile'
 import { defaultMargins, Gap } from 'lib-components/white-space'
-import { faArrowDownToLine, faCheck, faPrint } from 'lib-icons'
+import { faArrowDownToLine, faCheck, faPaperclip, faPrint } from 'lib-icons'
 
 import Footer from '../Footer'
 import { renderResult } from '../async-rendering'
-import { downloadChildDocument } from '../generated/api-clients/document'
+import {
+  downloadChildDocument,
+  downloadChildDocumentAttachment
+} from '../generated/api-clients/document'
 import { useTranslation } from '../localization'
 import useTitle from '../useTitle'
 
@@ -172,6 +175,7 @@ const ChildDocumentView = React.memo(function ChildDocumentView({
 }) {
   const i18n = useTranslation()
   useTitle(i18n, document.template.name)
+  const openFile = useOpenFile()
 
   const { mutateAsync: markRead } = useMutation(childDocumentReadMutation)
   useEffect(() => {
@@ -267,6 +271,47 @@ const ChildDocumentView = React.memo(function ChildDocumentView({
             />
           )}
         </ContentArea>
+        {document.attachments.length > 0 && (
+          <>
+            <Gap $size="s" />
+            <ContentArea $opaque data-qa="document-attachments">
+              <H2 $noMargin>{i18n.children.childDocuments.attachments}</H2>
+              <Gap $size="s" />
+              <FixedSpaceColumn $spacing="xs">
+                {document.attachments.map((attachment) => (
+                  <FixedSpaceRow
+                    key={attachment.versionId}
+                    $alignItems="center"
+                    $spacing="xs"
+                    data-qa="document-attachment"
+                  >
+                    <Button
+                      appearance="inline"
+                      icon={faPaperclip}
+                      text={attachment.templateName}
+                      onClick={() =>
+                        openFile(
+                          downloadChildDocumentAttachment({
+                            documentId: document.id,
+                            versionId: attachment.versionId
+                          }).url.toString()
+                        )
+                      }
+                      data-qa="attachment-link"
+                    />
+                    <span>
+                      (
+                      {i18n.children.childDocuments.attachmentPublished(
+                        attachment.publishedAt.toLocalDate().format()
+                      )}
+                      )
+                    </span>
+                  </FixedSpaceRow>
+                ))}
+              </FixedSpaceColumn>
+            </ContentArea>
+          </>
+        )}
       </Container>
       <Gap $size="m" />
       <StickyContainer>

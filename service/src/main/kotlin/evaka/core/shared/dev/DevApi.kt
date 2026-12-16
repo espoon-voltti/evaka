@@ -2337,13 +2337,12 @@ data class DevDocumentTemplate(
     val endDecisionWhenUnitChanges: Boolean? = null,
     val deletionRetentionDays: Int = 10 * 365,
     val deletionRetentionBasis: DocumentDeletionBasis = DocumentDeletionBasis.PLACEMENT_END,
+    val attachmentsAllowed: Boolean = false,
     /**
-     * Puts the template in a step of an existing process, whose settings then replace the
-     * template's own. Without it, a template that has a process definition number gets a one-step
-     * process.
+     * Puts the template in an existing process, whose settings then replace the template's own.
+     * Without it, a template that has a process definition number gets a process of its own.
      */
     val processId: DocumentProcessId? = null,
-    val processStep: Int? = null,
 ) {
     fun toDocumentTemplate() =
         DocumentTemplate(
@@ -2364,6 +2363,7 @@ data class DevDocumentTemplate(
             endDecisionWhenUnitChanges = endDecisionWhenUnitChanges,
             deletionRetentionDays = deletionRetentionDays,
             deletionRetentionBasis = deletionRetentionBasis,
+            attachmentsAllowed = attachmentsAllowed,
             process = null,
         )
 }
@@ -2376,7 +2376,6 @@ data class DevDocumentProcess(
     val archiveDurationMonths: Int = 120,
     val placementTypes: Set<PlacementType> = PlacementType.entries.toSet(),
     val archiveExternally: Boolean = false,
-    val published: Boolean = true,
 )
 
 data class DevChildDocument(
@@ -2395,6 +2394,7 @@ data class DevChildDocument(
     val answeredAt: HelsinkiDateTime? = null,
     val answeredBy: EvakaUserId? = null,
     val processId: CaseProcessId? = null,
+    val casePrimary: Boolean = processId != null,
     val decisionMaker: EmployeeId? = null,
     val decision: DevChildDocumentDecision? = null,
     val publishedVersions: List<DevChildDocumentPublishedVersion> = emptyList(),

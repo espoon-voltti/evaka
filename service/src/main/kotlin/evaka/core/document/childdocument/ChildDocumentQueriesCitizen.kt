@@ -146,6 +146,7 @@ fun Database.Read.getCitizenChildDocument(id: ChildDocumentId): ChildDocumentCit
                     coalesce(dp.archive_externally, false) as template_archive_externally,
                     dt.deletion_retention_days as template_deletion_retention_days,
                     dt.deletion_retention_basis as template_deletion_retention_basis,
+                    dt.attachments_allowed as template_attachments_allowed,
                     cdd.id AS decision_id,
                     cdd.status AS decision_status,
                     cdd.created_at AS decision_created_at,

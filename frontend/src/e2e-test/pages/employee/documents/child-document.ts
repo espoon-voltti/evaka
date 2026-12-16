@@ -5,14 +5,15 @@
 import type DateRange from 'lib-common/date-range'
 
 import type { DevEmployee } from '../../../generated/api-types'
-import type { Page, Element } from '../../../utils/page'
+import type { Page, Element, ElementCollection } from '../../../utils/page'
 import {
   TextInput,
   AsyncButton,
   Combobox,
   DatePicker,
   Modal,
-  Checkbox
+  Checkbox,
+  Select
 } from '../../../utils/page'
 
 export class ChildDocumentPage {
@@ -37,6 +38,9 @@ export class ChildDocumentPage {
   confirmOtherDecisionsButton: Element
   documentSection: Element
   annulReason: Element
+  attachmentRows: ElementCollection
+  hearingInvitationAttachmentLinks: ElementCollection
+  hearingInvitationNoAttachments: Element
 
   constructor(private readonly page: Page) {
     this.status = page.findByDataQa('document-state-chip')
@@ -68,6 +72,23 @@ export class ChildDocumentPage {
     )
     this.documentSection = page.findByDataQa('document-section')
     this.annulReason = page.findByDataQa('labelled-value-reason-for-annulment')
+    this.attachmentRows = page
+      .findByDataQa('document-attachments')
+      .findAllByDataQa('document-attachment')
+    this.hearingInvitationAttachmentLinks = page
+      .findByDataQa('hearing-invitation-attachments')
+      .findAllByDataQa('attachment-link')
+    this.hearingInvitationNoAttachments = page.findByDataQa(
+      'hearing-invitation-no-attachments'
+    )
+  }
+
+  async addAttachment(label: string) {
+    await this.page.findByDataQa('add-attachment').click()
+    await new Select(this.page.findByDataQa('attachment-select')).selectOption({
+      label
+    })
+    await this.page.findByDataQa('modal-okBtn').click()
   }
 
   getTextQuestion(sectionName: string, questionName: string) {
@@ -119,6 +140,10 @@ export class ChildDocumentPage {
 
   async goToCompletedStatus() {
     await this.page.findByDataQa('next-status-button').click()
+    await this.confirmCompletion()
+  }
+
+  async confirmCompletion() {
     await new Checkbox(
       this.page.findByDataQa('modal-extra-confirmation')
     ).check()

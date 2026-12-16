@@ -1508,7 +1508,6 @@ export class Fixture {
       archiveDurationMonths: 120,
       placementTypes: ['DAYCARE', 'PRESCHOOL', 'PRESCHOOL_DAYCARE'],
       archiveExternally: false,
-      published: true,
       ...initial
     }
     return {
@@ -1551,10 +1550,10 @@ export class Fixture {
       archiveDurationMonths: null,
       archiveExternally: false,
       processId: null,
-      processStep: null,
       endDecisionWhenUnitChanges: null,
       deletionRetentionDays: 3650,
       deletionRetentionBasis: 'PLACEMENT_END',
+      attachmentsAllowed: false,
       content: {
         sections: [
           {
@@ -1661,7 +1660,8 @@ export class Fixture {
       decisionMaker: null,
       decision: null,
       publishedVersions: [],
-      ...initial
+      ...initial,
+      casePrimary: initial.casePrimary ?? (initial.processId ?? null) !== null
     }
 
     return {

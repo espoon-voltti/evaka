@@ -13,7 +13,6 @@ import evaka.core.caseprocess.insertCaseProcessHistoryRow
 import evaka.core.daycare.domain.Language
 import evaka.core.decision.getSendAddress
 import evaka.core.document.ChildDocumentType
-import evaka.core.document.isLastStep
 import evaka.core.emailclient.Email
 import evaka.core.emailclient.EmailClient
 import evaka.core.emailclient.IEmailMessageProvider
@@ -26,6 +25,7 @@ import evaka.core.s3.DocumentKey
 import evaka.core.s3.DocumentService
 import evaka.core.sficlient.SentSfiMessage
 import evaka.core.sficlient.SfiMessage
+import evaka.core.sficlient.SfiMessageAttachment
 import evaka.core.sficlient.hasChildDocumentSfiMessageBeenSent
 import evaka.core.sficlient.storeSentSfiMessage
 import evaka.core.shared.ChildDocumentId
@@ -137,9 +137,8 @@ class ChildDocumentService(
                     runAt = clock.now(),
                 )
 
-                // Only the last step's delivery completes the case: in a multi-step process the
-                // earlier steps, such as a hearing invitation, are followed by more documents.
-                if (document.template.process?.isLastStep != false) {
+                // Other primary documents closed their case already when they were completed
+                if (document.casePrimary && document.decision != null) {
                     tx.getCaseProcessByChildDocumentId(documentId)?.also {
                         tx.insertCaseProcessHistoryRow(
                             processId = it.id,
@@ -178,6 +177,20 @@ class ChildDocumentService(
 
             val documentLocation =
                 documentClient.locate(DocumentKey.ChildDocument(publishedVersion.documentKey))
+            val attachments =
+                tx.getPublishedVersionAttachmentFiles(documentId, msg.versionNumber).map {
+                    if (it.documentKey == null) {
+                        throw IllegalStateException(
+                            "An attachment of version ${msg.versionNumber} of document $documentId does not have a pdf yet",
+                        )
+                    }
+                    val location = documentClient.locate(DocumentKey.ChildDocument(it.documentKey))
+                    SfiMessageAttachment(
+                        bucket = location.bucket,
+                        key = location.key,
+                        displayName = it.templateName,
+                    )
+                }
 
             val lang =
                 if (document.template.language == UiLanguage.SV) OfficialLanguage.SV
@@ -227,6 +240,7 @@ class ChildDocumentService(
                                 if (isHearingInvitation)
                                     messageProvider.getHearingInvitationContent(lang)
                                 else messageProvider.getChildDocumentDecisionContent(lang),
+                            attachments = attachments,
                         )
 
                     asyncJobRunner.plan(
@@ -269,11 +283,11 @@ class ChildDocumentService(
         tx: Database.Transaction,
         now: HelsinkiDateTime,
     ) {
-        val documentIds =
+        val documents =
             tx.createQuery {
                     sql(
                         """
-                SELECT cd.id
+                SELECT cd.id, cd.case_primary
                 FROM child_document cd
                 JOIN document_template dt on dt.id = cd.template_id
                 WHERE dt.validity << ${bind(now.toLocalDate().toFiniteDateRange())} 
@@ -288,7 +302,8 @@ class ChildDocumentService(
             """,
                     )
                 }
-                .toList<ChildDocumentId>()
+                .toList<AutoCompletedDocument>()
+        val documentIds = documents.map { it.id }
 
         if (documentIds.isNotEmpty()) {
             val versionMap = tx.markCompletedAndPublish(documentIds, now)
@@ -298,9 +313,11 @@ class ChildDocumentService(
                 scheduleEmailNotification(tx, versionMap.keys.toList(), now)
             }
 
-            documentIds.forEach { documentId ->
-                autoCompleteDocumentCaseProcessHistory(tx = tx, documentId = documentId, now = now)
-            }
+            documents
+                .filter { it.casePrimary }
+                .forEach {
+                    autoCompleteDocumentCaseProcessHistory(tx = tx, documentId = it.id, now = now)
+                }
         }
     }
 
@@ -490,3 +507,5 @@ WHERE (person.email IS NOT NULL AND person.email != '')
         }
     }
 }
+
+private data class AutoCompletedDocument(val id: ChildDocumentId, val casePrimary: Boolean)

@@ -393,6 +393,7 @@ export interface DevChildAttendance {
 export interface DevChildDocument {
   answeredAt: HelsinkiDateTime | null
   answeredBy: EvakaUserId | null
+  casePrimary: boolean
   childId: PersonId
   content: DocumentContent
   contentLockedAt: HelsinkiDateTime
@@ -616,7 +617,6 @@ export interface DevDocumentProcess {
   name: string
   placementTypes: PlacementType[]
   processDefinitionNumber: string
-  published: boolean
 }
 
 /**
@@ -625,6 +625,7 @@ export interface DevDocumentProcess {
 export interface DevDocumentTemplate {
   archiveDurationMonths: number | null
   archiveExternally: boolean
+  attachmentsAllowed: boolean
   confidentiality: DocumentConfidentiality | null
   content: DocumentTemplateContent
   deletionRetentionBasis: DocumentDeletionBasis
@@ -637,7 +638,6 @@ export interface DevDocumentTemplate {
   placementTypes: PlacementType[]
   processDefinitionNumber: string | null
   processId: DocumentProcessId | null
-  processStep: number | null
   published: boolean
   type: ChildDocumentType
   validity: DateRange
@@ -1203,6 +1203,7 @@ export interface ReservationInsert {
 * Generated from evaka.core.sficlient.SfiMessage
 */
 export interface SfiMessage {
+  attachments: SfiMessageAttachment[]
   countryCode: string
   documentBucket: string
   documentDisplayName: string
@@ -1219,6 +1220,15 @@ export interface SfiMessage {
   postalCode: string
   ssn: string
   streetAddress: string
+}
+
+/**
+* Generated from evaka.core.sficlient.SfiMessageAttachment
+*/
+export interface SfiMessageAttachment {
+  bucket: string
+  displayName: string
+  key: string
 }
 
 export type SfiMessageId = Id<'SfiMessage'>

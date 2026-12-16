@@ -6,8 +6,6 @@ package evaka.core.caseprocess
 
 import evaka.core.document.childdocument.ChildDocumentDetails
 import evaka.core.document.childdocument.DocumentStatus
-import evaka.core.document.isLastStep
-import evaka.core.document.isMultiStep
 import evaka.core.shared.ApplicationId
 import evaka.core.shared.ArchiveProcessType
 import evaka.core.shared.CaseProcessId
@@ -262,13 +260,8 @@ fun updateDocumentCaseProcessHistory(
     now: HelsinkiDateTime,
     userId: EvakaUserId,
 ) {
-    // In a multi-step process the earlier steps only gather input for the case: the last step's
-    // document drives the phases, and it keeps the case at least in preparation while it exists
-    val step = document.template.process
-    if (step != null && !step.isLastStep) return
-    val minimumState =
-        if (step != null && step.isMultiStep) CaseProcessState.PREPARATION
-        else CaseProcessState.INITIAL
+    // The other documents of a case only gather input for its outcome
+    if (!document.casePrimary) return
 
     val process = tx.getCaseProcessByChildDocumentId(document.id) ?: return
 
@@ -299,14 +292,14 @@ fun updateDocumentCaseProcessHistory(
                 else CaseProcessState.COMPLETED
             }
         }
-    val newStateIndex = CaseProcessState.entries.indexOf(maxOf(newProcessState, minimumState))
+    val newStateIndex = CaseProcessState.entries.indexOf(newProcessState)
 
     when {
         newStateIndex > currentStateIndex -> {
             // moving forwards
             tx.insertCaseProcessHistoryRow(
                 processId = process.id,
-                state = CaseProcessState.entries[newStateIndex],
+                state = newProcessState,
                 now = now,
                 userId = userId,
             )

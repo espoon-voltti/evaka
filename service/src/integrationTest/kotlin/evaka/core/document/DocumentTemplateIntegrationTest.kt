@@ -1144,38 +1144,18 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
     }
 
     @Test
-    fun `a process template takes the step's type and needs confidentiality metadata`() {
+    fun `a process template takes the process's language and needs confidentiality metadata`() {
         val processId = db.transaction { tx ->
-            tx.insert(
-                DevDocumentProcess(
-                    name = "Tuen päätös",
-                    language = UiLanguage.SV,
-                    published = false,
-                ),
-            )
-        }
-        val stepId = db.transaction { tx ->
-            tx.insertDocumentProcessStep(
-                processId,
-                DocumentProcessStepRequest(ChildDocumentType.HEARING_INVITATION, "kuulemiskirje"),
-            )
+            tx.insert(DevDocumentProcess(name = "Tuen päätös", language = UiLanguage.SV))
         }
         val request =
             testCreationRequest
                 .toRequest()
                 .copy(
                     type = ChildDocumentType.HEARING_INVITATION,
-                    caseHandling = TemplateCaseHandling.InProcessStep(stepId),
+                    caseHandling = TemplateCaseHandling.InProcess(processId),
                 )
 
-        assertThrows<BadRequest> {
-            controller.createTemplate(
-                dbInstance(),
-                employee.user,
-                now,
-                request.copy(type = ChildDocumentType.PEDAGOGICAL_REPORT),
-            )
-        }
         assertThrows<BadRequest> {
             controller.createTemplate(
                 dbInstance(),
@@ -1186,8 +1166,7 @@ class DocumentTemplateIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
         }
 
         val created = controller.createTemplate(dbInstance(), employee.user, now, request)
-        assertEquals(stepId, created.process?.stepId)
-        assertEquals("kuulemiskirje", created.process?.documentShortName)
+        assertEquals(processId, created.process?.id)
         assertEquals(UiLanguage.SV, created.language)
     }
 

@@ -29,7 +29,6 @@ import {
   importDocumentTemplateMutation
 } from '../queries'
 
-import type { TemplateStep } from './TemplateBasicsFields'
 import TemplateBasicsFields, {
   newTemplateBasics,
   templateBasicsFromExport,
@@ -37,18 +36,11 @@ import TemplateBasicsFields, {
   useTemplateBasicsForm
 } from './TemplateBasicsFields'
 
-/**
- * A new or imported template goes either to the plain templates (step null) or into a process
- * step. A copy stays where the original is.
- */
+/** A new or imported template is a plain one. A copy stays where the original is. */
 export type TemplateModalMode =
-  | { type: 'new'; step: TemplateStep | null }
+  | { type: 'new' }
   | { type: 'duplicate'; from: DocumentTemplateId }
-  | {
-      type: 'import'
-      data: JsonOf<ExportedDocumentTemplate>
-      step: TemplateStep | null
-    }
+  | { type: 'import'; data: JsonOf<ExportedDocumentTemplate> }
 
 interface Props {
   onClose: () => void
@@ -77,13 +69,9 @@ export default React.memo(function TemplateModal({ onClose, mode }: Props) {
 })
 
 type InternalMode =
-  | { type: 'new'; step: TemplateStep | null }
+  | { type: 'new' }
   | { type: 'duplicate'; template: DocumentTemplate }
-  | {
-      type: 'import'
-      data: JsonOf<ExportedDocumentTemplate>
-      step: TemplateStep | null
-    }
+  | { type: 'import'; data: JsonOf<ExportedDocumentTemplate> }
 
 const TemplateModalInner = React.memo(function TemplateModalInner({
   onClose,
@@ -113,27 +101,19 @@ const TemplateModalInner = React.memo(function TemplateModalInner({
     [mode]
   )
 
-  // an imported template must fit where it goes
   const importError =
-    mode.type === 'import' && imported
-      ? mode.step
-        ? imported.type !== mode.step.type
-          ? t.typeMismatch(
-              i18n.documentTemplates.documentTypes[imported.type],
-              i18n.documentTemplates.documentTypes[mode.step.type]
-            )
-          : null
-        : caseManagementRequired.has(imported.type)
-          ? t.requiresProcess
-          : null
+    mode.type === 'import' &&
+    imported &&
+    caseManagementRequired.has(imported.type)
+      ? t.requiresProcess
       : null
 
   const form = useTemplateBasicsForm(
     mode.type === 'import' && imported
-      ? templateBasicsFromExport(imported, mode.step)
+      ? templateBasicsFromExport(imported)
       : mode.type === 'duplicate'
         ? templateBasicsFromTemplate(mode.template)
-        : newTemplateBasics(mode.type === 'new' ? mode.step : null),
+        : newTemplateBasics(),
     { includeMigratedTypes: mode.type === 'import' }
   )
 

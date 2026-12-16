@@ -5,24 +5,16 @@
 import { Queries } from 'lib-common/query'
 
 import {
-  createDocumentProcess,
-  createDocumentProcessStep,
   createTemplate,
-  deleteDocumentProcess,
-  deleteDocumentProcessStep,
   deleteDraftTemplate,
   duplicateTemplate,
   forceUnpublishTemplate,
   getActiveTemplates,
-  getDocumentProcess,
   getDocumentProcesses,
   getTemplate,
   getTemplates,
   importTemplate,
-  publishDocumentProcess,
   publishTemplate,
-  updateDocumentProcess,
-  updateDocumentProcessStep,
   updateDraftTemplateBasics,
   updateDraftTemplateContent,
   updateTemplateValidity
@@ -33,55 +25,6 @@ const q = new Queries()
 export const documentTemplateSummariesQuery = q.query(getTemplates)
 
 export const documentProcessesQuery = q.query(getDocumentProcesses)
-
-export const documentProcessQuery = q.query(getDocumentProcess)
-
-export const createDocumentProcessMutation = q.mutation(createDocumentProcess, [
-  documentProcessesQuery
-])
-
-export const updateDocumentProcessMutation = q.mutation(updateDocumentProcess, [
-  documentProcessesQuery,
-  ({ processId }) => documentProcessQuery({ processId })
-])
-
-export const publishDocumentProcessMutation = q.mutation(
-  publishDocumentProcess,
-  [
-    documentProcessesQuery,
-    documentTemplateSummariesQuery,
-    ({ processId }) => documentProcessQuery({ processId })
-  ]
-)
-
-export const deleteDocumentProcessMutation = q.mutation(deleteDocumentProcess, [
-  documentProcessesQuery
-])
-
-export const createDocumentProcessStepMutation = q.mutation(
-  createDocumentProcessStep,
-  [
-    documentProcessesQuery,
-    ({ processId }) => documentProcessQuery({ processId })
-  ]
-)
-
-export const updateDocumentProcessStepMutation = q.mutation(
-  updateDocumentProcessStep,
-  [
-    documentProcessesQuery,
-    documentTemplateSummariesQuery,
-    ({ processId }) => documentProcessQuery({ processId })
-  ]
-)
-
-export const deleteDocumentProcessStepMutation = q.mutation(
-  deleteDocumentProcessStep,
-  [
-    documentProcessesQuery,
-    ({ processId }) => documentProcessQuery({ processId })
-  ]
-)
 
 export const activeDocumentTemplateSummariesQuery = q.query(getActiveTemplates)
 

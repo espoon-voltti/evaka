@@ -15,7 +15,7 @@ import type { DocumentTemplateSummary } from 'lib-common/generated/api-types/doc
 import type { DocumentTemplateId } from 'lib-common/generated/api-types/shared'
 import { useMutationResult } from 'lib-common/query'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
-import { Table, Td, Tr } from 'lib-components/layout/Table'
+import { Td, Tr } from 'lib-components/layout/Table'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
 import { DateRangePickerF } from 'lib-components/molecules/date-picker/DateRangePicker'
 import {
@@ -83,7 +83,6 @@ const ValidityEditor = React.memo(function ValidityEditor({
 
 export default React.memo(function TemplateRow({
   template,
-  showType = true,
   showLanguage,
   onDuplicate,
   editingValidity,
@@ -91,8 +90,6 @@ export default React.memo(function TemplateRow({
   onCloseEditValidity
 }: {
   template: DocumentTemplateSummary
-  /** A process step already tells the type of its templates */
-  showType?: boolean
   showLanguage: boolean
   onDuplicate: () => void
   editingValidity: boolean
@@ -113,9 +110,7 @@ export default React.memo(function TemplateRow({
       <Td data-qa="name">
         <Link to={`/document-templates/${template.id}`}>{template.name}</Link>
       </Td>
-      {showType && (
-        <Td>{i18n.documentTemplates.documentTypes[template.type]}</Td>
-      )}
+      <Td>{i18n.documentTemplates.documentTypes[template.type]}</Td>
       {showLanguage && (
         <Td>{i18n.documentTemplates.languages[template.language]}</Td>
       )}
@@ -166,26 +161,6 @@ export default React.memo(function TemplateRow({
   )
 })
 
-/**
- * The template tables of processes share fixed column widths, so the tables of different processes
- * and steps line up with each other
- */
 const ValidityText = styled.span`
   white-space: nowrap;
 `
-
-export const TemplateTable = styled(Table)`
-  table-layout: fixed;
-`
-
-export const TemplateColumns = React.memo(function TemplateColumns() {
-  return (
-    <colgroup>
-      <col />
-      <col style={{ width: '270px' }} />
-      <col style={{ width: '140px' }} />
-      <col style={{ width: '110px' }} />
-      <col style={{ width: '140px' }} />
-    </colgroup>
-  )
-})

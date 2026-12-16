@@ -512,6 +512,7 @@ class DeleteExpiredChildDocumentsTest : PureJdbiTest(resetDbBeforeEach = true) {
                 invitationTemplate,
                 statusModifiedAt = now.minusDays(10),
                 processId = processId,
+                casePrimary = false,
             )
         val decisionId =
             insertDocument(
@@ -555,6 +556,47 @@ class DeleteExpiredChildDocumentsTest : PureJdbiTest(resetDbBeforeEach = true) {
         assertDocumentDoesNotExist(docId)
     }
 
+    @Test
+    fun `an expired document is kept while another document has it as an attachment`() {
+        val template =
+            insertTemplate(retentionDays = 10, basis = DocumentDeletionBasis.STATUS_TRANSITION)
+        val publishedVersion =
+            DevChildDocumentPublishedVersion(
+                versionNumber = 1,
+                createdAt = now.minusDays(20),
+                createdBy = admin.evakaUserId,
+                publishedContent = DocumentContent(emptyList()),
+            )
+        val attachedId =
+            insertDocument(
+                template,
+                statusModifiedAt = now.minusDays(10),
+                publishedVersions = listOf(publishedVersion),
+            )
+        val documentId =
+            insertDocument(
+                template,
+                statusModifiedAt = now.minusDays(10),
+                publishedVersions = listOf(publishedVersion),
+            )
+        db.transaction { tx ->
+            tx.insertChildDocumentAttachment(
+                documentId = documentId,
+                attachedDocumentId = attachedId,
+                now = now.minusDays(20),
+                userId = admin.evakaUserId,
+            )
+            tx.insertPublishedVersionAttachments(documentId, versionNumber = 1)
+        }
+
+        val firstRun = db.transaction { tx -> tx.deleteExpiredChildDocuments(now) }
+        assertEquals(listOf(documentId), firstRun.map { it.documentId })
+        assertDocumentExists(attachedId)
+
+        val secondRun = db.transaction { tx -> tx.deleteExpiredChildDocuments(now) }
+        assertEquals(listOf(attachedId), secondRun.map { it.documentId })
+    }
+
     private fun countCaseProcesses(): Int = db.read { tx ->
         tx.createQuery { sql("SELECT count(*) FROM case_process") }.exactlyOne<Int>()
     }
@@ -591,6 +633,7 @@ class DeleteExpiredChildDocumentsTest : PureJdbiTest(resetDbBeforeEach = true) {
         decision: DevChildDocumentDecision? = null,
         decisionMaker: EmployeeId? = null,
         processId: CaseProcessId? = null,
+        casePrimary: Boolean = processId != null,
         publishedVersions: List<DevChildDocumentPublishedVersion> = emptyList(),
     ): ChildDocumentId {
         val doc =
@@ -608,6 +651,7 @@ class DeleteExpiredChildDocumentsTest : PureJdbiTest(resetDbBeforeEach = true) {
                 decisionMaker = decisionMaker,
                 decision = decision,
                 processId = processId,
+                casePrimary = casePrimary,
                 publishedVersions = publishedVersions,
             )
         return db.transaction { tx -> tx.insert(doc) }

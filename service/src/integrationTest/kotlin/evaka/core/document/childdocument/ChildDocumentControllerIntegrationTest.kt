@@ -228,7 +228,6 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
             validity = DateRange(clock.today(), clock.today()),
             content = templateContent,
             processId = devHearingProcess.id,
-            processStep = 2,
             confidentiality = DocumentConfidentiality(100, "JulkL 24.1 § 25 ja 30 kohdat"),
             endDecisionWhenUnitChanges = true,
         )
@@ -241,7 +240,6 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
             validity = DateRange(clock.today(), clock.today()),
             content = templateContent,
             processId = devHearingProcess.id,
-            processStep = 1,
             confidentiality = DocumentConfidentiality(100, "JulkL 24.1 § 25 ja 30 kohdat"),
         )
 
@@ -338,6 +336,7 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
                         pdfAvailable = false,
                         content = DocumentContent(answers = emptyList()),
                         contentVersion = 0,
+                        casePrimary = false,
                         publishedContent = null,
                         child =
                             ChildBasics(
@@ -401,6 +400,8 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
                     templateName = devTemplatePed.name,
                     childFirstName = child.firstName,
                     childLastName = child.lastName,
+                    // the database sets the creation time
+                    createdAt = summaries.single().data.createdAt,
                     modifiedAt = clock.now(),
                     modifiedBy = employeeUser.lastName + " " + employeeUser.firstName,
                     publishedAt = null,
@@ -1856,13 +1857,12 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
 
     private fun getCase(): ChildDocumentCase = getCases().single()
 
-    private fun createCaseDocument(caseId: CaseProcessId, templateId: DocumentTemplateId) =
-        controller.createCaseDocument(
+    private fun getCaseDocumentTemplateOptions() =
+        controller.getCaseDocumentTemplateOptions(
             dbInstance(),
             employeeUser.user,
             clock,
-            caseId,
-            ChildDocumentCaseRequest(templateId),
+            ChildId(child.id.raw),
         )
 
     private fun closeCase(caseId: CaseProcessId) =
@@ -1900,7 +1900,7 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
             .extracting({ it.ssn }, { it.messageHeader })
             .containsExactly(Tuple(adult.ssn, "Espoon varhaiskasvatukseen liittyvä kuulemiskirje"))
 
-        // an earlier step never moves the phase
+        // a secondary document never moves the phase
         assertEquals(listOf(CaseProcessState.INITIAL), caseHistory(documentId))
     }
 
@@ -1915,45 +1915,50 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
     }
 
     @Test
-    fun `a later step can't be started from the child, and a process has one open case at a time`() {
+    fun `a decision can open a case on its own, and nothing joins the case after it`() {
         createPlacement()
-        assertThrows<BadRequest> { createDecisionDocument(templateId = templateIdStepDecision) }
+        val decisionId = createDecisionDocument(templateId = templateIdStepDecision)
 
-        createDocument(templateId = templateIdHearingInvitation)
+        assertEquals(listOf(CaseProcessState.INITIAL), caseHistory(decisionId))
+        assertEquals(
+            emptyList(),
+            getCaseDocumentTemplateOptions().filter { it.processId == devHearingProcess.id },
+        )
         assertThrows<Conflict> { createDocument(templateId = templateIdHearingInvitation) }
     }
 
     @Test
-    fun `the decision step waits until the invitation is sent`() {
+    fun `a document joins the open case only when the case's earlier documents are finished`() {
         createPlacement()
         val invitationId = createDocument(templateId = templateIdHearingInvitation)
         val case = getCase()
-        assertEquals(2, case.stepCount)
-        assertEquals(null, case.nextStep)
-        assertThrows<BadRequest> { createCaseDocument(case.id, templateIdStepDecision) }
+        assertEquals(
+            emptyList(),
+            getCaseDocumentTemplateOptions().filter { it.processId == devHearingProcess.id },
+        )
+        assertThrows<Conflict> { createDecisionDocument(templateId = templateIdStepDecision) }
 
         nextState(invitationId, DocumentStatus.COMPLETED)
         assertEquals(
-            listOf(templateIdStepDecision),
-            getCase().nextStep?.templates?.map { it.id },
+            setOf(templateIdHearingInvitation to case.id, templateIdStepDecision to case.id),
+            getCaseDocumentTemplateOptions()
+                .filter { it.processId == devHearingProcess.id }
+                .map { it.templateId to it.joinsCaseId }
+                .toSet(),
         )
     }
 
     @Test
-    fun `starting the decision files it under the case and the decision then drives the phases`() {
+    fun `the decision joins the case of the sent invitation and then drives the phases`() {
         createPlacement()
         val invitationId = sendHearingInvitation()
-        val case = getCase()
 
-        val decisionId = createCaseDocument(case.id, templateIdStepDecision)
+        val decisionId = createDecisionDocument(templateId = templateIdStepDecision)
         assertEquals(
             getChildDocumentMetadata(invitationId).data!!.process.caseIdentifier,
             getChildDocumentMetadata(decisionId).data!!.process.caseIdentifier,
         )
-        assertEquals(
-            listOf(CaseProcessState.INITIAL, CaseProcessState.PREPARATION),
-            caseHistory(decisionId),
-        )
+        assertEquals(listOf(CaseProcessState.INITIAL), caseHistory(decisionId))
 
         proposeChildDocumentDecision(decisionId, employeeUser.id)
         assertEquals(
@@ -1985,32 +1990,29 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
     }
 
     @Test
-    fun `new invitations can be sent until the decision draft exists, and deleting it returns to the initial phase`() {
+    fun `invitations can be added until the decision exists, and deleting the decision draft allows them again`() {
         createPlacement()
         sendHearingInvitation()
-        val case = getCase()
-        assertNotNull(case.repeatStep)
-
-        val secondInvitationId = createCaseDocument(case.id, templateIdHearingInvitation)
-        assertEquals(null, getCase().repeatStep)
-        assertEquals(null, getCase().nextStep)
+        val secondInvitationId = createDocument(templateId = templateIdHearingInvitation)
         nextState(secondInvitationId, DocumentStatus.COMPLETED)
 
-        val decisionId = createCaseDocument(case.id, templateIdStepDecision)
-        assertEquals(null, getCase().repeatStep)
-        assertThrows<BadRequest> { createCaseDocument(case.id, templateIdHearingInvitation) }
+        val decisionId = createDecisionDocument(templateId = templateIdStepDecision)
+        assertThrows<Conflict> { createDocument(templateId = templateIdHearingInvitation) }
 
         deleteDraftDocument(decisionId)
         assertEquals(listOf(CaseProcessState.INITIAL), caseHistory(secondInvitationId))
-        assertNotNull(getCase().repeatStep)
+        createDocument(templateId = templateIdHearingInvitation)
+        assertEquals(1, getCases().size)
     }
 
     @Test
-    fun `a case can be closed by hand before its last step starts`() {
+    fun `a case without a primary document can be closed by hand once its documents are finished`() {
         createPlacement()
         val invitationId = createDocument(templateId = templateIdHearingInvitation)
         val case = getCase()
         assertEquals(false, case.canClose)
+        // the process has a decision template even though the case has no decision yet
+        assertEquals(true, case.canIncludeDecision)
         assertThrows<BadRequest> { closeCase(case.id) }
 
         nextState(invitationId, DocumentStatus.COMPLETED)
@@ -2019,30 +2021,40 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
             listOf(CaseProcessState.INITIAL, CaseProcessState.COMPLETED),
             caseHistory(invitationId),
         )
-        assertEquals(null, getCase().nextStep)
-        assertThrows<BadRequest> { createCaseDocument(case.id, templateIdStepDecision) }
 
         // the process is free for a new case once the previous one is closed
-        createDocument(templateId = templateIdHearingInvitation)
+        createDecisionDocument(templateId = templateIdStepDecision)
+        assertEquals(2, getCases().size)
     }
 
     @Test
-    fun `a process accepts new cases only while every step has a valid template`() {
+    fun `a case with a primary document can't be closed by hand`() {
         createPlacement()
-        val process =
-            DevDocumentProcess(name = "Taksipalvelu", processDefinitionNumber = "12.06.09")
-        val applicationTemplate =
+        val hojksId = createDocument(templateId = templateIdHojks)
+        assertEquals(false, getCase().canClose)
+        assertEquals(false, getCase().canIncludeDecision)
+
+        nextState(hojksId, DocumentStatus.PREPARED)
+        nextState(hojksId, DocumentStatus.COMPLETED)
+        assertEquals(true, getCase().closed)
+        assertEquals(false, getCase().canClose)
+    }
+
+    @Test
+    fun `without a valid decision template, the invitation is the outcome and sending it closes the case`() {
+        createPlacement()
+        val process = DevDocumentProcess(name = "Kuuleminen", processDefinitionNumber = "12.06.04")
+        val invitationTemplate =
             DevDocumentTemplate(
                 type = ChildDocumentType.HEARING_INVITATION,
-                name = "Hakemus",
+                name = "Kuulemiskirje",
                 validity = DateRange(clock.today(), null),
                 content = templateContent,
                 processId = process.id,
-                processStep = 1,
             )
         db.transaction { tx ->
             tx.insert(process)
-            tx.insert(applicationTemplate)
+            tx.insert(invitationTemplate)
             tx.insert(
                 DevDocumentTemplate(
                     type = ChildDocumentType.OTHER_DECISION,
@@ -2050,27 +2062,26 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
                     validity = DateRange(clock.today().minusYears(1), clock.today().minusDays(1)),
                     content = templateContent,
                     processId = process.id,
-                    processStep = 2,
                     endDecisionWhenUnitChanges = true,
                 ),
             )
         }
-        assertThrows<BadRequest> { createDocument(templateId = applicationTemplate.id) }
-    }
 
-    @Test
-    fun `a one-step case can't be closed by hand`() {
-        createPlacement()
-        createDocument(templateId = templateIdHojks)
-        assertEquals(1, getCase().stepCount)
-        assertEquals(false, getCase().canClose)
+        val invitationId = createDocument(templateId = invitationTemplate.id)
+        nextState(invitationId, DocumentStatus.COMPLETED)
+        asyncJobRunner.runPendingJobsSync(clock)
+        asyncJobRunner.runPendingJobsSync(clock)
+        assertEquals(
+            listOf(CaseProcessState.INITIAL, CaseProcessState.COMPLETED),
+            caseHistory(invitationId),
+        )
     }
 
     @Test
     fun `deleting a document keeps the case as long as a sibling still belongs to it`() {
         createPlacement()
         sendHearingInvitation()
-        val decisionId = createCaseDocument(getCase().id, templateIdStepDecision)
+        val decisionId = createDecisionDocument(templateId = templateIdStepDecision)
         assertEquals(1, countCaseProcesses())
 
         deleteDraftDocument(decisionId)
@@ -2622,7 +2633,6 @@ class ChildDocumentControllerIntegrationTest : FullApplicationTest(resetDbBefore
     private fun createDecisionDocument(
         childId: PersonId = child.id,
         templateId: DocumentTemplateId = templateIdAssistanceDecision,
-        caseProcessId: CaseProcessId? = null,
         user: AuthenticatedUser.Employee = employeeUser.user,
         clockOverride: MockEvakaClock = clock,
     ): ChildDocumentId {

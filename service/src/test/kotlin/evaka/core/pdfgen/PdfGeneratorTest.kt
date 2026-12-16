@@ -307,6 +307,7 @@ class PdfGeneratorTest {
                     ),
                 content = content,
                 contentVersion = 0,
+                casePrimary = false,
                 publishedContent = content,
                 archivedAt = null,
             )

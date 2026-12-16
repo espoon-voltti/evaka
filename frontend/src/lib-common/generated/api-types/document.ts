@@ -9,10 +9,10 @@ import type { CaseProcessId } from './shared'
 import type { CaseProcessState } from './caseprocess'
 import type { ChildDocumentDecisionId } from './shared'
 import type { ChildDocumentId } from './shared'
+import type { ChildDocumentPublishedVersionId } from './shared'
 import DateRange from '../../date-range'
 import type { DocumentConfidentiality } from './caseprocess'
 import type { DocumentProcessId } from './shared'
-import type { DocumentProcessStepId } from './shared'
 import type { DocumentTemplateId } from './shared'
 import type { EmployeeId } from './shared'
 import type { EvakaUser } from './user'
@@ -122,21 +122,15 @@ export type AnsweredQuestion = AnsweredQuestion.CheckboxAnswer | AnsweredQuestio
 
 
 /**
-* Generated from evaka.core.document.childdocument.CaseStepAction
+* Generated from evaka.core.document.childdocument.CaseDocumentTemplateOption
 */
-export interface CaseStepAction {
-  documentShortName: string
-  step: number
-  templates: CaseStepTemplate[]
+export interface CaseDocumentTemplateOption {
+  joinsCaseId: CaseProcessId | null
+  processId: DocumentProcessId
+  processName: string
+  templateId: DocumentTemplateId
+  templateName: string
   type: ChildDocumentType
-}
-
-/**
-* Generated from evaka.core.document.childdocument.CaseStepTemplate
-*/
-export interface CaseStepTemplate {
-  id: DocumentTemplateId
-  name: string
 }
 
 /**
@@ -167,20 +161,58 @@ export interface ChildBasics {
 }
 
 /**
+* Generated from evaka.core.document.childdocument.ChildDocumentAttachment
+*/
+export interface ChildDocumentAttachment {
+  attachedDocumentHasUnpublishedChanges: boolean
+  attachedDocumentId: ChildDocumentId
+  pdfAvailable: boolean
+  publishedAt: HelsinkiDateTime
+  templateName: string
+  type: ChildDocumentType
+  versionId: ChildDocumentPublishedVersionId
+  versionNumber: number
+}
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentAttachmentCandidate
+*/
+export interface ChildDocumentAttachmentCandidate {
+  hasUnpublishedChanges: boolean
+  id: ChildDocumentId
+  publishedAt: HelsinkiDateTime
+  templateName: string
+  type: ChildDocumentType
+}
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentController.ChildDocumentAttachmentRequest
+*/
+export interface ChildDocumentAttachmentRequest {
+  attachedDocumentId: ChildDocumentId
+}
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentAttachmentWithPermission
+*/
+export interface ChildDocumentAttachmentWithPermission {
+  canDownload: boolean
+  data: ChildDocumentAttachment
+}
+
+/**
 * Generated from evaka.core.document.childdocument.ChildDocumentCase
 */
 export interface ChildDocumentCase {
   canClose: boolean
+  canIncludeDecision: boolean
   caseIdentifier: string
   childId: PersonId
   closed: boolean
   id: CaseProcessId
-  nextStep: CaseStepAction | null
   processId: DocumentProcessId | null
   processName: string | null
-  repeatStep: CaseStepAction | null
   state: CaseProcessState
-  stepCount: number
 }
 
 /**
@@ -192,16 +224,21 @@ export interface ChildDocumentCaseProcess {
 }
 
 /**
-* Generated from evaka.core.document.childdocument.ChildDocumentCaseRequest
+* Generated from evaka.core.document.childdocument.ChildDocumentCitizenAttachment
 */
-export interface ChildDocumentCaseRequest {
-  templateId: DocumentTemplateId
+export interface ChildDocumentCitizenAttachment {
+  attachedDocumentId: ChildDocumentId
+  publishedAt: HelsinkiDateTime
+  templateName: string
+  versionId: ChildDocumentPublishedVersionId
+  versionNumber: number
 }
 
 /**
 * Generated from evaka.core.document.childdocument.ChildDocumentCitizenDetails
 */
 export interface ChildDocumentCitizenDetails {
+  attachments: ChildDocumentCitizenAttachment[]
   child: ChildBasics
   content: DocumentContent
   decision: ChildDocumentDecision | null
@@ -262,6 +299,7 @@ export type ChildDocumentDecisionStatus =
 */
 export interface ChildDocumentDetails {
   archivedAt: HelsinkiDateTime | null
+  casePrimary: boolean
   child: ChildBasics
   content: DocumentContent
   contentVersion: number
@@ -298,12 +336,12 @@ export interface ChildDocumentSummary {
   caseProcessId: CaseProcessId | null
   childFirstName: string
   childLastName: string
+  createdAt: HelsinkiDateTime
   decision: ChildDocumentDecision | null
   decisionMaker: EvakaUser | null
   id: ChildDocumentId
   modifiedAt: HelsinkiDateTime
   modifiedBy: string
-  processStep: number | null
   publishedAt: HelsinkiDateTime | null
   publishedBy: string | null
   status: DocumentStatus
@@ -316,6 +354,7 @@ export interface ChildDocumentSummary {
 * Generated from evaka.core.document.childdocument.ChildDocumentController.ChildDocumentSummaryWithPermittedActions
 */
 export interface ChildDocumentSummaryWithPermittedActions {
+  attachments: ChildDocumentAttachmentWithPermission[]
   data: ChildDocumentSummary
   permittedActions: Action.ChildDocument[]
 }
@@ -402,8 +441,6 @@ export interface DocumentProcess {
   name: string
   placementTypes: PlacementType[]
   processDefinitionNumber: string
-  published: boolean
-  steps: DocumentProcessStep[]
 }
 
 /**
@@ -416,24 +453,6 @@ export interface DocumentProcessRequest {
   name: string
   placementTypes: PlacementType[]
   processDefinitionNumber: string
-}
-
-/**
-* Generated from evaka.core.document.DocumentProcessStep
-*/
-export interface DocumentProcessStep {
-  documentShortName: string
-  id: DocumentProcessStepId
-  stepNumber: number
-  type: ChildDocumentType
-}
-
-/**
-* Generated from evaka.core.document.DocumentProcessStepRequest
-*/
-export interface DocumentProcessStepRequest {
-  documentShortName: string
-  type: ChildDocumentType
 }
 
 /**
@@ -452,6 +471,7 @@ export type DocumentStatus =
 export interface DocumentTemplate {
   archiveDurationMonths: number | null
   archiveExternally: boolean
+  attachmentsAllowed: boolean
   confidential: boolean
   confidentiality: DocumentConfidentiality | null
   content: DocumentTemplateContent
@@ -474,6 +494,7 @@ export interface DocumentTemplate {
 * Generated from evaka.core.document.DocumentTemplateBasicsRequest
 */
 export interface DocumentTemplateBasicsRequest {
+  attachmentsAllowed: boolean
   caseHandling: TemplateCaseHandling
   confidential: boolean
   confidentiality: DocumentConfidentiality | null
@@ -505,13 +526,8 @@ export interface DocumentTemplateImportRequest {
 * Generated from evaka.core.document.DocumentTemplateProcess
 */
 export interface DocumentTemplateProcess {
-  documentShortName: string
   id: DocumentProcessId
   name: string
-  published: boolean
-  step: number
-  stepCount: number
-  stepId: DocumentProcessStepId
 }
 
 /**
@@ -544,6 +560,7 @@ export interface DocumentWriteLock {
 export interface ExportedDocumentTemplate {
   archiveDurationMonths: number | null
   archiveExternally: boolean
+  attachmentsAllowed: boolean
   confidential: boolean
   confidentiality: DocumentConfidentiality | null
   content: DocumentTemplateContent
@@ -694,11 +711,11 @@ export interface StatusChangeRequest {
 
 export namespace TemplateCaseHandling {
   /**
-  * Generated from evaka.core.document.TemplateCaseHandling.InProcessStep
+  * Generated from evaka.core.document.TemplateCaseHandling.InProcess
   */
-  export interface InProcessStep {
-    type: 'IN_PROCESS_STEP'
-    stepId: DocumentProcessStepId
+  export interface InProcess {
+    type: 'IN_PROCESS'
+    processId: DocumentProcessId
   }
 
   /**
@@ -714,7 +731,7 @@ export namespace TemplateCaseHandling {
 /**
 * Generated from evaka.core.document.TemplateCaseHandling
 */
-export type TemplateCaseHandling = TemplateCaseHandling.InProcessStep | TemplateCaseHandling.NoCase
+export type TemplateCaseHandling = TemplateCaseHandling.InProcess | TemplateCaseHandling.NoCase
 
 
 /**
@@ -787,9 +804,42 @@ export function deserializeJsonChildBasics(json: JsonOf<ChildBasics>): ChildBasi
 }
 
 
+export function deserializeJsonChildDocumentAttachment(json: JsonOf<ChildDocumentAttachment>): ChildDocumentAttachment {
+  return {
+    ...json,
+    publishedAt: HelsinkiDateTime.parseIso(json.publishedAt)
+  }
+}
+
+
+export function deserializeJsonChildDocumentAttachmentCandidate(json: JsonOf<ChildDocumentAttachmentCandidate>): ChildDocumentAttachmentCandidate {
+  return {
+    ...json,
+    publishedAt: HelsinkiDateTime.parseIso(json.publishedAt)
+  }
+}
+
+
+export function deserializeJsonChildDocumentAttachmentWithPermission(json: JsonOf<ChildDocumentAttachmentWithPermission>): ChildDocumentAttachmentWithPermission {
+  return {
+    ...json,
+    data: deserializeJsonChildDocumentAttachment(json.data)
+  }
+}
+
+
+export function deserializeJsonChildDocumentCitizenAttachment(json: JsonOf<ChildDocumentCitizenAttachment>): ChildDocumentCitizenAttachment {
+  return {
+    ...json,
+    publishedAt: HelsinkiDateTime.parseIso(json.publishedAt)
+  }
+}
+
+
 export function deserializeJsonChildDocumentCitizenDetails(json: JsonOf<ChildDocumentCitizenDetails>): ChildDocumentCitizenDetails {
   return {
     ...json,
+    attachments: json.attachments.map(e => deserializeJsonChildDocumentCitizenAttachment(e)),
     child: deserializeJsonChildBasics(json.child),
     content: deserializeJsonDocumentContent(json.content),
     decision: (json.decision != null) ? deserializeJsonChildDocumentDecision(json.decision) : null,
@@ -838,6 +888,7 @@ export function deserializeJsonChildDocumentSummary(json: JsonOf<ChildDocumentSu
   return {
     ...json,
     answeredAt: (json.answeredAt != null) ? HelsinkiDateTime.parseIso(json.answeredAt) : null,
+    createdAt: HelsinkiDateTime.parseIso(json.createdAt),
     decision: (json.decision != null) ? deserializeJsonChildDocumentDecision(json.decision) : null,
     modifiedAt: HelsinkiDateTime.parseIso(json.modifiedAt),
     publishedAt: (json.publishedAt != null) ? HelsinkiDateTime.parseIso(json.publishedAt) : null
@@ -848,6 +899,7 @@ export function deserializeJsonChildDocumentSummary(json: JsonOf<ChildDocumentSu
 export function deserializeJsonChildDocumentSummaryWithPermittedActions(json: JsonOf<ChildDocumentSummaryWithPermittedActions>): ChildDocumentSummaryWithPermittedActions {
   return {
     ...json,
+    attachments: json.attachments.map(e => deserializeJsonChildDocumentAttachmentWithPermission(e)),
     data: deserializeJsonChildDocumentSummary(json.data)
   }
 }

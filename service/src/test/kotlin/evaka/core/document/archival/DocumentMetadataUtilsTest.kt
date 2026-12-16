@@ -58,6 +58,7 @@ class DocumentMetadataUtilsTest {
             pdfAvailable = true,
             content = DocumentContent(answers = listOf()),
             contentVersion = 0,
+            casePrimary = true,
             publishedContent = DocumentContent(answers = listOf()),
             child =
                 ChildBasics(

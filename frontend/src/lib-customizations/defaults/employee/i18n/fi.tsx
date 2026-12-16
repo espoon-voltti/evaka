@@ -953,6 +953,7 @@ export const fi = {
       },
       table: {
         document: 'Asiakirja',
+        details: 'Tiedot',
         status: 'Tila',
         open: 'Avaa asiakirja',
         modified: 'Muokattu',
@@ -972,32 +973,26 @@ export const fi = {
         external: 'Luo huoltajille täytettävä asiakirja'
       },
       select: 'Valitse asiakirja',
+      continue: 'Jatka',
       cases: {
-        title: 'Asiat',
-        openNew: 'Avaa uusi asia',
-        selectProcess: 'Valitse asia',
-        document: 'Asiakirja',
-        noCases: 'Ei asioita',
-        step: (step: number) => `Vaihe ${step}`,
-        phases: {
-          INITIAL: 'Vireilletulo',
-          PREPARATION: 'Valmistelu',
-          DECIDING: 'Päätöksenteko',
-          COMPLETED: 'Toimeenpano'
-        },
-        startStep: (documentShortName: string) => `Luo ${documentShortName}`,
-        repeatStep: (documentShortName: string) =>
-          `Luo uusi ${documentShortName}`,
-        selectTemplate: 'Valitse asiakirjapohja',
-        close: 'Päätä asia',
-        closeConfirmTitle: 'Päätetäänkö asia?',
-        closeConfirmText:
-          'Asia päätetään ilman viimeistä vaihetta. Päätettyyn asiaan ei voi enää lisätä asiakirjoja.'
+        title: 'Viralliset päätökset ja asiakirjat',
+        createNew: 'Luo virallinen asiakirja',
+        noCases: 'Ei virallisia päätöksiä tai asiakirjoja',
+        noTemplates: 'Lapselle ei voi nyt luoda uutta virallista asiakirjaa.',
+        joinsCase: (processName: string) =>
+          `Liitetään vireillä olevaan: ${processName} -asiakokonaisuuteen`,
+        addDocument: 'Lisää asiakirja',
+        expand: 'Näytä asiakirjat',
+        collapse: 'Piilota asiakirjat',
+        closedChip: 'Päättynyt',
+        close: 'Merkitse asian käsittely päättyneeksi',
+        closeConfirmTitle: 'Merkitäänkö asian käsittely päättyneeksi?',
+        closeConfirmText: 'Asiaan ei voi tämän jälkeen lisätä asiakirjoja.'
       },
       plainDocuments: {
         title: 'Muut asiakirjat',
         noDocuments: 'Ei asiakirjoja',
-        addNew: 'Luo uusi asiakirja'
+        addNew: 'Luo muu asiakirja'
       },
       removeConfirmation: 'Haluatko varmasti poistaa asiakirjan?',
       confirmation:
@@ -1040,8 +1035,20 @@ export const fi = {
             'Asiakkaalla on jo päätös alkaen samasta päivämäärästä. Mitätöi vanha päätös tai tee uusi päätös alkamaan myöhemmästä ajankohdasta.'
         }
       },
+      attachments: {
+        title: 'Liitteet',
+        noAttachments: 'Ei liitteitä',
+        add: 'Lisää liite',
+        info: 'Liitteeksi tulee lapsen toisen asiakirjan viimeisin julkaistu versio. Kun tämä asiakirja julkaistaan tai lähetetään, liitteen versio ei enää muutu.',
+        select: 'Valitse asiakirja',
+        noCandidates:
+          'Lapsella ei ole muissa asioissa julkaistuja asiakirjoja, joita voisi liittää.',
+        remove: 'Poista liite',
+        published: (date: string) => `julkaistu ${date}`,
+        unpublishedChanges:
+          'Asiakirjassa on julkaisemattomia muutoksia. Liitteeksi tulee viimeisin julkaistu versio.'
+      },
       editor: {
-        caseIdentifier: 'Asianumero',
         lockedErrorTitle: 'Asiakirja on tilapäisesti lukittu',
         lockedError:
           'Toinen käyttäjä muokkaa asiakirjaa. Yritä myöhemmin uudelleen.',
@@ -1088,6 +1095,21 @@ export const fi = {
           'Huoltaja saa nähdäkseen tämänhetkisen version. Valmis-tilassa olevaa asiakirjaa ei voi enää muokata. Vain pääkäyttäjä voi peruuttaa tämän.',
         extraConfirmCompletion:
           'Ymmärrän, että asiakirjaa ei tämän jälkeen voi enää muokata',
+        sendHearingInvitation: {
+          button: 'Lähetä kuulemiskirje',
+          confirmTitle: 'Olet lähettämässä kuulemiskirjeen lapsen huoltajille',
+          confirmText:
+            'Kuulemiskirjeestä lähtee ilmoitus suomi.fi-viestinä ja se tulee huoltajien nähtäväksi eVakassa.',
+          attachments: (count: number): string =>
+            count === 1
+              ? 'Kirjeen mukana toimitetaan liite:'
+              : 'Kirjeen mukana toimitetaan liitteet:',
+          noAttachmentsTitle: 'Kuulemiskirjeeseen ei ole lisätty liitteitä',
+          noAttachmentsMessage:
+            'Muista liittää asiakirjat, joihin huoltajilla on oikeus tutustua ennen kuulemista.',
+          extraConfirm:
+            'Ymmärrän, että asiakirjaa tai sen liitteitä ei tämän jälkeen voi muokata, eikä kuulemiskirjeen lähettämistä perua.'
+        },
         goToPrevStatus: {
           DRAFT: 'Palauta luonnokseksi',
           PREPARED: 'Palauta laadituksi',
@@ -5109,62 +5131,11 @@ export const fi = {
       EN: 'Englanninkielinen'
     },
     processes: {
-      addStepTitle: 'Uusi vaihe',
-      editStepTitle: 'Muokkaa vaihetta',
-      stepType: 'Asiakirjan tyyppi',
-      documentShortName: 'Asiakirjan lyhyt nimi',
-      documentShortNamePlaceholder: 'esim. hakemus tai päätös',
-      editStep: 'Muokkaa vaihetta',
-      deleteStep: 'Poista vaihe',
-      deleteStepConfirmTitle: 'Poistetaanko vaihe?',
-      importTemplate: 'Tuo asiakirjapohja',
-      noTemplatesInStep: 'Vaiheessa ei ole vielä asiakirjapohjia.',
       title: 'Asianhallinnan prosessit',
       plainTemplatesTitle: 'Muut asiakirjapohjat',
-      newProcess: 'Uusi prosessi',
-      newProcessTitle: 'Uusi prosessi',
-      editProcess: 'Muokkaa prosessia',
       noProcesses: 'Ei prosesseja',
-      noTemplates: 'Ei asiakirjapohjia',
-      stepCount: (count: number) =>
-        count === 1 ? '1 vaihe' : `${count} vaihetta`,
-      step: (step: number) => `Vaihe ${step}`,
-      newStep: (step: number) => `Vaihe ${step} (uusi vaihe)`,
-      status: {
-        DRAFT: 'Luonnos',
-        ACTIVE: 'Käytössä',
-        FUTURE: 'Tulossa käyttöön',
-        ENDED: 'Päättynyt',
-        NOT_VALID: 'Ei voimassa'
-      },
-      validity: 'Voimassa',
-      settings: 'Prosessin asetukset',
-      name: 'Prosessin nimi',
-      language: 'Kieli',
       processDefinitionNumber: 'Tehtäväluokka',
-      archiveDurationMonths: 'Arkistointiaika (kuukautta)',
-      placementTypes: 'Käytössä sijoituksilla',
-      archiveExternally: 'Siirrettävä ulkoiseen arkistoon ennen poistoa',
-      steps: 'Vaiheet',
-      addStep: 'Lisää vaihe',
-      addTemplate: 'Lisää asiakirjapohja',
-      noSteps: 'Prosessissa ei ole vielä vaiheita.',
-      publish: 'Julkaise prosessi',
-      publishConfirmTitle: 'Julkaistaanko prosessi?',
-      publishConfirmText:
-        'Julkaisun jälkeen vaiheita ei voi lisätä, poistaa tai järjestää uudelleen. Jos rakenne muuttuu, luodaan uusi prosessi. Vaiheisiin voi edelleen lisätä asiakirjapohjia.',
-      delete: 'Poista prosessi',
-      deleteConfirmTitle: 'Poistetaanko prosessi?',
-      warnings: {
-        neverValid:
-          'Prosessi ei ole voimassa, koska kaikissa vaiheissa ei ole yhtä aikaa voimassa olevaa julkaistua asiakirjapohjaa.',
-        incomplete: (typeName: string) =>
-          `Prosessi on keskeneräinen: viimeinen vaihe ei voi olla tyyppiä ${typeName}. Prosessia ei voi julkaista.`,
-        emptyStep: (step: number) =>
-          `Vaiheessa ${step} ei ole asiakirjapohjaa.`,
-        gap: (step: number, range: string) =>
-          `Aukko: vaiheella ${step} ei ole julkaistua asiakirjapohjaa ajalla ${range}. Tällä ajalla asioita ei voi viedä tähän vaiheeseen.`
-      }
+      archiveDurationMonths: 'Arkistointiaika (kuukautta)'
     },
     templatesPage: {
       add: 'Uusi asiakirjapohja',
@@ -5192,12 +5163,8 @@ export const fi = {
     templateModal: {
       title: 'Uusi asiakirjapohja',
       process: 'Prosessi',
-      processStep: 'Vaihe',
-      processSettingsFromProcess: 'Prosessin asetukset',
       requiresProcess:
         'Tämän tyyppinen asiakirjapohja kuuluu aina prosessiin. Tuo se prosessin sivulla oikeaan vaiheeseen.',
-      typeMismatch: (fileType: string, stepType: string) =>
-        `Tiedoston asiakirjapohja on tyyppiä ${fileType}, mutta vaiheen asiakirjat ovat tyyppiä ${stepType}.`,
       name: 'Nimi',
       type: 'Asiakirjan tyyppi',
       placementTypes: 'Käytössä sijoituksilla',
@@ -5208,11 +5175,10 @@ export const fi = {
       legalBasis: 'Salassapitoperuste / lakiviittaus (näkyy lomakkeella)',
       validity: 'Voimassa ajalla',
       processDefinitionNumber: 'Tehtäväluokka',
-      processDefinitionNumberInfo:
-        'Tiedonohjaussuunnitelmassa määritelty tehtäväluokan numero. Jätä tyhjäksi jos asiakirjaa ei arkistoida.',
       archiveDurationMonths: 'Arkistointiaika (kuukautta)',
       archiveExternally: 'Siirrettävä ulkoiseen arkistoon ennen poistoa',
       endDecisionWhenUnitChanges: 'Päätös katkeaa, jos lapsi vaihtaa yksikköä',
+      attachmentsAllowed: 'Asiakirjaan voi liittää lapsen muita asiakirjoja',
       deletionRetentionDays: 'Säilytysaika eVakassa (päivää)',
       deletionRetention: 'Säilytysaika eVakassa',
       deletionRetentionBasis: {

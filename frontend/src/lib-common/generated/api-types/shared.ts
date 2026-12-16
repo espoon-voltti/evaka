@@ -43,6 +43,8 @@ export type ChildDocumentDecisionId = Id<'ChildDocumentDecision'>
 
 export type ChildDocumentId = Id<'ChildDocument'>
 
+export type ChildDocumentPublishedVersionId = Id<'ChildDocumentPublishedVersion'>
+
 export type ChildImageId = Id<'ChildImage'>
 
 export type ChildStickyNoteId = Id<'ChildStickyNote'>
@@ -119,8 +121,6 @@ export type DecisionId = Id<'Decision'>
 export type DecisionIndividualReasoningId = Id<'DecisionIndividualReasoning'>
 
 export type DocumentProcessId = Id<'DocumentProcess'>
-
-export type DocumentProcessStepId = Id<'DocumentProcessStep'>
 
 export type DocumentTemplateId = Id<'DocumentTemplate'>
 

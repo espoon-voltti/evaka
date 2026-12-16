@@ -34,4 +34,12 @@ data class SfiMessage(
     val messageContent: String,
     val emailHeader: String? = null,
     val emailContent: String? = null,
+    /** Files delivered after the document */
+    val attachments: List<SfiMessageAttachment> = emptyList(),
+)
+
+data class SfiMessageAttachment(
+    val bucket: String,
+    val key: String,
+    val displayName: String, // Attachment name is shown to end user
 )

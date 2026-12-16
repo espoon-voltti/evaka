@@ -139,11 +139,10 @@ class DocumentTemplateController(
                             CITIZEN_DOCUMENT_CREATION_DAYS_BEFORE_PLACEMENT,
                         ) ?: return@read emptyList()
 
-                    val accepting = tx.getDocumentProcessIdsAcceptingNewCases(clock.today())
                     tx.getTemplateSummaries().filter {
-                        it.published &&
+                        it.process == null &&
+                            it.published &&
                             it.validity.includes(clock.today()) &&
-                            it.process.isStartable(accepting) &&
                             isTemplateApplicableToPlacement(
                                 it.type,
                                 it.language,
@@ -176,11 +175,9 @@ class DocumentTemplateController(
 
                     val unit = tx.getDaycare(tx.getDaycareIdByGroup(groupId))!!
 
-                    val accepting = tx.getDocumentProcessIdsAcceptingNewCases(clock.today())
                     tx.getTemplateSummaries().filter {
                         it.published &&
                             it.validity.includes(clock.today()) &&
-                            it.process.isStartable(accepting) &&
                             (types.isEmpty() || types.contains(it.type)) &&
                             languageMatches(it.language, it.type, unit.language) &&
                             isAllowedByPilotFeatures(it.type, unit.enabledPilotFeatures)
@@ -445,7 +442,7 @@ class DocumentTemplateController(
 
     /**
      * Validates where the template is placed. A template stays where it was created: a plain
-     * template stays plain, and a process template stays in its step.
+     * template stays plain, and a process template stays in its process.
      */
     private fun validateCaseHandling(
         tx: Database.Read,
@@ -458,15 +455,12 @@ class DocumentTemplateController(
                     throw BadRequest("A process template can't be made plain")
                 validateLanguage(caseHandling.language, body.type)
             }
-            is TemplateCaseHandling.InProcessStep -> {
-                if (existing != null && existing.process?.stepId != caseHandling.stepId)
-                    throw BadRequest("A template can't be moved to another step")
+            is TemplateCaseHandling.InProcess -> {
+                if (existing != null && existing.process?.id != caseHandling.processId)
+                    throw BadRequest("A template can't be moved to another process")
                 val process =
-                    tx.getDocumentProcessByStepId(caseHandling.stepId)
-                        ?: throw BadRequest("Step ${caseHandling.stepId} not found")
-                val step = process.steps.single { it.id == caseHandling.stepId }
-                if (step.type != body.type)
-                    throw BadRequest("The step only accepts templates of type ${step.type}")
+                    tx.getDocumentProcess(caseHandling.processId)
+                        ?: throw BadRequest("Process ${caseHandling.processId} not found")
                 validateLanguage(process.language, body.type)
                 if (body.confidential && body.confidentiality == null)
                     throw BadRequest("A confidential process template needs a period and a basis")

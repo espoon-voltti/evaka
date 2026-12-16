@@ -25,15 +25,12 @@ import {
   FixedSpaceColumn,
   FixedSpaceRow
 } from 'lib-components/layout/flex-helpers'
-import { H1, H2, InformationText, Label } from 'lib-components/typography'
+import { H1, H2, H3, InformationText, Label } from 'lib-components/typography'
 import { Gap } from 'lib-components/white-space'
 import { faFileImport } from 'lib-icons'
 
 import { useTranslation } from '../../../state/i18n'
 import { renderResult } from '../../async-rendering'
-import { ProcessCard } from '../processes/ProcessComponents'
-import { CreateProcessModal } from '../processes/ProcessSettings'
-import { processSteps, processWarnings } from '../processes/process-steps'
 import {
   documentProcessesQuery,
   documentTemplateSummariesQuery
@@ -74,8 +71,6 @@ export default React.memo(function DocumentTemplatesPage() {
 
   const templates = useQueryResult(documentTemplateSummariesQuery())
   const processes = useQueryResult(documentProcessesQuery())
-  const [processModalOpen, setProcessModalOpen] = useState(false)
-  const today = useMemo(() => LocalDate.todayInHelsinkiTz(), [])
 
   const [importModalOpen, { on: openImportModal, off: closeImportModal }] =
     useBoolean(false)
@@ -201,9 +196,6 @@ export default React.memo(function DocumentTemplatesPage() {
           </FixedSpaceRow>
         </FixedSpaceColumn>
         <Gap />
-        {processModalOpen && (
-          <CreateProcessModal onClose={() => setProcessModalOpen(false)} />
-        )}
         {templateModalMode && (
           <TemplateModal
             mode={templateModalMode}
@@ -215,60 +207,78 @@ export default React.memo(function DocumentTemplatesPage() {
             onClose={closeImportModal}
             onContinue={(data) => {
               closeImportModal()
-              setTemplateModalMode({ type: 'import', data, step: null })
+              setTemplateModalMode({ type: 'import', data })
             }}
           />
         )}
         {renderResult(
-          combine(templates, processes, filteredTemplates),
-          ([allTemplates, allProcesses, visibleTemplates]) => {
-            const visibleIds = new Set(visibleTemplates.map((t) => t.id))
-            const processCards = orderBy(allProcesses, (p) => p.name)
-              .map((process) => {
-                const steps = processSteps(process, allTemplates)
-                return {
-                  process,
-                  steps,
-                  warnings: processWarnings(steps, today)
-                }
-              })
-              .filter(({ process, steps }) =>
-                steps.every((s) => s.templates.length === 0)
-                  ? language.value().length === 0 ||
-                    language.value().includes(process.language)
-                  : steps.some((s) =>
-                      s.templates.some((t) => visibleIds.has(t.id))
-                    )
-              )
+          combine(processes, filteredTemplates),
+          ([allProcesses, visibleTemplates]) => {
+            const processesWithTemplates = orderBy(allProcesses, (p) => p.name)
+              .map((process) => ({
+                process,
+                templates: visibleTemplates.filter(
+                  (t) => t.process?.id === process.id
+                )
+              }))
+              .filter(({ templates }) => templates.length > 0)
             const plainTemplates = visibleTemplates.filter(
               (t) => t.process === null
             )
             return (
               <>
                 <Gap />
-                <SectionHeader>
-                  <H2 $noMargin>{t.processes.title}</H2>
-                  <AddButton
-                    flipped
-                    onClick={() => setProcessModalOpen(true)}
-                    text={t.processes.newProcess}
-                    data-qa="create-process-button"
-                  />
-                </SectionHeader>
-                <Gap $size="s" />
-                <FixedSpaceColumn data-qa="process-list">
-                  {processCards.length === 0 && (
+                <H2>{t.processes.title}</H2>
+                <FixedSpaceColumn $spacing="L" data-qa="process-list">
+                  {processesWithTemplates.length === 0 && (
                     <InformationText>{t.processes.noProcesses}</InformationText>
                   )}
-                  {processCards.map(({ process, steps, warnings }) => (
-                    <ProcessCard
-                      key={process.id}
-                      process={process}
-                      steps={steps}
-                      warnings={warnings}
-                      visibleTemplateIds={visibleIds}
-                      onOpenTemplateModal={setTemplateModalMode}
-                    />
+                  {processesWithTemplates.map(({ process, templates }) => (
+                    <div key={process.id} data-qa="process">
+                      <H3 $noMargin>
+                        {process.name} · {process.processDefinitionNumber}
+                      </H3>
+                      <Table>
+                        <Thead>
+                          <Tr>
+                            <Th>{t.templatesPage.name}</Th>
+                            <Th>{t.templatesPage.type}</Th>
+                            <Th>{t.templatesPage.validity}</Th>
+                            <Th>{t.templatesPage.documentCount}</Th>
+                            <Th>{t.templatesPage.status}</Th>
+                            <Th />
+                          </Tr>
+                        </Thead>
+                        <Tbody>
+                          {orderBy(
+                            templates,
+                            [(t) => t.validity.start, (t) => t.name],
+                            ['desc', 'asc']
+                          ).map((template) => (
+                            <TemplateRow
+                              key={template.id}
+                              template={template}
+                              showLanguage={false}
+                              onDuplicate={() =>
+                                setTemplateModalMode({
+                                  type: 'duplicate',
+                                  from: template.id
+                                })
+                              }
+                              editingValidity={
+                                editingValidityId === template.id
+                              }
+                              onEditValidity={() =>
+                                setEditingValidityId(template.id)
+                              }
+                              onCloseEditValidity={() =>
+                                setEditingValidityId(null)
+                              }
+                            />
+                          ))}
+                        </Tbody>
+                      </Table>
+                    </div>
                   ))}
                 </FixedSpaceColumn>
                 <Gap $size="XXL" />
@@ -284,9 +294,7 @@ export default React.memo(function DocumentTemplatesPage() {
                     />
                     <AddButton
                       flipped
-                      onClick={() =>
-                        setTemplateModalMode({ type: 'new', step: null })
-                      }
+                      onClick={() => setTemplateModalMode({ type: 'new' })}
                       text={t.templatesPage.add}
                       data-qa="create-template-button"
                     />

@@ -85,7 +85,20 @@ test.describe('Employee - Child documents', () => {
   })
 
   test('Full basic workflow for hojks', async ({ newEvakaPage }) => {
-    // Admin creates a template
+    // Admin edits a template of a process
+    const process = await Fixture.documentProcess({
+      name: 'HOJKS',
+      processDefinitionNumber: '12.06.01.SL1.RT34',
+      placementTypes: ['PRESCHOOL']
+    }).save()
+    await Fixture.documentTemplate({
+      type: 'HOJKS',
+      name: 'HOJKS 2022-2023',
+      validity: new DateRange(LocalDate.of(2022, 8, 1), null),
+      confidentiality: { durationYears: 100, basis: 'Joku laki §300' },
+      deletionRetentionDays: 1825,
+      processId: process.id
+    }).save()
 
     let page = await newEvakaPage()
     await employeeLogin(page, admin)
@@ -94,24 +107,7 @@ test.describe('Employee - Child documents', () => {
     await nav.openAndClickDropdownMenuItem('document-templates')
 
     const documentTemplatesPage = new DocumentTemplatesListPage(page)
-    const documentName = 'HOJKS 2022-2023'
-    const processPage = await documentTemplatesPage.createProcess({
-      name: 'HOJKS',
-      processDefinitionNumber: '12.06.01.SL1.RT34',
-      placementType: 'Esiopetus'
-    })
-    await processPage.addStep('HOJKS', 'HOJKS')
-    const modal = await processPage.openAddTemplateModal(1)
-    await modal.nameInput.fill(documentName)
-    await modal.validityStartInput.fill('01.08.2022')
-    await modal.confidentialityDurationYearsInput.fill('100')
-    await modal.confidentialityBasisInput.fill('Joku laki §300')
-    await modal.deletionRetentionDaysInput.fill('1825')
-    await modal.deletionRetentionBasisPlacementEnd.check()
-    await modal.confirmCreateButton.click()
-    await expect(modal).toBeHidden()
-    await processPage.publish()
-    await documentTemplatesPage.openTemplate(documentName)
+    await documentTemplatesPage.openTemplate('HOJKS 2022-2023')
 
     const templateEditor = new DocumentTemplateEditorPage(page)
     await templateEditor.createNewSectionButton.click()
@@ -138,8 +134,8 @@ test.describe('Employee - Child documents', () => {
     let childInformationPage = new ChildInformationPage(page)
     let childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.openNewCaseButton.click()
-    await expect(childDocumentsSection.createModalCaseTemplateName).toHaveText(
+    await childDocumentsSection.createCaseDocumentButton.click()
+    await expect(childDocumentsSection.createModalTemplateSelect).toHaveText(
       'HOJKS 2022-2023'
     )
     await childDocumentsSection.modalConfirm.check()
@@ -162,7 +158,6 @@ test.describe('Employee - Child documents', () => {
     await expect(childDocumentsSection.caseDocumentRows).toHaveCount(1)
     let row = childDocumentsSection.caseDocuments(0)
     await expect(row.status).toHaveText('Luonnos')
-    await expect(row.published).toHaveText('-')
     await row.openLink.click()
     const documentUrl = page.url
 
@@ -182,7 +177,6 @@ test.describe('Employee - Child documents', () => {
     await expect(childDocumentsSection.caseDocumentRows).toHaveCount(1)
     row = childDocumentsSection.caseDocuments(0)
     await expect(row.status).toHaveText('Luonnos')
-    await expect(row.published).toHaveText(now.format())
 
     // go to next status twice
     const later = now.addHours(1)
@@ -200,13 +194,12 @@ test.describe('Employee - Child documents', () => {
     childInformationPage = new ChildInformationPage(page)
     childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    // a completed document closes its case
+    // a completed document closes its case, and closed cases start collapsed
+    await childDocumentsSection.caseCard(0).toggleButton.click()
     await expect(childDocumentsSection.caseDocumentRows).toHaveCount(1)
     row = childDocumentsSection.caseDocuments(0)
     await expect(row.status).toHaveText('Valmis')
     await expect(row.modified).toHaveText(later.format())
-    // Content has not changed since last publishing so published time remains the same
-    await expect(row.published).toHaveText(now.format())
   })
 
   test('Pedagogical report only has two states', async ({ newEvakaPage }) => {
@@ -1208,7 +1201,22 @@ test.describe('Employee - Child documents', () => {
   })
 
   test('Document archiving', async ({ newEvakaPage }) => {
-    // Admin creates a template
+    // Admin edits a template of a process
+    const process = await Fixture.documentProcess({
+      name: 'VASU',
+      processDefinitionNumber: '12.06.01.SL1.RT34',
+      placementTypes: ['PRESCHOOL'],
+      archiveDurationMonths: 1320,
+      archiveExternally: true
+    }).save()
+    await Fixture.documentTemplate({
+      type: 'VASU',
+      name: 'VASU 2022-2023',
+      validity: new DateRange(LocalDate.of(2022, 8, 1), null),
+      confidentiality: { durationYears: 100, basis: 'Joku laki §300' },
+      deletionRetentionDays: 1825,
+      processId: process.id
+    }).save()
 
     let page = await newEvakaPage()
     await employeeLogin(page, admin)
@@ -1217,26 +1225,7 @@ test.describe('Employee - Child documents', () => {
     await nav.openAndClickDropdownMenuItem('document-templates')
 
     const documentTemplatesPage = new DocumentTemplatesListPage(page)
-    const documentName = 'VASU 2022-2023'
-    const processPage = await documentTemplatesPage.createProcess({
-      name: 'VASU',
-      processDefinitionNumber: '12.06.01.SL1.RT34',
-      placementType: 'Esiopetus',
-      archiveDurationMonths: '1320',
-      archiveExternally: true
-    })
-    await processPage.addStep('VASU', 'VASU')
-    const modal = await processPage.openAddTemplateModal(1)
-    await modal.nameInput.fill(documentName)
-    await modal.validityStartInput.fill('01.08.2022')
-    await modal.confidentialityDurationYearsInput.fill('100')
-    await modal.confidentialityBasisInput.fill('Joku laki §300')
-    await modal.deletionRetentionDaysInput.fill('1825')
-    await modal.deletionRetentionBasisPlacementEnd.check()
-    await modal.confirmCreateButton.click()
-    await expect(modal).toBeHidden()
-    await processPage.publish()
-    await documentTemplatesPage.openTemplate(documentName)
+    await documentTemplatesPage.openTemplate('VASU 2022-2023')
 
     const templateEditor = new DocumentTemplateEditorPage(page)
     await templateEditor.createNewSectionButton.click()
@@ -1263,8 +1252,8 @@ test.describe('Employee - Child documents', () => {
     const childInformationPage = new ChildInformationPage(page)
     const childDocumentsSection =
       await childInformationPage.openCollapsible('childDocuments')
-    await childDocumentsSection.openNewCaseButton.click()
-    await expect(childDocumentsSection.createModalCaseTemplateName).toHaveText(
+    await childDocumentsSection.createCaseDocumentButton.click()
+    await expect(childDocumentsSection.createModalTemplateSelect).toHaveText(
       'VASU 2022-2023'
     )
     await childDocumentsSection.modalConfirm.check()
@@ -1292,6 +1281,7 @@ test.describe('Employee - Child documents', () => {
     const childInformationPage2 = new ChildInformationPage(page)
     const childDocumentsSection2 =
       await childInformationPage2.openCollapsible('childDocuments')
+    await childDocumentsSection2.caseCard(0).toggleButton.click()
     const row2 = childDocumentsSection2.caseDocuments(0)
     await row2.openLink.click()
     const childDocument2 = new ChildDocumentPage(page)

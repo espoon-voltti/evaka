@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React, { useCallback, useContext, useMemo } from 'react'
-import { Link } from 'wouter'
 
 import type DateRange from 'lib-common/date-range'
 import { openEndedLocalDateRange } from 'lib-common/form/fields'
@@ -20,7 +19,6 @@ import { childDocumentTypes } from 'lib-common/generated/api-types/document'
 import type { PlacementType } from 'lib-common/generated/api-types/placement'
 import type {
   DocumentProcessId,
-  DocumentProcessStepId,
   UiLanguage
 } from 'lib-common/generated/api-types/shared'
 import { uiLanguages } from 'lib-common/generated/api-types/shared'
@@ -57,34 +55,28 @@ export interface TemplateBasicsValues {
   legalBasis: string
   validity: DateRange | null
   endDecisionWhenUnitChanges: boolean | null
+  attachmentsAllowed: boolean
   deletionRetentionDays: number | null
   deletionRetentionBasis: DocumentDeletionBasis | null
   language: UiLanguage
   placementTypes: PlacementType[]
-  stepId: DocumentProcessStepId | null
+  processId: DocumentProcessId | null
 }
 
-/** The step a template is created in, which fixes its type */
-export interface TemplateStep {
-  id: DocumentProcessStepId
-  type: ChildDocumentType
-}
-
-export const newTemplateBasics = (
-  step: TemplateStep | null
-): TemplateBasicsValues => ({
+export const newTemplateBasics = (): TemplateBasicsValues => ({
   name: '',
-  type: step?.type ?? 'PEDAGOGICAL_ASSESSMENT',
+  type: 'PEDAGOGICAL_ASSESSMENT',
   confidential: true,
-  confidentiality: step ? { durationYears: 100, basis: '' } : null,
+  confidentiality: null,
   legalBasis: '',
   validity: null,
   endDecisionWhenUnitChanges: true,
+  attachmentsAllowed: false,
   deletionRetentionDays: null,
   deletionRetentionBasis: null,
   language: 'FI',
   placementTypes: [],
-  stepId: step?.id ?? null
+  processId: null
 })
 
 export const templateBasicsFromTemplate = (
@@ -97,30 +89,34 @@ export const templateBasicsFromTemplate = (
   legalBasis: template.legalBasis,
   validity: template.validity,
   endDecisionWhenUnitChanges: template.endDecisionWhenUnitChanges,
+  attachmentsAllowed: template.attachmentsAllowed,
   deletionRetentionDays: template.deletionRetentionDays,
   deletionRetentionBasis: template.deletionRetentionBasis,
   language: template.language,
   placementTypes: template.placementTypes,
-  stepId: template.process?.stepId ?? null
+  processId: template.process?.id ?? null
 })
 
-/** Files exported before the separate confidential flag only have the confidentiality metadata */
+/**
+ * Files exported before the separate confidential flag only have the confidentiality metadata, and
+ * files exported before attachments have no attachment setting
+ */
 export const templateBasicsFromExport = (
-  exported: ExportedDocumentTemplate,
-  step: TemplateStep | null
+  exported: ExportedDocumentTemplate
 ): TemplateBasicsValues => ({
   name: exported.name,
-  type: step?.type ?? exported.type,
+  type: exported.type,
   confidential: exported.confidential ?? exported.confidentiality !== null,
   confidentiality: exported.confidentiality,
   legalBasis: exported.legalBasis,
   validity: exported.validity,
   endDecisionWhenUnitChanges: exported.endDecisionWhenUnitChanges,
+  attachmentsAllowed: exported.attachmentsAllowed ?? false,
   deletionRetentionDays: exported.deletionRetentionDays,
   deletionRetentionBasis: exported.deletionRetentionBasis,
   language: exported.language,
   placementTypes: exported.placementTypes,
-  stepId: step?.id ?? null
+  processId: null
 })
 
 export function useTemplateBasicsForm(
@@ -132,15 +128,15 @@ export function useTemplateBasicsForm(
   const allowEnglishForAllTypes =
     featureConfig?.allowEnglishChildDocumentsForAllTypes
 
-  // a process step fixes the type, and a plain template can't be of a case-managed type
+  // a plain template can't be of a case-managed type
   const typeOptions = useMemo(
     () =>
       childDocumentTypes
         .filter(
           (type) =>
             type === initial.type ||
-            (initial.stepId === null &&
-              !caseManagementRequired.has(type) &&
+            ((initial.processId !== null ||
+              !caseManagementRequired.has(type)) &&
               (!type.startsWith('MIGRATED_') || includeMigratedTypes) &&
               (featureFlags.citizenChildDocumentTypes ||
                 type !== 'CITIZEN_BASIC'))
@@ -150,7 +146,12 @@ export function useTemplateBasicsForm(
           value: option,
           label: i18n.documentTemplates.documentTypes[option]
         })),
-    [i18n.documentTemplates, includeMigratedTypes, initial.type, initial.stepId]
+    [
+      i18n.documentTemplates,
+      includeMigratedTypes,
+      initial.type,
+      initial.processId
+    ]
   )
 
   const deletionBasisOptions = useDeletionBasisOptions()
@@ -177,13 +178,14 @@ export function useTemplateBasicsForm(
       confidential: initial.confidential,
       confidentialityDurationYears:
         initial.confidentiality?.durationYears?.toString() ??
-        (initial.stepId ? '100' : ''),
+        (initial.processId ? '100' : ''),
       confidentialityBasis: initial.confidentiality?.basis ?? '',
       legalBasis: initial.legalBasis,
       validity: initial.validity
         ? openEndedLocalDateRange.fromRange(initial.validity)
         : openEndedLocalDateRange.empty(),
       endDecisionWhenUnitChanges: initial.endDecisionWhenUnitChanges ?? true,
+      attachmentsAllowed: initial.attachmentsAllowed,
       deletionRetentionDays: initial.deletionRetentionDays?.toString() ?? '',
       deletionRetentionBasis: {
         domValue: initial.deletionRetentionBasis ?? '',
@@ -194,7 +196,7 @@ export function useTemplateBasicsForm(
         options: getLanguageOptions(initial.type)
       },
       placementTypes: initial.placementTypes,
-      stepId: initial.stepId
+      processId: initial.processId
     }),
     i18n.validationErrors,
     {
@@ -236,38 +238,30 @@ export default React.memo(function TemplateBasicsFields({
     legalBasis,
     validity,
     endDecisionWhenUnitChanges,
+    attachmentsAllowed,
     deletionRetentionDays,
     deletionRetentionBasis,
     language,
     placementTypes,
-    stepId
+    processId
   } = useFormFields(form)
 
   const selectedType = type.isValid() ? type.value() : null
-  const inStep = stepId.state !== null
+  const inProcess = processId.state !== null
   const process = processes.isSuccess
-    ? processes.value.find((p) => p.steps.some((s) => s.id === stepId.state))
+    ? processes.value.find((p) => p.id === processId.state)
     : undefined
-  const step = process?.steps.find((s) => s.id === stepId.state)
 
   return (
     <div>
-      {process && step && (
+      {process && (
         <>
           <LabelValueList
             spacing="small"
             contents={[
               {
                 label: t.process,
-                value: (
-                  <ProcessLink processId={process.id}>
-                    {process.name}
-                  </ProcessLink>
-                )
-              },
-              {
-                label: t.processStep,
-                value: `${i18n.documentTemplates.processes.step(step.stepNumber)} · ${step.documentShortName}`
+                value: process.name
               },
               {
                 label: i18n.documentTemplates.processes.processDefinitionNumber,
@@ -289,13 +283,7 @@ export default React.memo(function TemplateBasicsFields({
       <DateRangePickerF bind={validity} locale={lang} />
       <Gap />
       <Label>{t.type}</Label>
-      {inStep ? (
-        <div data-qa="type">
-          {selectedType && i18n.documentTemplates.documentTypes[selectedType]}
-        </div>
-      ) : (
-        <SelectF bind={type} data-qa="type-select" />
-      )}
+      <SelectF bind={type} data-qa="type-select" />
       <Gap />
       {selectedType !== null &&
         getDocumentCategory(selectedType) === 'decision' && (
@@ -307,7 +295,13 @@ export default React.memo(function TemplateBasicsFields({
             <Gap />
           </>
         )}
-      {!inStep && (
+      <CheckboxF
+        bind={attachmentsAllowed}
+        label={t.attachmentsAllowed}
+        data-qa="attachments-allowed-checkbox"
+      />
+      <Gap />
+      {!inProcess && (
         <>
           <Label>{t.placementTypes}</Label>
           <MultiSelect
@@ -332,7 +326,7 @@ export default React.memo(function TemplateBasicsFields({
       <InputFieldF bind={legalBasis} hideErrorsBeforeTouched />
       <Gap />
       <CheckboxF bind={confidential} label={t.confidential} />
-      {inStep && confidential.state && (
+      {inProcess && confidential.state && (
         <>
           <Gap />
           <Label>{t.confidentialityDuration}</Label>
@@ -357,17 +351,5 @@ export default React.memo(function TemplateBasicsFields({
         retentionBasis={deletionRetentionBasis}
       />
     </div>
-  )
-})
-
-export const ProcessLink = React.memo(function ProcessLink({
-  processId,
-  children
-}: {
-  processId: DocumentProcessId
-  children: React.ReactNode
-}) {
-  return (
-    <Link to={`/document-templates/processes/${processId}`}>{children}</Link>
   )
 })

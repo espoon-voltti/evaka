@@ -957,6 +957,7 @@ export const sv: typeof fi = {
       },
       table: {
         document: 'Dokument',
+        details: 'Uppgifter',
         status: 'Status',
         open: 'Öppna dokument',
         modified: 'Ändrad',
@@ -976,32 +977,26 @@ export const sv: typeof fi = {
         external: 'Skapa dokument som ska fyllas i av vårdnadshavare'
       },
       select: 'Välj dokument',
+      continue: 'Fortsätt',
       cases: {
-        title: 'Ärenden',
-        openNew: 'Öppna nytt ärende',
-        selectProcess: 'Välj ärende',
-        document: 'Dokument',
-        noCases: 'Inga ärenden',
-        step: (step: number) => `Steg ${step}`,
-        phases: {
-          INITIAL: 'Anhängiggörande',
-          PREPARATION: 'Beredning',
-          DECIDING: 'Beslutsfattande',
-          COMPLETED: 'Verkställande'
-        },
-        startStep: (documentShortName: string) => `Skapa ${documentShortName}`,
-        repeatStep: (documentShortName: string) =>
-          `Skapa ny ${documentShortName}`,
-        selectTemplate: 'Välj dokumentmall',
-        close: 'Avsluta ärendet',
-        closeConfirmTitle: 'Avsluta ärendet?',
-        closeConfirmText:
-          'Ärendet avslutas utan det sista steget. Inga dokument kan längre läggas till i ett avslutat ärende.'
+        title: 'Officiella beslut och dokument',
+        createNew: 'Skapa officiellt dokument',
+        noCases: 'Inga officiella beslut eller dokument',
+        noTemplates: 'Inget nytt officiellt dokument kan skapas för barnet nu.',
+        joinsCase: (processName: string) =>
+          `Läggs till i det anhängiga ärendet: ${processName}`,
+        addDocument: 'Lägg till dokument',
+        expand: 'Visa dokumenten',
+        collapse: 'Dölj dokumenten',
+        closedChip: 'Avslutat',
+        close: 'Markera ärendets behandling som avslutad',
+        closeConfirmTitle: 'Markera ärendets behandling som avslutad?',
+        closeConfirmText: 'Inga dokument kan läggas till i ärendet efter detta.'
       },
       plainDocuments: {
         title: 'Övriga dokument',
         noDocuments: 'Inga dokument',
-        addNew: 'Skapa nytt dokument'
+        addNew: 'Skapa annat dokument'
       },
       removeConfirmation: 'Vill du verkligen radera dokumentet?',
       confirmation:
@@ -1044,8 +1039,20 @@ export const sv: typeof fi = {
             'Klienten har redan ett beslut från och med samma datum. Annullera det gamla beslutet eller gör ett nytt beslut som börjar från ett senare datum.'
         }
       },
+      attachments: {
+        title: 'Bilagor',
+        noAttachments: 'Inga bilagor',
+        add: 'Lägg till bilaga',
+        info: 'Som bilaga läggs den senaste publicerade versionen av barnets andra dokument. När detta dokument publiceras eller skickas ändras bilagans version inte längre.',
+        select: 'Välj dokument',
+        noCandidates:
+          'Barnet har inga publicerade dokument i andra ärenden som kan bifogas.',
+        remove: 'Ta bort bilaga',
+        published: (date: string) => `publicerad ${date}`,
+        unpublishedChanges:
+          'Dokumentet har opublicerade ändringar. Som bilaga läggs den senaste publicerade versionen.'
+      },
       editor: {
-        caseIdentifier: 'Ärendenummer',
         lockedErrorTitle: 'Dokumentet är tillfälligt låst',
         lockedError:
           'En annan användare redigerar dokumentet. Försök igen senare.',
@@ -1093,6 +1100,22 @@ export const sv: typeof fi = {
           'Vårdnadshavaren får se den aktuella versionen. Ett dokument i klar-status kan inte längre redigeras. Endast huvudanvändare kan ångra detta.',
         extraConfirmCompletion:
           'Jag förstår att dokumentet inte kan redigeras efter detta',
+        sendHearingInvitation: {
+          button: 'Skicka brevet om hörande',
+          confirmTitle:
+            'Du håller på att skicka brevet om hörande till barnets vårdnadshavare',
+          confirmText:
+            'Ett meddelande om brevet skickas via suomi.fi och vårdnadshavarna kan läsa det i eVaka.',
+          attachments: (count: number) =>
+            count === 1
+              ? 'Med brevet skickas bilagan:'
+              : 'Med brevet skickas bilagorna:',
+          noAttachmentsTitle: 'Inga bilagor har lagts till i brevet om hörande',
+          noAttachmentsMessage:
+            'Kom ihåg att bifoga de dokument som vårdnadshavarna har rätt att ta del av före hörandet.',
+          extraConfirm:
+            'Jag förstår att dokumentet och dess bilagor inte kan redigeras efter detta och att sändningen av brevet om hörande inte kan ångras.'
+        },
         goToPrevStatus: {
           DRAFT: 'Återställ till utkast',
           PREPARED: 'Återställ till upprättad',
@@ -5140,60 +5163,11 @@ export const sv: typeof fi = {
       EN: 'Engelskspråkig'
     },
     processes: {
-      addStepTitle: 'Nytt steg',
-      editStepTitle: 'Redigera steget',
-      stepType: 'Dokumenttyp',
-      documentShortName: 'Dokumentets korta namn',
-      documentShortNamePlaceholder: 't.ex. ansökan eller beslut',
-      editStep: 'Redigera steget',
-      deleteStep: 'Radera steget',
-      deleteStepConfirmTitle: 'Radera steget?',
-      importTemplate: 'Importera dokumentmall',
-      noTemplatesInStep: 'Steget har inga dokumentmallar ännu.',
       title: 'Processer för ärendehantering',
       plainTemplatesTitle: 'Övriga dokumentmallar',
-      newProcess: 'Ny process',
-      newProcessTitle: 'Ny process',
-      editProcess: 'Redigera processen',
       noProcesses: 'Inga processer',
-      noTemplates: 'Inga dokumentmallar',
-      stepCount: (count: number) => (count === 1 ? '1 steg' : `${count} steg`),
-      step: (step: number) => `Steg ${step}`,
-      newStep: (step: number) => `Steg ${step} (nytt steg)`,
-      status: {
-        DRAFT: 'Utkast',
-        ACTIVE: 'I bruk',
-        FUTURE: 'Kommer i bruk',
-        ENDED: 'Upphört',
-        NOT_VALID: 'Inte giltig'
-      },
-      validity: 'Giltig',
-      settings: 'Processens inställningar',
-      name: 'Processens namn',
-      language: 'Språk',
       processDefinitionNumber: 'Uppgiftsklass',
-      archiveDurationMonths: 'Arkiveringstid (månader)',
-      placementTypes: 'I bruk vid placeringar',
-      archiveExternally: 'Ska överföras till externt arkiv före radering',
-      steps: 'Steg',
-      addStep: 'Lägg till steg',
-      addTemplate: 'Lägg till dokumentmall',
-      noSteps: 'Processen har inga steg ännu.',
-      publish: 'Publicera processen',
-      publishConfirmTitle: 'Publicera processen?',
-      publishConfirmText:
-        'Efter publiceringen kan steg inte läggas till, tas bort eller ordnas om. Om strukturen ändras skapas en ny process. Dokumentmallar kan fortfarande läggas till i stegen.',
-      delete: 'Radera processen',
-      deleteConfirmTitle: 'Radera processen?',
-      warnings: {
-        neverValid:
-          'Processen är inte giltig, eftersom alla steg inte har en publicerad dokumentmall som är giltig samtidigt.',
-        incomplete: (typeName: string) =>
-          `Processen är ofullständig: det sista steget kan inte vara av typen ${typeName}. Processen kan inte publiceras.`,
-        emptyStep: (step: number) => `Steg ${step} har ingen dokumentmall.`,
-        gap: (step: number, range: string) =>
-          `Lucka: steg ${step} har ingen publicerad dokumentmall under perioden ${range}. Under denna period kan ärenden inte gå vidare till detta steg.`
-      }
+      archiveDurationMonths: 'Arkiveringstid (månader)'
     },
     templatesPage: {
       add: 'Ny dokumentmall',
@@ -5221,12 +5195,8 @@ export const sv: typeof fi = {
     templateModal: {
       title: 'Ny dokumentmall',
       process: 'Process',
-      processStep: 'Steg',
-      processSettingsFromProcess: 'Processens inställningar',
       requiresProcess:
         'Denna typ av dokumentmall hör alltid till en process. Importera den till rätt steg på processens sida.',
-      typeMismatch: (fileType: string, stepType: string) =>
-        `Dokumentmallen i filen är av typen ${fileType}, men stegets dokument är av typen ${stepType}.`,
       name: 'Namn',
       type: 'Dokumenttyp',
       placementTypes: 'I bruk vid placeringar',
@@ -5237,11 +5207,10 @@ export const sv: typeof fi = {
       legalBasis: 'Sekretessgrund / lagrum (syns på blankett)',
       validity: 'Giltigt under perioden',
       processDefinitionNumber: 'Uppgiftsklass',
-      processDefinitionNumberInfo:
-        'Uppgiftsklassens nummer som definierats i informationsstyrningsplanen. Lämna tomt om dokumentet inte arkiveras.',
       archiveDurationMonths: 'Arkiveringstid (månader)',
       archiveExternally: 'Ska överföras till externt arkiv före radering',
       endDecisionWhenUnitChanges: 'Beslutet avbryts om barnet byter enhet',
+      attachmentsAllowed: 'Barnets andra dokument kan bifogas till dokumentet',
       deletionRetentionDays: 'Bevarandetid i eVaka (dagar)',
       deletionRetention: 'Bevarandetid i eVaka',
       deletionRetentionBasis: {

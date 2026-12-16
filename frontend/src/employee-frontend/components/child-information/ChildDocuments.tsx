@@ -4,28 +4,27 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import orderBy from 'lodash/orderBy'
-import uniqBy from 'lodash/uniqBy'
 import React, { useMemo, useState } from 'react'
 import styled from 'styled-components'
 import { useLocation } from 'wouter'
 
-import type { Result } from 'lib-common/api'
 import { combine } from 'lib-common/api'
 import DateRange from 'lib-common/date-range'
 import { openEndedLocalDateRange } from 'lib-common/form/fields'
-import { object, oneOf, required } from 'lib-common/form/form'
+import { object, required } from 'lib-common/form/form'
 import { useForm, useFormFields } from 'lib-common/form/hooks'
 import type { Action } from 'lib-common/generated/action'
 import type {
-  CaseStepAction,
+  CaseDocumentTemplateOption,
+  ChildDocumentAttachmentWithPermission,
   ChildDocumentCase,
   ChildDocumentSummary,
   ChildDocumentSummaryWithPermittedActions,
   ChildDocumentType,
-  DocumentTemplateProcess,
   DocumentTemplateSummary
 } from 'lib-common/generated/api-types/document'
 import type {
+  ChildDocumentId,
   ChildId,
   DocumentTemplateId
 } from 'lib-common/generated/api-types/shared'
@@ -42,32 +41,35 @@ import Tooltip from 'lib-components/atoms/Tooltip'
 import { AddButtonRow } from 'lib-components/atoms/buttons/AddButton'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
-import Select, { SelectF } from 'lib-components/atoms/dropdowns/Select'
+import Select from 'lib-components/atoms/dropdowns/Select'
 import Checkbox from 'lib-components/atoms/form/Checkbox'
 import { ChildDocumentStateChip } from 'lib-components/document-templates/ChildDocumentStateChip'
 import type { ChildDocumentCategory } from 'lib-components/document-templates/documents'
 import { getDocumentCategory } from 'lib-components/document-templates/documents'
+import { Table, Tbody, Td, Th, Thead, Tr } from 'lib-components/layout/Table'
 import {
   FixedSpaceColumn,
   FixedSpaceRow
 } from 'lib-components/layout/flex-helpers'
 import { ConfirmedMutation } from 'lib-components/molecules/ConfirmedMutation'
+import { InfoBox } from 'lib-components/molecules/MessageBoxes'
 import { DateRangePickerF } from 'lib-components/molecules/date-picker/DateRangePicker'
 import { AsyncFormModal } from 'lib-components/molecules/modals/FormModal'
 import { H3, InformationText, Label } from 'lib-components/typography'
 import { defaultMargins, Gap } from 'lib-components/white-space'
 import { featureFlags } from 'lib-customizations/employee'
-import { faFile, faPen } from 'lib-icons'
+import { faChevronDown, faChevronUp, faFile, faPen } from 'lib-icons'
 
 import { useTranslation } from '../../state/i18n'
 import { renderResult } from '../async-rendering'
+import { AttachmentLink } from '../child-documents/ChildDocumentAttachments'
 import { activeDocumentTemplateSummariesQuery } from '../document-templates/queries'
 
 import {
+  caseDocumentTemplateOptionsQuery,
   childDocumentCasesQuery,
   childDocumentsQuery,
   closeCaseMutation,
-  createCaseDocumentMutation,
   createChildDecisionDocumentMutation,
   createChildDocumentMutation,
   updateChildDocumentDecisionValidityMutation
@@ -231,11 +233,13 @@ const DecisionValidity = React.memo(function DecisionValidity({
 const DocumentDetails = React.memo(function DocumentDetails({
   childId,
   document,
-  permittedActions
+  permittedActions,
+  includeValidity
 }: {
   childId: ChildId
   document: ChildDocumentSummary
   permittedActions: Action.ChildDocument[]
+  includeValidity: boolean
 }) {
   const { i18n } = useTranslation()
   const t = i18n.childInformation.childDocuments.table
@@ -280,247 +284,126 @@ const DocumentDetails = React.memo(function DocumentDetails({
           </span>
         </Detail>
       )}
-      {category === 'decision' && document.decision?.validity && (
-        <Detail>
-          <DecisionValidity
-            document={document}
-            childId={childId}
-            permittedActions={permittedActions}
-          />
-        </Detail>
-      )}
+      {includeValidity &&
+        category === 'decision' &&
+        document.decision?.validity && (
+          <Detail>
+            <DecisionValidity
+              document={document}
+              childId={childId}
+              permittedActions={permittedActions}
+            />
+          </Detail>
+        )}
     </FixedSpaceColumn>
   )
 })
 
-const StepActionButton = React.memo(function StepActionButton({
-  childCase,
-  action,
-  label,
-  dataQa
+/**
+ * The columns have fixed widths, so that the tables of open case cards line up whether or not
+ * they show the validity column
+ */
+const CaseDocumentTable = React.memo(function CaseDocumentTable({
+  childId,
+  documents,
+  showValidity
 }: {
-  childCase: ChildDocumentCase
-  action: CaseStepAction
-  label: string
-  dataQa: string
+  childId: ChildId
+  documents: ChildDocumentSummaryWithPermittedActions[]
+  showValidity: boolean
 }) {
-  const [, navigate] = useLocation()
-  const [choosing, setChoosing] = useState(false)
-  const { mutateAsync: createCaseDocument } = useMutationResult(
-    createCaseDocumentMutation
+  const { i18n } = useTranslation()
+  const t = i18n.childInformation.childDocuments.table
+  return (
+    <CaseTable data-qa="case-documents">
+      <Thead>
+        <Tr>
+          <CaseDocumentTh>{t.document}</CaseDocumentTh>
+          <CaseDetailsTh>{t.details}</CaseDetailsTh>
+          <Th>{showValidity && t.valid}</Th>
+          <StatusTh>{t.status}</StatusTh>
+        </Tr>
+      </Thead>
+      <Tbody>
+        {orderBy(documents, (d) => d.data.createdAt).map(
+          ({ data: document, permittedActions, attachments }) => (
+            <React.Fragment key={document.id}>
+              <Tr
+                data-qa="child-document-row"
+                data-qa-document-id={document.id}
+              >
+                <Td data-qa={`child-document-${document.id}`}>
+                  <DocumentLink
+                    childId={childId}
+                    document={document}
+                    permittedActions={permittedActions}
+                  />
+                </Td>
+                <Td>
+                  <DocumentDetails
+                    childId={childId}
+                    document={document}
+                    permittedActions={permittedActions}
+                    includeValidity={false}
+                  />
+                </Td>
+                <Td>
+                  {showValidity &&
+                    (document.decision?.validity ? (
+                      <DecisionValidity
+                        document={document}
+                        childId={childId}
+                        permittedActions={permittedActions}
+                      />
+                    ) : (
+                      '-'
+                    ))}
+                </Td>
+                <StatusTd data-qa="document-status">
+                  <ChildDocumentStateChip
+                    status={document.decision?.status ?? document.status}
+                  />
+                </StatusTd>
+              </Tr>
+              <AttachmentRows
+                documentId={document.id}
+                attachments={attachments}
+                columns={4}
+              />
+            </React.Fragment>
+          )
+        )}
+      </Tbody>
+    </CaseTable>
   )
+})
 
-  const create = async (templateId: DocumentTemplateId) => {
-    const result = await createCaseDocument({
-      childId: childCase.childId,
-      caseId: childCase.id,
-      body: { templateId }
-    })
-    if (result.isSuccess) navigate(`/child-documents/${result.value}`)
-    return result
-  }
-
+const AttachmentRows = React.memo(function AttachmentRows({
+  documentId,
+  attachments,
+  columns
+}: {
+  documentId: ChildDocumentId
+  attachments: ChildDocumentAttachmentWithPermission[]
+  columns: number
+}) {
   return (
     <>
-      <Button
-        primary={dataQa === 'next-step'}
-        text={label}
-        onClick={() =>
-          action.templates.length === 1
-            ? void create(action.templates[0].id)
-            : setChoosing(true)
-        }
-        data-qa={dataQa}
-      />
-      {choosing && (
-        <TemplateChoiceModal
-          title={label}
-          options={action.templates.map((t) => ({ id: t.id, name: t.name }))}
-          onCreate={create}
-          onClose={() => setChoosing(false)}
-        />
-      )}
+      {attachments.map((attachment) => (
+        <Tr
+          key={attachment.data.versionId}
+          data-qa="child-document-attachment-row"
+        >
+          <AttachmentTd colSpan={columns}>
+            <AttachmentLink documentId={documentId} attachment={attachment} />
+          </AttachmentTd>
+        </Tr>
+      ))}
     </>
   )
 })
 
-const TemplateChoiceModal = React.memo(function TemplateChoiceModal({
-  title,
-  options,
-  onCreate,
-  onClose
-}: {
-  title: string
-  options: { id: DocumentTemplateId; name: string }[]
-  onCreate: (templateId: DocumentTemplateId) => Promise<Result<unknown>>
-  onClose: () => void
-}) {
-  const { i18n } = useTranslation()
-  const form = useForm(
-    object({ templateId: required(oneOf<DocumentTemplateId>()) }),
-    () => ({
-      templateId: {
-        domValue: options[0]?.id ?? '',
-        options: options.map((o) => ({
-          domValue: o.id,
-          value: o.id,
-          label: o.name
-        }))
-      }
-    }),
-    i18n.validationErrors
-  )
-  const { templateId } = useFormFields(form)
-  return (
-    <AsyncFormModal
-      title={title}
-      resolveAction={() => onCreate(templateId.value())}
-      onSuccess={onClose}
-      resolveLabel={i18n.common.confirm}
-      rejectAction={onClose}
-      rejectLabel={i18n.common.cancel}
-      resolveDisabled={!form.isValid()}
-    >
-      <Label>{i18n.childInformation.childDocuments.cases.selectTemplate}</Label>
-      <SelectF bind={templateId} data-qa="case-template-select" />
-    </AsyncFormModal>
-  )
-})
-
-const CaseCard = React.memo(function CaseCard({
-  childCase,
-  documents,
-  permissions
-}: {
-  childCase: ChildDocumentCase
-  documents: ChildDocumentSummaryWithPermittedActions[]
-  permissions: Permissions
-}) {
-  const { i18n } = useTranslation()
-  const t = i18n.childInformation.childDocuments.cases
-  const multiStep = childCase.stepCount > 1
-  const title = childCase.processName ?? documents[0]?.data.templateName ?? '-'
-
-  const sortedDocuments = orderBy(
-    documents,
-    [(d) => d.data.processStep ?? 1, (d) => d.data.modifiedAt],
-    ['asc', 'asc']
-  )
-
-  const nextStep =
-    childCase.nextStep && canCreateType(childCase.nextStep.type, permissions)
-      ? childCase.nextStep
-      : null
-  const repeatStep =
-    childCase.repeatStep &&
-    canCreateType(childCase.repeatStep.type, permissions)
-      ? childCase.repeatStep
-      : null
-  const canClose = permissions.closeCase && childCase.canClose
-
-  return (
-    <Card $closed={childCase.closed} data-qa="case-card">
-      <FixedSpaceRow $justifyContent="space-between" $alignItems="center">
-        <FixedSpaceRow $alignItems="center" $spacing="s">
-          <CaseTitle data-qa="case-title">{title}</CaseTitle>
-          <Mono data-qa="case-identifier">{childCase.caseIdentifier}</Mono>
-        </FixedSpaceRow>
-        <StaticChip
-          $color={
-            childCase.state === 'COMPLETED'
-              ? colors.grayscale.g35
-              : colors.main.m3
-          }
-          $textColor={colors.grayscale.g100}
-          data-qa="case-phase"
-        >
-          {t.phases[childCase.state]}
-        </StaticChip>
-      </FixedSpaceRow>
-      <DocumentLines>
-        {sortedDocuments.map(({ data: document, permittedActions }) => (
-          <DocumentRow
-            key={document.id}
-            childId={childCase.childId}
-            document={document}
-            permittedActions={permittedActions}
-          />
-        ))}
-      </DocumentLines>
-      {multiStep && (nextStep || repeatStep || canClose) && (
-        <FixedSpaceRow $alignItems="center" $spacing="m">
-          {nextStep && (
-            <StepActionButton
-              childCase={childCase}
-              action={nextStep}
-              label={t.startStep(nextStep.documentShortName)}
-              dataQa="next-step"
-            />
-          )}
-          {repeatStep && (
-            <StepActionButton
-              childCase={childCase}
-              action={repeatStep}
-              label={t.repeatStep(repeatStep.documentShortName)}
-              dataQa="repeat-step"
-            />
-          )}
-          {canClose && (
-            <ConfirmedMutation
-              buttonStyle="INLINE"
-              buttonText={t.close}
-              confirmationTitle={t.closeConfirmTitle}
-              confirmationText={t.closeConfirmText}
-              mutation={closeCaseMutation}
-              onClick={() => ({
-                childId: childCase.childId,
-                caseId: childCase.id
-              })}
-              data-qa="close-case"
-            />
-          )}
-        </FixedSpaceRow>
-      )}
-    </Card>
-  )
-})
-
-const DocumentRow = React.memo(function DocumentRow({
-  childId,
-  document,
-  permittedActions
-}: {
-  childId: ChildId
-  document: ChildDocumentSummary
-  permittedActions: Action.ChildDocument[]
-}) {
-  return (
-    <DocumentLine
-      data-qa="child-document-row"
-      data-qa-document-id={document.id}
-    >
-      <span data-qa={`child-document-${document.id}`}>
-        <DocumentLink
-          childId={childId}
-          document={document}
-          permittedActions={permittedActions}
-        />
-      </span>
-      <DocumentDetails
-        childId={childId}
-        document={document}
-        permittedActions={permittedActions}
-      />
-      <DocumentStatus data-qa="document-status">
-        <ChildDocumentStateChip
-          status={document.decision?.status ?? document.status}
-        />
-      </DocumentStatus>
-    </DocumentLine>
-  )
-})
-
-const PlainDocumentList = React.memo(function PlainDocumentList({
+const PlainDocumentTable = React.memo(function PlainDocumentTable({
   childId,
   documents
 }: {
@@ -528,6 +411,7 @@ const PlainDocumentList = React.memo(function PlainDocumentList({
   documents: ChildDocumentSummaryWithPermittedActions[]
 }) {
   const { i18n } = useTranslation()
+  const t = i18n.childInformation.childDocuments.table
   if (documents.length === 0) {
     return (
       <InformationText>
@@ -536,18 +420,139 @@ const PlainDocumentList = React.memo(function PlainDocumentList({
     )
   }
   return (
-    <PlainDocumentLines data-qa="plain-child-documents">
-      {orderBy(documents, (d) => d.data.modifiedAt, 'desc').map(
-        ({ data: document, permittedActions }) => (
-          <DocumentRow
-            key={document.id}
-            childId={childId}
-            document={document}
-            permittedActions={permittedActions}
+    <Table data-qa="plain-child-documents">
+      <Thead>
+        <Tr>
+          <DocumentTh>{t.document}</DocumentTh>
+          <Th>{t.details}</Th>
+          <StatusTh>{t.status}</StatusTh>
+        </Tr>
+      </Thead>
+      <Tbody>
+        {orderBy(documents, (d) => d.data.modifiedAt, 'desc').map(
+          ({ data: document, permittedActions, attachments }) => (
+            <React.Fragment key={document.id}>
+              <Tr
+                data-qa="child-document-row"
+                data-qa-document-id={document.id}
+              >
+                <Td data-qa={`child-document-${document.id}`}>
+                  <DocumentLink
+                    childId={childId}
+                    document={document}
+                    permittedActions={permittedActions}
+                  />
+                </Td>
+                <Td>
+                  <DocumentDetails
+                    childId={childId}
+                    document={document}
+                    permittedActions={permittedActions}
+                    includeValidity
+                  />
+                </Td>
+                <StatusTd data-qa="document-status">
+                  <ChildDocumentStateChip
+                    status={document.decision?.status ?? document.status}
+                  />
+                </StatusTd>
+              </Tr>
+              <AttachmentRows
+                documentId={document.id}
+                attachments={attachments}
+                columns={3}
+              />
+            </React.Fragment>
+          )
+        )}
+      </Tbody>
+    </Table>
+  )
+})
+
+const CaseCard = React.memo(function CaseCard({
+  childCase,
+  documents,
+  templateOptions,
+  canCloseCases
+}: {
+  childCase: ChildDocumentCase
+  documents: ChildDocumentSummaryWithPermittedActions[]
+  templateOptions: CaseDocumentTemplateOption[]
+  canCloseCases: boolean
+}) {
+  const { i18n } = useTranslation()
+  const t = i18n.childInformation.childDocuments.cases
+  const [open, setOpen] = useState(!childCase.closed)
+  const [addingDocument, setAddingDocument] = useState(false)
+  const title = childCase.processName ?? documents[0]?.data.templateName ?? '-'
+  const canClose = canCloseCases && childCase.canClose
+
+  return (
+    <Card $closed={childCase.closed} data-qa="case-card">
+      <FixedSpaceRow $justifyContent="space-between" $alignItems="center">
+        <FixedSpaceRow $alignItems="center" $spacing="s">
+          <IconOnlyButton
+            icon={open ? faChevronUp : faChevronDown}
+            onClick={() => setOpen(!open)}
+            aria-label={open ? t.collapse : t.expand}
+            data-qa="toggle-case"
           />
-        )
+          <CaseTitle data-qa="case-title">{title}</CaseTitle>
+        </FixedSpaceRow>
+        {childCase.closed && (
+          <StaticChip
+            $color={colors.grayscale.g15}
+            $fitContent
+            data-qa="case-closed"
+          >
+            {t.closedChip}
+          </StaticChip>
+        )}
+      </FixedSpaceRow>
+      {open && (
+        <>
+          <CaseDocumentTable
+            childId={childCase.childId}
+            documents={documents}
+            showValidity={childCase.canIncludeDecision}
+          />
+          {(templateOptions.length > 0 || canClose) && (
+            <FixedSpaceRow $alignItems="center" $spacing="m">
+              {templateOptions.length > 0 && (
+                <Button
+                  primary
+                  text={t.addDocument}
+                  onClick={() => setAddingDocument(true)}
+                  data-qa="add-case-document"
+                />
+              )}
+              {canClose && (
+                <ConfirmedMutation
+                  buttonText={t.close}
+                  confirmationTitle={t.closeConfirmTitle}
+                  confirmationText={t.closeConfirmText}
+                  mutation={closeCaseMutation}
+                  onClick={() => ({
+                    childId: childCase.childId,
+                    caseId: childCase.id
+                  })}
+                  data-qa="close-case"
+                />
+              )}
+            </FixedSpaceRow>
+          )}
+        </>
       )}
-    </PlainDocumentLines>
+      {addingDocument && (
+        <CaseDocumentCreationModal
+          childId={childCase.childId}
+          title={t.addDocument}
+          options={templateOptions}
+          onClose={() => setAddingDocument(false)}
+        />
+      )}
+    </Card>
   )
 })
 
@@ -556,13 +561,15 @@ const ChildDocumentSections = React.memo(function ChildDocumentSections({
   permissions,
   documents,
   cases,
-  templates
+  caseTemplateOptions,
+  plainTemplates
 }: {
   childId: ChildId
   permissions: Permissions
   documents: ChildDocumentSummaryWithPermittedActions[]
   cases: ChildDocumentCase[]
-  templates: DocumentTemplateSummary[]
+  caseTemplateOptions: CaseDocumentTemplateOption[]
+  plainTemplates: DocumentTemplateSummary[]
 }) {
   const { i18n } = useTranslation()
   const t = i18n.childInformation.childDocuments
@@ -570,25 +577,29 @@ const ChildDocumentSections = React.memo(function ChildDocumentSections({
     null
   )
 
-  const creatable = useMemo(
+  const creatableCaseTemplates = useMemo(
     () =>
-      templates.filter(
+      orderBy(
+        caseTemplateOptions.filter((option) =>
+          isCategoryEnabled(getDocumentCategory(option.type))
+        ),
+        (option) => option.templateName
+      ),
+    [caseTemplateOptions]
+  )
+  const creatablePlainTemplates = useMemo(
+    () =>
+      plainTemplates.filter(
         (template) =>
           !template.type.startsWith('MIGRATED_') &&
           canCreateType(template.type, permissions) &&
-          (template.process
-            ? !cases.some(
-                (c) => !c.closed && c.processId === template.process?.id
-              )
-            : !documents.some(
-                ({ data: doc }) =>
-                  doc.templateId === template.id && doc.status !== 'COMPLETED'
-              ))
+          !documents.some(
+            ({ data: doc }) =>
+              doc.templateId === template.id && doc.status !== 'COMPLETED'
+          )
       ),
-    [templates, permissions, cases, documents]
+    [plainTemplates, permissions, documents]
   )
-  const caseTemplates = creatable.filter((t) => t.process !== null)
-  const plainTemplates = creatable.filter((t) => t.process === null)
 
   const documentsByCase = useMemo(() => {
     const caseIds = new Set(cases.map((c) => c.id))
@@ -602,24 +613,24 @@ const ChildDocumentSections = React.memo(function ChildDocumentSections({
     }
   }, [cases, documents])
 
-  const openCases = cases.filter((c) => !c.closed)
-  const closedCases = cases.filter((c) => c.closed)
   const canCreateAny =
     permissions.createDocument || permissions.createDecisionDocument
 
   return (
     <FixedSpaceColumn $spacing="L">
       {creationModal === 'case' && (
-        <CaseCreationModal
+        <CaseDocumentCreationModal
           childId={childId}
-          templates={caseTemplates}
+          title={t.cases.createNew}
+          options={creatableCaseTemplates}
+          showCaseToJoin
           onClose={() => setCreationModal(null)}
         />
       )}
       {creationModal === 'plain' && (
         <PlainCreationModal
           childId={childId}
-          templates={plainTemplates}
+          templates={creatablePlainTemplates}
           onClose={() => setCreationModal(null)}
         />
       )}
@@ -630,22 +641,24 @@ const ChildDocumentSections = React.memo(function ChildDocumentSections({
           </H3>
           {canCreateAny && (
             <AddButtonRow
-              text={t.cases.openNew}
+              text={t.cases.createNew}
               onClick={() => setCreationModal('case')}
-              disabled={caseTemplates.length === 0}
-              data-qa="open-new-case"
+              data-qa="create-case-document"
             />
           )}
         </FixedSpaceRow>
         {cases.length === 0 && (
           <InformationText>{t.cases.noCases}</InformationText>
         )}
-        {[...openCases, ...closedCases].map((c) => (
+        {cases.map((c) => (
           <CaseCard
             key={c.id}
             childCase={c}
             documents={documentsByCase.byCase(c.id)}
-            permissions={permissions}
+            templateOptions={creatableCaseTemplates.filter(
+              (option) => option.joinsCaseId === c.id
+            )}
+            canCloseCases={permissions.closeCase}
           />
         ))}
       </FixedSpaceColumn>
@@ -658,12 +671,12 @@ const ChildDocumentSections = React.memo(function ChildDocumentSections({
             <AddButtonRow
               text={t.plainDocuments.addNew}
               onClick={() => setCreationModal('plain')}
-              disabled={plainTemplates.length === 0}
+              disabled={creatablePlainTemplates.length === 0}
               data-qa="create-plain-document"
             />
           )}
         </FixedSpaceRow>
-        <PlainDocumentList
+        <PlainDocumentTable
           childId={childId}
           documents={documentsByCase.plain}
         />
@@ -672,84 +685,62 @@ const ChildDocumentSections = React.memo(function ChildDocumentSections({
   )
 })
 
-/** Opens a case by choosing the process first, and the template only when its first step has several */
-const CaseCreationModal = React.memo(function CaseCreationModal({
-  childId,
-  templates,
-  onClose
-}: {
-  childId: ChildId
-  templates: DocumentTemplateSummary[]
-  onClose: () => void
-}) {
-  const { i18n } = useTranslation()
-  const t = i18n.childInformation.childDocuments.cases
-  const processes = useMemo(
-    () =>
-      orderBy(
-        uniqBy(
-          templates.flatMap((template) =>
-            template.process ? [template.process] : []
-          ),
-          (process) => process.id
-        ),
-        (process) => process.name
-      ),
-    [templates]
-  )
-  const [process, setProcess] = useState<DocumentTemplateProcess | null>(
-    processes[0] ?? null
-  )
-  const [chosenTemplate, setChosenTemplate] =
-    useState<DocumentTemplateSummary | null>(null)
-  const processTemplates = orderBy(
-    templates.filter((template) => template.process?.id === process?.id),
-    (template) => template.name
-  )
-  const template =
-    processTemplates.length === 1
-      ? processTemplates[0]
-      : (processTemplates.find((t) => t.id === chosenTemplate?.id) ?? null)
+const CaseDocumentCreationModal = React.memo(
+  function CaseDocumentCreationModal({
+    childId,
+    title,
+    options,
+    showCaseToJoin = false,
+    onClose
+  }: {
+    childId: ChildId
+    title: string
+    options: CaseDocumentTemplateOption[]
+    showCaseToJoin?: boolean
+    onClose: () => void
+  }) {
+    const { i18n } = useTranslation()
+    const t = i18n.childInformation.childDocuments
+    const [option, setOption] = useState<CaseDocumentTemplateOption | null>(
+      options.length === 1 ? options[0] : null
+    )
 
-  return (
-    <DocumentCreationModal
-      childId={childId}
-      title={t.openNew}
-      template={template}
-      onClose={onClose}
-    >
-      <Label>{t.selectProcess}</Label>
-      <Select
-        items={processes}
-        selectedItem={process}
-        onChange={setProcess}
-        getItemValue={(process) => process.id}
-        getItemLabel={(process) => process.name}
-        data-qa="process-select"
-      />
-      {processTemplates.length === 1 && (
-        <>
-          <Label>{t.document}</Label>
-          <div data-qa="case-template-name">{processTemplates[0].name}</div>
-        </>
-      )}
-      {processTemplates.length > 1 && (
-        <>
-          <Label>{t.document}</Label>
-          <Select
-            items={processTemplates}
-            selectedItem={template}
-            onChange={setChosenTemplate}
-            getItemValue={(template) => template.id}
-            getItemLabel={(template) => template.name}
-            placeholder={i18n.common.select}
-            data-qa="template-select"
+    return (
+      <DocumentCreationModal
+        childId={childId}
+        title={title}
+        template={option ? { id: option.templateId, type: option.type } : null}
+        onClose={onClose}
+      >
+        {options.length === 0 ? (
+          <InformationText data-qa="no-case-templates">
+            {t.cases.noTemplates}
+          </InformationText>
+        ) : (
+          <>
+            <Label>{t.select}</Label>
+            <Select
+              items={options}
+              selectedItem={option}
+              onChange={setOption}
+              getItemValue={(option) => option.templateId}
+              getItemLabel={(option) => option.templateName}
+              placeholder={options.length > 1 ? i18n.common.select : undefined}
+              data-qa="template-select"
+            />
+          </>
+        )}
+        {showCaseToJoin && option?.joinsCaseId && (
+          <InfoBox
+            message={t.cases.joinsCase(option.processName)}
+            noMargin
+            data-qa="joins-case-info"
           />
-        </>
-      )}
-    </DocumentCreationModal>
-  )
-})
+        )}
+      </DocumentCreationModal>
+    )
+  }
+)
 
 const PlainCreationModal = React.memo(function PlainCreationModal({
   childId,
@@ -795,7 +786,7 @@ const DocumentCreationModal = React.memo(function DocumentCreationModal({
 }: {
   childId: ChildId
   title: string
-  template: DocumentTemplateSummary | null
+  template: { id: DocumentTemplateId; type: ChildDocumentType } | null
   onClose: () => void
   children: React.ReactNode
 }) {
@@ -826,7 +817,7 @@ const DocumentCreationModal = React.memo(function DocumentCreationModal({
       title={title}
       resolveAction={submit}
       onSuccess={onClose}
-      resolveLabel={i18n.common.confirm}
+      resolveLabel={i18n.childInformation.childDocuments.continue}
       rejectAction={onClose}
       rejectLabel={i18n.common.cancel}
       resolveDisabled={!template || (category === 'internal' && !confirmed)}
@@ -857,10 +848,17 @@ export default React.memo(function ChildDocumentsList({
   hasCreateDecisionDocumentPermission: boolean
   hasCloseCasePermission: boolean
 }) {
+  const canCreate =
+    hasCreateDocumentPermission || hasCreateDecisionDocumentPermission
   const documentsResult = useQueryResult(childDocumentsQuery({ childId }))
   const casesResult = useQueryResult(childDocumentCasesQuery({ childId }))
-  const documentTemplatesResult = useQueryResult(
-    hasCreateDocumentPermission || hasCreateDecisionDocumentPermission
+  const caseTemplateOptionsResult = useQueryResult(
+    canCreate
+      ? caseDocumentTemplateOptionsQuery({ childId })
+      : constantQuery([])
+  )
+  const plainTemplatesResult = useQueryResult(
+    canCreate
       ? activeDocumentTemplateSummariesQuery({ childId })
       : constantQuery([])
   )
@@ -878,14 +876,20 @@ export default React.memo(function ChildDocumentsList({
   )
 
   return renderResult(
-    combine(documentsResult, casesResult, documentTemplatesResult),
-    ([documents, cases, templates]) => (
+    combine(
+      documentsResult,
+      casesResult,
+      caseTemplateOptionsResult,
+      plainTemplatesResult
+    ),
+    ([documents, cases, caseTemplateOptions, plainTemplates]) => (
       <ChildDocumentSections
         childId={childId}
         permissions={permissions}
         documents={documents}
         cases={cases}
-        templates={templates}
+        caseTemplateOptions={caseTemplateOptions}
+        plainTemplates={plainTemplates}
       />
     )
   )
@@ -907,37 +911,36 @@ const CaseTitle = styled.span`
   font-size: 1.1em;
 `
 
-const Mono = styled.span`
-  font-family: monospace;
-  color: ${colors.grayscale.g70};
+const DocumentTh = styled(Th)`
+  width: 40%;
 `
 
-const DocumentLines = styled.div`
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid ${colors.grayscale.g15};
+const CaseTable = styled(Table)`
+  table-layout: fixed;
 `
 
-/** Fixed columns, so the details and statuses line up across lines and cases */
-const DocumentLine = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 300px 140px;
-  align-items: center;
-  gap: ${defaultMargins.m};
-  padding: ${defaultMargins.xs} 0;
-  border-bottom: 1px solid ${colors.grayscale.g15};
+const CaseDocumentTh = styled(Th)`
+  width: 30%;
 `
 
-/** The same insets as a case card's border and padding, so the columns line up with the cards */
-const PlainDocumentLines = styled(DocumentLines)`
-  margin: 0 calc(${defaultMargins.m} + 1px) 0 calc(${defaultMargins.m} + 4px);
+const CaseDetailsTh = styled(Th)`
+  width: 30%;
 `
 
-const DocumentStatus = styled.span`
-  justify-self: end;
+const StatusTh = styled(Th)`
+  text-align: right;
+  width: 150px;
+`
+
+const StatusTd = styled(Td)`
+  text-align: right;
+  width: 150px;
+`
+
+const AttachmentTd = styled(Td)`
+  padding-left: ${defaultMargins.XL};
 `
 
 const Detail = styled.div`
   font-size: 0.9em;
-  color: ${colors.grayscale.g70};
 `

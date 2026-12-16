@@ -98,7 +98,7 @@ test.describe('Employee - Document templates', () => {
     const modal = templates.templateModal
     await expect(modal).toBeVisible()
 
-    // the copy goes to the same step, so the archive metadata comes from the process
+    // the copy goes to the same process, so the archive metadata comes from the process
     await expect(modal).toContainText('12.34.56')
     await expect(modal).toContainText('240')
     await expect(modal.confidentialityDurationYearsInput).toHaveValue('50')

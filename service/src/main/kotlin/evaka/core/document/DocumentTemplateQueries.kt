@@ -8,7 +8,6 @@ import evaka.core.caseprocess.deleteOrphanedCaseProcesses
 import evaka.core.placement.PlacementType
 import evaka.core.shared.CaseProcessId
 import evaka.core.shared.DocumentProcessId
-import evaka.core.shared.DocumentProcessStepId
 import evaka.core.shared.DocumentTemplateId
 import evaka.core.shared.db.Database
 import evaka.core.shared.domain.DateRange
@@ -36,19 +35,15 @@ private const val templateColumns =
     coalesce(dp.archive_externally, false) AS archive_externally,
     dp.id AS process_id,
     dp.name AS process_name,
-    ds.id AS process_step_id,
-    ds.step_number AS process_step,
-    (SELECT max(s.step_number) FROM document_process_step s WHERE s.process_id = dt.process_id) AS process_step_count,
-    ds.document_short_name AS process_document_short_name,
-    dp.published AS process_published,
     dt.end_decision_when_unit_changes,
     dt.deletion_retention_days,
     dt.deletion_retention_basis,
+    dt.attachments_allowed,
     dt.content
 """
 
 private data class TemplateProcessPlacement(
-    val processStepId: DocumentProcessStepId?,
+    val processId: DocumentProcessId?,
     val language: UiLanguage?,
     val placementTypes: Set<PlacementType>?,
 )
@@ -56,7 +51,7 @@ private data class TemplateProcessPlacement(
 private fun TemplateCaseHandling.toPlacement(): TemplateProcessPlacement =
     when (this) {
         is TemplateCaseHandling.NoCase -> TemplateProcessPlacement(null, language, placementTypes)
-        is TemplateCaseHandling.InProcessStep -> TemplateProcessPlacement(stepId, null, null)
+        is TemplateCaseHandling.InProcess -> TemplateProcessPlacement(processId, null, null)
     }
 
 fun Database.Transaction.insertTemplate(
@@ -68,8 +63,8 @@ fun Database.Transaction.insertTemplate(
     return createQuery {
         sql(
             """
-INSERT INTO document_template (name, type, placement_types, language, process_id, process_step_id, confidential, confidentiality_duration_years, confidentiality_basis, legal_basis, validity, end_decision_when_unit_changes, deletion_retention_days, deletion_retention_basis, content)
-VALUES (${bind(template.name)}, ${bind(template.type)}, ${bind(placement.placementTypes)}, ${bind(placement.language)}, (SELECT process_id FROM document_process_step WHERE id = ${bind(placement.processStepId)}), ${bind(placement.processStepId)}, ${bind(template.confidential)}, ${bind(template.confidentiality?.durationYears)}, ${bind(template.confidentiality?.basis)}, ${bind(template.legalBasis)}, ${bind(template.validity)}, ${bind(template.endDecisionWhenUnitChanges)}, ${bind(template.deletionRetentionDays)}, ${bind(template.deletionRetentionBasis)}, ${bind(content)}::jsonb)
+INSERT INTO document_template (name, type, placement_types, language, process_id, confidential, confidentiality_duration_years, confidentiality_basis, legal_basis, validity, end_decision_when_unit_changes, deletion_retention_days, deletion_retention_basis, attachments_allowed, content)
+VALUES (${bind(template.name)}, ${bind(template.type)}, ${bind(placement.placementTypes)}, ${bind(placement.language)}, ${bind(placement.processId)}, ${bind(template.confidential)}, ${bind(template.confidentiality?.durationYears)}, ${bind(template.confidentiality?.basis)}, ${bind(template.legalBasis)}, ${bind(template.validity)}, ${bind(template.endDecisionWhenUnitChanges)}, ${bind(template.deletionRetentionDays)}, ${bind(template.deletionRetentionBasis)}, ${bind(template.attachmentsAllowed)}, ${bind(content)}::jsonb)
 RETURNING id
 """,
         )
@@ -97,15 +92,9 @@ SELECT
     dt.published,
     dp.id AS process_id,
     dp.name AS process_name,
-    ds.id AS process_step_id,
-    ds.step_number AS process_step,
-    (SELECT max(s.step_number) FROM document_process_step s WHERE s.process_id = dt.process_id) AS process_step_count,
-    ds.document_short_name AS process_document_short_name,
-    dp.published AS process_published,
     (SELECT count(*) FROM child_document WHERE template_id = dt.id) AS document_count
 FROM document_template dt
 LEFT JOIN document_process dp ON dp.id = dt.process_id
-LEFT JOIN document_process_step ds ON ds.id = dt.process_step_id
 """,
         )
     }
@@ -119,7 +108,6 @@ fun Database.Read.getTemplate(id: DocumentTemplateId): DocumentTemplate? {
 SELECT $templateColumns
 FROM document_template dt
 LEFT JOIN document_process dp ON dp.id = dt.process_id
-LEFT JOIN document_process_step ds ON ds.id = dt.process_step_id
 WHERE dt.id = ${bind(id)}
 """,
         )
@@ -134,7 +122,6 @@ fun Database.Read.exportTemplate(id: DocumentTemplateId): ExportedDocumentTempla
 SELECT $templateColumns
 FROM document_template dt
 LEFT JOIN document_process dp ON dp.id = dt.process_id
-LEFT JOIN document_process_step ds ON ds.id = dt.process_step_id
 WHERE dt.id = ${bind(id)}
 """,
         )
@@ -157,8 +144,7 @@ SET
     type = ${bind(basics.type)},
     placement_types = ${bind(placement.placementTypes)},
     language = ${bind(placement.language)},
-    process_id = (SELECT process_id FROM document_process_step WHERE id = ${bind(placement.processStepId)}),
-    process_step_id = ${bind(placement.processStepId)},
+    process_id = ${bind(placement.processId)},
     confidential = ${bind(basics.confidential)},
     confidentiality_duration_years = ${bind(basics.confidentiality?.durationYears)},
     confidentiality_basis = ${bind(basics.confidentiality?.basis)},
@@ -166,7 +152,8 @@ SET
     validity = ${bind(basics.validity)},
     end_decision_when_unit_changes = ${bind(basics.endDecisionWhenUnitChanges)},
     deletion_retention_days = ${bind(basics.deletionRetentionDays)},
-    deletion_retention_basis = ${bind(basics.deletionRetentionBasis)}
+    deletion_retention_basis = ${bind(basics.deletionRetentionBasis)},
+    attachments_allowed = ${bind(basics.attachmentsAllowed)}
 WHERE id = ${bind(id)} AND published = false
 """,
         )
@@ -261,6 +248,15 @@ fun Database.Transaction.forceUnpublishTemplate(id: DocumentTemplateId) {
             SELECT id, process_id, decision_id FROM child_document
             WHERE template_id = ${bind(id)}
             FOR UPDATE
+        ), delete_attachments AS (
+            DELETE FROM child_document_attachment a
+            WHERE a.document_id IN (SELECT d2d.id FROM documents_to_delete d2d)
+                OR a.attached_document_id IN (SELECT d2d.id FROM documents_to_delete d2d)
+        ), delete_published_version_attachments AS (
+            DELETE FROM child_document_published_version_attachment pa
+            USING child_document_published_version v
+            WHERE (v.id = pa.published_version_id OR v.id = pa.attached_version_id)
+                AND v.child_document_id IN (SELECT d2d.id FROM documents_to_delete d2d)
         ), delete_published_versions AS (
             DELETE FROM child_document_published_version cdpv
             WHERE cdpv.child_document_id IN (SELECT d2d.id FROM documents_to_delete d2d)

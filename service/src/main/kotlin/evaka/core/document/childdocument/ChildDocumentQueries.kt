@@ -40,6 +40,7 @@ fun Database.Transaction.insertChildDocument(
     now: HelsinkiDateTime,
     userId: EvakaUserId,
     processId: CaseProcessId?,
+    casePrimary: Boolean,
 ): ChildDocumentId {
     val type = createQuery {
         sql("SELECT type FROM document_template WHERE id = ${bind(templateId)}")
@@ -49,8 +50,8 @@ fun Database.Transaction.insertChildDocument(
     return createQuery {
         sql(
             """
-INSERT INTO child_document(child_id, template_id, type, status, content, modified_at, modified_by, status_modified_at, content_locked_at, content_locked_by, created_by, process_id, decision_maker)
-VALUES (${bind(childId)}, ${bind(templateId)}, ${bind(type)}, 'DRAFT', ${bind(DocumentContent(answers = emptyList()))}, ${bind(now)}, ${bind(userId)}, ${bind(now)}, ${bind(now)}, ${bind(userId)}, ${bind(userId)}, ${bind(processId)}, NULL)
+INSERT INTO child_document(child_id, template_id, type, status, content, modified_at, modified_by, status_modified_at, content_locked_at, content_locked_by, created_by, process_id, case_primary, decision_maker)
+VALUES (${bind(childId)}, ${bind(templateId)}, ${bind(type)}, 'DRAFT', ${bind(DocumentContent(answers = emptyList()))}, ${bind(now)}, ${bind(userId)}, ${bind(now)}, ${bind(now)}, ${bind(userId)}, ${bind(userId)}, ${bind(processId)}, ${bind(casePrimary)}, NULL)
 RETURNING id
 """,
         )
@@ -93,6 +94,7 @@ SELECT
     cd.id, 
     cd.status,
     dt.type,
+    cd.created_at,
     cd.modified_at, 
     modified_by.name AS modified_by,
     latest_version.published_at,
@@ -100,7 +102,6 @@ SELECT
     dt.id as template_id, 
     dt.name as template_name,
     cd.process_id AS case_process_id,
-    (SELECT s.step_number FROM document_process_step s WHERE s.id = dt.process_step_id) AS process_step,
     ch.first_name AS child_first_name,
     ch.last_name AS child_last_name,
     cd.answered_at,
@@ -194,6 +195,7 @@ SELECT
     latest_version.document_key IS NOT NULL as pdf_available,
     cd.content,
     cd.content_version,
+    cd.case_primary,
     latest_version.published_content,
     p.id as child_id,
     p.first_name as child_first_name,
@@ -216,14 +218,10 @@ SELECT
     coalesce(dp.archive_externally, false) as template_archive_externally,
     dp.id as template_process_id,
     dp.name as template_process_name,
-    ds.id as template_process_step_id,
-    ds.step_number as template_process_step,
-    (SELECT max(s.step_number) FROM document_process_step s WHERE s.process_id = dt.process_id) as template_process_step_count,
-    ds.document_short_name as template_process_document_short_name,
-    dp.published as template_process_published,
     dt.end_decision_when_unit_changes as template_end_decision_when_unit_changes,
     dt.deletion_retention_days as template_deletion_retention_days,
     dt.deletion_retention_basis as template_deletion_retention_basis,
+    dt.attachments_allowed as template_attachments_allowed,
     cd.decision_maker,
     cdd.id AS decision_id,
     cdd.status AS decision_status,
@@ -235,7 +233,6 @@ SELECT
 FROM child_document cd
 JOIN document_template dt on cd.template_id = dt.id
 LEFT JOIN document_process dp ON dp.id = dt.process_id
-LEFT JOIN document_process_step ds ON ds.id = dt.process_step_id
 JOIN person p on cd.child_id = p.id
 LEFT JOIN child_document_latest_published_version latest_version ON latest_version.child_document_id = cd.id
 LEFT JOIN child_document_decision cdd ON cdd.id = cd.decision_id
@@ -468,8 +465,8 @@ fun Database.Transaction.updateChildDocument(
 }
 
 /**
- * Creates a new published version if content has changed. Returns version number or null if
- * skipped.
+ * Creates a new published version if the content or the attachments have changed. Returns version
+ * number or null if skipped.
  */
 fun Database.Transaction.createPublishedVersionIfNeeded(
     id: ChildDocumentId,
@@ -484,10 +481,14 @@ fun Database.Transaction.createPublishedVersionIfNeeded(
                 """
             SELECT 
                 cd.content,
-                (lv.published_content IS NOT NULL AND cd.content = lv.published_content) AS up_to_date
+                (
+                    lv.published_content IS NOT NULL
+                    AND cd.content = lv.published_content
+                    AND NOT ${attachmentsChangedSincePublished("cd.id", "lv.id")}
+                ) AS up_to_date
             FROM child_document cd
             LEFT JOIN LATERAL (
-                SELECT v.published_content
+                SELECT v.id, v.published_content
                 FROM child_document_published_version v
                 WHERE v.child_document_id = cd.id
                 ORDER BY v.version_number DESC
@@ -501,7 +502,9 @@ fun Database.Transaction.createPublishedVersionIfNeeded(
 
     if (result.upToDate) return null
 
-    return insertChildDocumentPublishedVersion(id, now, userId, result.content)
+    return insertChildDocumentPublishedVersion(id, now, userId, result.content).also {
+        insertPublishedVersionAttachments(id, it)
+    }
 }
 
 fun Database.Transaction.deleteChildDocumentReadMarkers(documentId: ChildDocumentId) {
@@ -564,7 +567,11 @@ fun Database.Transaction.markCompletedAndPublish(
                 FROM child_document cd
                 LEFT JOIN child_document_latest_published_version latest_version ON latest_version.child_document_id = cd.id
                 WHERE cd.id = ANY(${bind(ids)})
-                  AND (latest_version.published_content IS NULL OR cd.content != latest_version.published_content)
+                  AND (
+                    latest_version.published_content IS NULL
+                    OR cd.content != latest_version.published_content
+                    OR ${attachmentsChangedSincePublished("cd.id", "latest_version.version_id")}
+                  )
             ),
             next_versions AS (
                 SELECT 
@@ -593,11 +600,15 @@ fun Database.Transaction.markCompletedAndPublish(
         )
     }
         .toMap { column<ChildDocumentId>("child_document_id") to column<Int>("version_number") }
+        .onEach { (documentId, versionNumber) ->
+            insertPublishedVersionAttachments(documentId, versionNumber)
+        }
 }
 
 /** Make sure to schedule DeleteChildDocumentPdf jobs before calling this */
 fun Database.Transaction.deleteChildDocumentDraft(id: ChildDocumentId) {
     deleteChildDocumentReadMarkers(id)
+    deleteAttachmentsOfChildDocuments(listOf(id))
 
     createUpdate {
         sql("DELETE FROM child_document_published_version WHERE child_document_id = ${bind(id)}")
@@ -858,8 +869,9 @@ data class DeletedChildDocument(
 )
 
 /**
- * Whether a child document has passed its retention period. Spans both child_document and
- * document_template, so the table aliases are given explicitly.
+ * Whether a child document has passed its retention period and is not attached to another document,
+ * which keeps it as long as that document. Spans both child_document and document_template, so the
+ * table aliases are given explicitly.
  */
 private fun expiredChildDocumentPredicate(
     document: String,
@@ -876,6 +888,12 @@ private fun expiredChildDocumentPredicate(
         (SELECT MAX(p.end_date) FROM placement p WHERE p.child_id = $document.child_id)
             + make_interval(days => $template.deletion_retention_days) <= $today
   END
+  AND NOT EXISTS (SELECT FROM child_document_attachment a WHERE a.attached_document_id = $document.id)
+  AND NOT EXISTS (
+    SELECT FROM child_document_published_version v
+    JOIN child_document_published_version_attachment pa ON pa.attached_version_id = v.id
+    WHERE v.child_document_id = $document.id
+  )
 """
 
 fun Database.Transaction.deleteExpiredChildDocuments(
@@ -935,6 +953,7 @@ GROUP BY cd.id
         execute {
             sql("DELETE FROM child_document_read WHERE document_id = ANY(${bind(deletableIds)})")
         }
+        deleteAttachmentsOfChildDocuments(deletableIds)
         execute {
             sql(
                 "DELETE FROM child_document_published_version WHERE child_document_id = ANY(${bind(deletableIds)})",

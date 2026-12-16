@@ -87,8 +87,12 @@ import {
   updateChildDocumentDecisionValidity,
   createDecisionDocument,
   getCases,
-  createCaseDocument,
-  closeCase
+  getCaseDocumentTemplateOptions,
+  closeCase,
+  getChildDocumentAttachments,
+  getChildDocumentAttachmentCandidates,
+  createChildDocumentAttachment,
+  deleteChildDocumentAttachment
 } from '../../generated/api-clients/document'
 import {
   getFamilyContactSummary,
@@ -196,10 +200,38 @@ export const childDocumentsQuery = q.query(getDocuments)
 
 export const childDocumentCasesQuery = q.query(getCases)
 
+export const caseDocumentTemplateOptionsQuery = q.query(
+  getCaseDocumentTemplateOptions
+)
+
 export const childDocumentQuery = q.query(getDocument, {
   refetchOnMount: 'always',
   refetchOnWindowFocus: false
 })
+
+export const childDocumentAttachmentsQuery = q.query(
+  getChildDocumentAttachments
+)
+
+export const childDocumentAttachmentCandidatesQuery = q.query(
+  getChildDocumentAttachmentCandidates
+)
+
+export const createChildDocumentAttachmentMutation = q.parametricMutation<{
+  childId: ChildId
+}>()(createChildDocumentAttachment, [
+  ({ childId }) => childDocumentsQuery({ childId }),
+  ({ documentId }) => childDocumentAttachmentsQuery({ documentId }),
+  ({ documentId }) => childDocumentAttachmentCandidatesQuery({ documentId })
+])
+
+export const deleteChildDocumentAttachmentMutation = q.parametricMutation<{
+  childId: ChildId
+}>()(deleteChildDocumentAttachment, [
+  ({ childId }) => childDocumentsQuery({ childId }),
+  ({ documentId }) => childDocumentAttachmentsQuery({ documentId }),
+  ({ documentId }) => childDocumentAttachmentCandidatesQuery({ documentId })
+])
 
 export const childDocumentDecisionMakersQuery = q.query(
   getChildDocumentDecisionMakers
@@ -218,29 +250,25 @@ export const childDocumentWriteLockQuery = q.query(takeDocumentWriteLock, {
 
 export const createChildDocumentMutation = q.mutation(createDocument, [
   ({ body: { childId } }) => childDocumentsQuery({ childId }),
-  ({ body: { childId } }) => childDocumentCasesQuery({ childId })
+  ({ body: { childId } }) => childDocumentCasesQuery({ childId }),
+  ({ body: { childId } }) => caseDocumentTemplateOptionsQuery({ childId })
 ])
 
 export const createChildDecisionDocumentMutation = q.mutation(
   createDecisionDocument,
   [
     ({ body: { childId } }) => childDocumentsQuery({ childId }),
-    ({ body: { childId } }) => childDocumentCasesQuery({ childId })
+    ({ body: { childId } }) => childDocumentCasesQuery({ childId }),
+    ({ body: { childId } }) => caseDocumentTemplateOptionsQuery({ childId })
   ]
 )
-
-export const createCaseDocumentMutation = q.parametricMutation<{
-  childId: ChildId
-}>()(createCaseDocument, [
-  ({ childId }) => childDocumentsQuery({ childId }),
-  ({ childId }) => childDocumentCasesQuery({ childId })
-])
 
 export const closeCaseMutation = q.parametricMutation<{
   childId: ChildId
 }>()(closeCase, [
   ({ childId }) => childDocumentsQuery({ childId }),
-  ({ childId }) => childDocumentCasesQuery({ childId })
+  ({ childId }) => childDocumentCasesQuery({ childId }),
+  ({ childId }) => caseDocumentTemplateOptionsQuery({ childId })
 ])
 
 export const updateChildDocumentContentMutation = q.mutation(
@@ -253,7 +281,9 @@ export const publishChildDocumentMutation = q.parametricMutation<{
 }>()(publishDocument, [
   ({ childId }) => childDocumentsQuery({ childId }),
   ({ childId }) => childDocumentCasesQuery({ childId }),
-  ({ documentId }) => childDocumentQuery({ documentId })
+  ({ childId }) => caseDocumentTemplateOptionsQuery({ childId }),
+  ({ documentId }) => childDocumentQuery({ documentId }),
+  ({ documentId }) => childDocumentAttachmentsQuery({ documentId })
 ])
 
 export const childDocumentNextStatusMutation = q.parametricMutation<{
@@ -261,7 +291,9 @@ export const childDocumentNextStatusMutation = q.parametricMutation<{
 }>()(nextDocumentStatus, [
   ({ childId }) => childDocumentsQuery({ childId }),
   ({ childId }) => childDocumentCasesQuery({ childId }),
-  ({ documentId }) => childDocumentQuery({ documentId })
+  ({ childId }) => caseDocumentTemplateOptionsQuery({ childId }),
+  ({ documentId }) => childDocumentQuery({ documentId }),
+  ({ documentId }) => childDocumentAttachmentsQuery({ documentId })
 ])
 
 export const childDocumentPrevStatusMutation = q.parametricMutation<{
@@ -269,7 +301,9 @@ export const childDocumentPrevStatusMutation = q.parametricMutation<{
 }>()(prevDocumentStatus, [
   ({ childId }) => childDocumentsQuery({ childId }),
   ({ childId }) => childDocumentCasesQuery({ childId }),
-  ({ documentId }) => childDocumentQuery({ documentId })
+  ({ childId }) => caseDocumentTemplateOptionsQuery({ childId }),
+  ({ documentId }) => childDocumentQuery({ documentId }),
+  ({ documentId }) => childDocumentAttachmentsQuery({ documentId })
 ])
 
 export const deleteChildDocumentMutation = q.parametricMutation<{
@@ -277,6 +311,7 @@ export const deleteChildDocumentMutation = q.parametricMutation<{
 }>()(deleteDraftDocument, [
   ({ childId }) => childDocumentsQuery({ childId }),
   ({ childId }) => childDocumentCasesQuery({ childId }),
+  ({ childId }) => caseDocumentTemplateOptionsQuery({ childId }),
   ({ documentId }) => childDocumentQuery({ documentId })
 ])
 
@@ -285,6 +320,7 @@ export const proposeChildDocumentDecisionMutation = q.parametricMutation<{
 }>()(proposeChildDocumentDecision, [
   ({ childId }) => childDocumentsQuery({ childId }),
   ({ childId }) => childDocumentCasesQuery({ childId }),
+  ({ childId }) => caseDocumentTemplateOptionsQuery({ childId }),
   ({ documentId }) => childDocumentQuery({ documentId }),
   childDocumentDecisionsReportNotificationCountQuery
 ])
@@ -294,6 +330,7 @@ export const acceptChildDocumentDecisionMutation = q.parametricMutation<{
 }>()(acceptChildDocumentDecision, [
   ({ childId }) => childDocumentsQuery({ childId }),
   ({ childId }) => childDocumentCasesQuery({ childId }),
+  ({ childId }) => caseDocumentTemplateOptionsQuery({ childId }),
   ({ documentId }) => childDocumentQuery({ documentId }),
   childDocumentDecisionsReportNotificationCountQuery
 ])
@@ -303,6 +340,7 @@ export const rejectChildDocumentDecisionMutation = q.parametricMutation<{
 }>()(rejectChildDocumentDecision, [
   ({ childId }) => childDocumentsQuery({ childId }),
   ({ childId }) => childDocumentCasesQuery({ childId }),
+  ({ childId }) => caseDocumentTemplateOptionsQuery({ childId }),
   ({ documentId }) => childDocumentQuery({ documentId }),
   childDocumentDecisionsReportNotificationCountQuery
 ])
@@ -312,6 +350,7 @@ export const annulChildDocumentDecisionMutation = q.parametricMutation<{
 }>()(annulChildDocumentDecision, [
   ({ childId }) => childDocumentsQuery({ childId }),
   ({ childId }) => childDocumentCasesQuery({ childId }),
+  ({ childId }) => caseDocumentTemplateOptionsQuery({ childId }),
   ({ documentId }) => childDocumentQuery({ documentId })
 ])
 
@@ -321,6 +360,7 @@ export const updateChildDocumentDecisionValidityMutation =
   }>()(updateChildDocumentDecisionValidity, [
     ({ childId }) => childDocumentsQuery({ childId }),
     ({ childId }) => childDocumentCasesQuery({ childId }),
+    ({ childId }) => caseDocumentTemplateOptionsQuery({ childId }),
     ({ documentId }) => childDocumentQuery({ documentId })
   ])
 

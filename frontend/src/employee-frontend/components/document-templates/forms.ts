@@ -36,7 +36,7 @@ import type {
 } from 'lib-common/generated/api-types/document'
 import type { PlacementType } from 'lib-common/generated/api-types/placement'
 import type {
-  DocumentProcessStepId,
+  DocumentProcessId,
   UiLanguage
 } from 'lib-common/generated/api-types/shared'
 import { getDocumentCategory } from 'lib-components/document-templates/documents'
@@ -69,9 +69,9 @@ const parsePositiveInt = (input: string): number | undefined => {
 }
 
 /**
- * A template is either plain, with its own language and placement types, or belongs to a process
- * step, which fixes its type and gives the rest of the shared settings. The confidentiality period
- * and basis are case metadata, so only process templates have them.
+ * A template is either plain, with its own language and placement types, or belongs to a process,
+ * which gives the rest of the shared settings. The confidentiality period and basis are case
+ * metadata, so only process templates have them.
  */
 export const documentTemplateForm = transformed(
   object({
@@ -83,16 +83,17 @@ export const documentTemplateForm = transformed(
     legalBasis: string(),
     validity: required(openEndedLocalDateRange()),
     endDecisionWhenUnitChanges: boolean(),
+    attachmentsAllowed: boolean(),
     deletionRetentionDays: deletionRetentionDaysField,
     deletionRetentionBasis: deletionRetentionBasisField,
     language: required(oneOf<UiLanguage>()),
     placementTypes: array(value<PlacementType>()),
-    stepId: value<DocumentProcessStepId | null>()
+    processId: value<DocumentProcessId | null>()
   }),
   (value) => {
     let caseHandling: TemplateCaseHandling
     let confidentiality: DocumentConfidentiality | null = null
-    if (value.stepId === null) {
+    if (value.processId === null) {
       if (caseManagementRequired.has(value.type)) {
         return ValidationError.field('type', 'required')
       }
@@ -105,7 +106,7 @@ export const documentTemplateForm = transformed(
         placementTypes: value.placementTypes
       }
     } else {
-      caseHandling = { type: 'IN_PROCESS_STEP', stepId: value.stepId }
+      caseHandling = { type: 'IN_PROCESS', processId: value.processId }
       if (value.confidential) {
         const durationYears = parsePositiveInt(
           value.confidentialityDurationYears
@@ -147,6 +148,7 @@ export const documentTemplateForm = transformed(
         getDocumentCategory(value.type) === 'decision'
           ? value.endDecisionWhenUnitChanges
           : null,
+      attachmentsAllowed: value.attachmentsAllowed,
       caseHandling
     }
     return ValidationSuccess.of(output)

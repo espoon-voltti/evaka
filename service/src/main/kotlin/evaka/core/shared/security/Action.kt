@@ -1378,7 +1378,6 @@ sealed interface Action {
     ) : ScopedAction<DocumentProcessId> {
         READ(HasGlobalRole(ADMIN)),
         UPDATE(HasGlobalRole(ADMIN)),
-        PUBLISH(HasGlobalRole(ADMIN)),
         DELETE(HasGlobalRole(ADMIN));
 
         override fun toString(): String = "${javaClass.name}.$name"

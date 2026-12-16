@@ -116,7 +116,9 @@ import {
 } from '../child-information/queries'
 import { FlexRow } from '../common/styled/containers'
 
+import ChildDocumentAttachments from './ChildDocumentAttachments'
 import { ActionBar, DocumentBasics } from './ChildDocumentEditView'
+import SendHearingInvitationButton from './SendHearingInvitationButton'
 import {
   getNextDocumentStatus,
   getPrevDocumentStatus,
@@ -206,7 +208,7 @@ const ChildDocumentReadViewInner = React.memo(
     decisionMakerOptions: Employee[]
     acceptedDecisions: AcceptedChildDecisions[]
   }) {
-    const { data: document, caseProcess } = documentAndPermissions
+    const { data: document } = documentAndPermissions
     const { i18n } = useTranslation()
     const [, navigate] = useLocation()
     useTitle(document.template.name, { hideDefault: true })
@@ -443,20 +445,6 @@ const ChildDocumentReadViewInner = React.memo(
             )}
             <DocumentBasics document={document} />
             <OptionalLabelledValue
-              label={i18n.childInformation.childDocuments.editor.caseIdentifier}
-              value={
-                caseProcess
-                  ? `${caseProcess.caseIdentifier}${
-                      document.template.process &&
-                      document.template.process.stepCount > 1
-                        ? ` · ${i18n.childInformation.childDocuments.cases.step(document.template.process.step)} / ${document.template.process.stepCount}`
-                        : ''
-                    }`
-                  : undefined
-              }
-              data-qa="case-identifier"
-            />
-            <OptionalLabelledValue
               label={
                 i18n.childInformation.childDocuments.decisions.annulReasonLabel
               }
@@ -470,6 +458,12 @@ const ChildDocumentReadViewInner = React.memo(
               templateLanguage={document.template.language}
             />
           </ContentArea>
+          {document.template.attachmentsAllowed && (
+            <>
+              <Gap $size="s" />
+              <ChildDocumentAttachments document={document} editable={false} />
+            </>
+          )}
           {permittedActions.includes('READ_METADATA') && (
             <>
               <Gap />
@@ -647,7 +641,13 @@ const ChildDocumentReadViewInner = React.memo(
                     )}
 
                     {permittedActions.includes('NEXT_STATUS') &&
-                      nextStatus != null && (
+                      nextStatus != null &&
+                      (document.template.type === 'HEARING_INVITATION' ? (
+                        <SendHearingInvitationButton
+                          document={document}
+                          newStatus={nextStatus}
+                        />
+                      ) : (
                         <ConfirmedMutation
                           buttonText={
                             i18n.childInformation.childDocuments.editor
@@ -688,7 +688,7 @@ const ChildDocumentReadViewInner = React.memo(
                           modalType="warning"
                           data-qa="next-status-button"
                         />
-                      )}
+                      ))}
 
                     {permittedActions.includes('REJECT_DECISION') &&
                       isDecidable && (

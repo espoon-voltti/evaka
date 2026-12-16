@@ -897,6 +897,7 @@ private val testVasuDetails =
         pdfAvailable = true,
         content = DocumentContent(answers = emptyList()),
         contentVersion = 0,
+        casePrimary = true,
         publishedContent = DocumentContent(answers = emptyList()),
         child = testChildInfo.toChildBasics(),
         template =
@@ -937,6 +938,7 @@ private val testChildDocumentDecisionDetails =
         pdfAvailable = true,
         content = DocumentContent(answers = emptyList()),
         contentVersion = 0,
+        casePrimary = true,
         publishedContent = DocumentContent(answers = emptyList()),
         child = testChildInfo.toChildBasics(),
         template =

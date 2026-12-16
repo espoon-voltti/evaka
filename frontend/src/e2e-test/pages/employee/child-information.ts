@@ -420,29 +420,27 @@ export class PedagogicalDocumentsSection extends Section {
 }
 
 export class ChildDocumentsSection extends Section {
-  openNewCaseButton: Element
+  createCaseDocumentButton: Element
   createPlainDocumentButton: Element
   casesHeader: Element
   plainHeader: Element
   createModalTemplateSelect: Select
-  createModalProcessSelect: Select
-  createModalCaseTemplateName: Element
+  createModalJoinsCaseInfo: Element
+  createModalNoTemplates: Element
   modalOk: Element
   modalConfirm: Checkbox
 
   constructor(page: Page, root: Element) {
     super(page, root)
-    this.openNewCaseButton = page.findByDataQa('open-new-case')
+    this.createCaseDocumentButton = page.findByDataQa('create-case-document')
     this.createPlainDocumentButton = page.findByDataQa('create-plain-document')
     this.casesHeader = page.findByDataQa('child-documents-title-cases')
     this.plainHeader = page.findByDataQa('child-documents-title-plain')
     this.createModalTemplateSelect = new Select(
       page.findByDataQa('template-select')
     )
-    this.createModalProcessSelect = new Select(
-      page.findByDataQa('process-select')
-    )
-    this.createModalCaseTemplateName = page.findByDataQa('case-template-name')
+    this.createModalJoinsCaseInfo = page.findByDataQa('joins-case-info')
+    this.createModalNoTemplates = page.findByDataQa('no-case-templates')
     this.modalOk = page.findByDataQa('modal-okBtn')
     this.modalConfirm = new Checkbox(page.findByDataQa('confirmation'))
   }
@@ -476,11 +474,10 @@ export class ChildDocumentsSection extends Section {
     const card = this.caseCards.nth(nth)
     return {
       title: card.findByDataQa('case-title'),
-      identifier: card.findByDataQa('case-identifier'),
-      phase: card.findByDataQa('case-phase'),
+      closedChip: card.findByDataQa('case-closed'),
       documentRows: card.findAllByDataQa('child-document-row'),
-      nextStepButton: card.findByDataQa('next-step'),
-      repeatStepButton: card.findByDataQa('repeat-step'),
+      toggleButton: card.findByDataQa('toggle-case'),
+      addDocumentButton: card.findByDataQa('add-case-document'),
       closeCaseButton: card.findByDataQa('close-case')
     }
   }
@@ -488,6 +485,10 @@ export class ChildDocumentsSection extends Section {
   readonly caseDocumentRows = this.page
     .findByDataQa('child-document-cases')
     .findAllByDataQa('child-document-row')
+
+  readonly caseAttachmentRows = this.page
+    .findByDataQa('child-document-cases')
+    .findAllByDataQa('child-document-attachment-row')
 
   caseDocuments(nth: number) {
     return this.documentRow(this.caseDocumentRows.nth(nth))

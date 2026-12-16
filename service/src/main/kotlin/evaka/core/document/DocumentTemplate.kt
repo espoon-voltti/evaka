@@ -12,7 +12,6 @@ import evaka.core.document.childdocument.AnsweredQuestion
 import evaka.core.document.childdocument.DocumentStatus
 import evaka.core.placement.PlacementType
 import evaka.core.shared.DocumentProcessId
-import evaka.core.shared.DocumentProcessStepId
 import evaka.core.shared.DocumentTemplateId
 import evaka.core.shared.HtmlBuilder
 import evaka.core.shared.HtmlElement
@@ -341,6 +340,9 @@ data class Section(
  *
  * autoCompleteAtEndOfValidity: if the document is automatically completed and published when the
  * template validity ends (only documents that have already been published at least once)
+ *
+ * casePrimaryRank: picks the primary document of a case, which is the case's outcome. A new
+ * document is primary when no valid template of its process has a type with a lower rank.
  */
 @ConstList("childDocumentTypes")
 enum class ChildDocumentType(
@@ -348,63 +350,70 @@ enum class ChildDocumentType(
     val manuallyPublishable: Boolean,
     val decision: Boolean,
     val autoCompleteAtEndOfValidity: Boolean,
-    /** A later step of a process can follow a step of this type */
-    val canPrecedeSteps: Boolean = false,
-    val canBeLastStep: Boolean = true,
+    val casePrimaryRank: Int,
 ) : DatabaseEnum {
     PEDAGOGICAL_REPORT(
         statuses = listOf(DocumentStatus.DRAFT, DocumentStatus.COMPLETED),
         manuallyPublishable = true,
         decision = false,
         autoCompleteAtEndOfValidity = false,
+        casePrimaryRank = 3,
     ),
     PEDAGOGICAL_ASSESSMENT(
         statuses = listOf(DocumentStatus.DRAFT, DocumentStatus.COMPLETED),
         manuallyPublishable = true,
         decision = false,
         autoCompleteAtEndOfValidity = false,
+        casePrimaryRank = 3,
     ),
     HOJKS(
         statuses = listOf(DocumentStatus.DRAFT, DocumentStatus.PREPARED, DocumentStatus.COMPLETED),
         manuallyPublishable = true,
         decision = false,
         autoCompleteAtEndOfValidity = true,
+        casePrimaryRank = 2,
     ),
     MIGRATED_VASU(
         statuses = listOf(DocumentStatus.COMPLETED),
         manuallyPublishable = false,
         decision = false,
         autoCompleteAtEndOfValidity = false,
+        casePrimaryRank = 2,
     ),
     MIGRATED_LEOPS(
         statuses = listOf(DocumentStatus.COMPLETED),
         manuallyPublishable = false,
         decision = false,
         autoCompleteAtEndOfValidity = false,
+        casePrimaryRank = 2,
     ),
     MIGRATED_DAYCARE_ASSISTANCE_NEED_DECISION(
         statuses = listOf(DocumentStatus.COMPLETED),
         manuallyPublishable = false,
         decision = true,
         autoCompleteAtEndOfValidity = false,
+        casePrimaryRank = 1,
     ),
     MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION(
         statuses = listOf(DocumentStatus.COMPLETED),
         manuallyPublishable = false,
         decision = true,
         autoCompleteAtEndOfValidity = false,
+        casePrimaryRank = 1,
     ),
     VASU(
         statuses = listOf(DocumentStatus.DRAFT, DocumentStatus.PREPARED, DocumentStatus.COMPLETED),
         manuallyPublishable = true,
         decision = false,
         autoCompleteAtEndOfValidity = true,
+        casePrimaryRank = 2,
     ),
     LEOPS(
         statuses = listOf(DocumentStatus.DRAFT, DocumentStatus.PREPARED, DocumentStatus.COMPLETED),
         manuallyPublishable = true,
         decision = false,
         autoCompleteAtEndOfValidity = true,
+        casePrimaryRank = 2,
     ),
     CITIZEN_BASIC(
         statuses =
@@ -412,7 +421,7 @@ enum class ChildDocumentType(
         manuallyPublishable = false,
         decision = false,
         autoCompleteAtEndOfValidity = false,
-        canPrecedeSteps = true,
+        casePrimaryRank = 5,
     ),
     OTHER_DECISION(
         statuses =
@@ -424,20 +433,21 @@ enum class ChildDocumentType(
         manuallyPublishable = false,
         decision = true,
         autoCompleteAtEndOfValidity = false,
+        casePrimaryRank = 1,
     ),
     HEARING_INVITATION(
         statuses = listOf(DocumentStatus.DRAFT, DocumentStatus.COMPLETED),
         manuallyPublishable = false,
         decision = false,
         autoCompleteAtEndOfValidity = false,
-        canPrecedeSteps = true,
-        canBeLastStep = false,
+        casePrimaryRank = 5,
     ),
     OTHER(
         statuses = listOf(DocumentStatus.DRAFT, DocumentStatus.COMPLETED),
         manuallyPublishable = true,
         decision = false,
         autoCompleteAtEndOfValidity = false,
+        casePrimaryRank = 4,
     );
 
     override val sqlType: String = "document_template_type"
@@ -478,32 +488,12 @@ data class DocumentTemplate(
     val endDecisionWhenUnitChanges: Boolean?,
     val deletionRetentionDays: Int,
     val deletionRetentionBasis: DocumentDeletionBasis,
+    /** Whether staff can attach other documents of the child to the document */
+    val attachmentsAllowed: Boolean = false,
     @Json val content: DocumentTemplateContent,
 )
 
-data class DocumentTemplateProcess(
-    @PropagateNull val id: DocumentProcessId,
-    val name: String,
-    val stepId: DocumentProcessStepId,
-    val step: Int,
-    val stepCount: Int,
-    val documentShortName: String,
-    val published: Boolean,
-)
-
-val DocumentTemplateProcess.isMultiStep: Boolean
-    get() = stepCount > 1
-
-val DocumentTemplateProcess.isLastStep: Boolean
-    get() = step == stepCount
-
-/**
- * Whether staff can start a document from the template directly: a plain template, or the first
- * step of a process that accepts new cases. Later steps are started from an open case.
- */
-fun DocumentTemplateProcess?.isStartable(
-    processesAcceptingNewCases: Set<DocumentProcessId>,
-): Boolean = this == null || (step == 1 && id in processesAcceptingNewCases)
+data class DocumentTemplateProcess(@PropagateNull val id: DocumentProcessId, val name: String)
 
 data class ExportedDocumentTemplate(
     val name: String,
@@ -525,6 +515,7 @@ data class ExportedDocumentTemplate(
     val deletionRetentionDays: Int,
     val deletionRetentionBasis: DocumentDeletionBasis,
     @Json val content: DocumentTemplateContent,
+    val attachmentsAllowed: Boolean = false,
 )
 
 data class DocumentTemplateBasicsRequest(
@@ -537,6 +528,7 @@ data class DocumentTemplateBasicsRequest(
     val endDecisionWhenUnitChanges: Boolean?,
     val deletionRetentionDays: Int,
     val deletionRetentionBasis: DocumentDeletionBasis,
+    val attachmentsAllowed: Boolean = false,
     val caseHandling: TemplateCaseHandling,
 ) {
     init {
@@ -556,9 +548,9 @@ sealed interface TemplateCaseHandling {
     data class NoCase(val language: UiLanguage, val placementTypes: Set<PlacementType>) :
         TemplateCaseHandling
 
-    /** A template of a process step, which fixes its type */
-    @JsonTypeName("IN_PROCESS_STEP")
-    data class InProcessStep(val stepId: DocumentProcessStepId) : TemplateCaseHandling
+    /** A template of a process, whose documents open or join the child's case of the process */
+    @JsonTypeName("IN_PROCESS")
+    data class InProcess(val processId: DocumentProcessId) : TemplateCaseHandling
 }
 
 data class DocumentTemplateSummary(

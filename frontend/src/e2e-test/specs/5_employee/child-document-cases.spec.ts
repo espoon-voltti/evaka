@@ -18,7 +18,6 @@ import { resetServiceState, runJobs } from '../../generated/api-clients'
 import type { DevEmployee } from '../../generated/api-types'
 import ChildInformationPage from '../../pages/employee/child-information'
 import { ChildDocumentPage } from '../../pages/employee/documents/child-document'
-import { DocumentTemplatesListPage } from '../../pages/employee/documents/document-templates'
 import { expect, test } from '../../playwright'
 import { employeeLogin } from '../../utils/user'
 
@@ -31,7 +30,6 @@ test.beforeEach(async () => {
 test.describe('Employee - Child document cases', () => {
   test.use({ evakaOptions: { mockedTime: now } })
 
-  let admin: DevEmployee
   let unitSupervisor: DevEmployee
 
   test.beforeEach(async () => {
@@ -40,7 +38,6 @@ test.describe('Employee - Child document cases', () => {
     await testAdult.saveAdult()
     await testChild2.saveChild()
     await Fixture.guardian(testChild2, testAdult).save()
-    admin = await Fixture.employee().admin().save()
     unitSupervisor = await Fixture.employee()
       .unitSupervisor(testDaycare.id)
       .save()
@@ -51,52 +48,6 @@ test.describe('Employee - Child document cases', () => {
       endDate: now.toLocalDate().addYears(1),
       type: 'PRESCHOOL'
     }).save()
-  })
-
-  test('Admin builds a two-step process and publishes it', async ({
-    newEvakaPage
-  }) => {
-    const page = await newEvakaPage()
-    await employeeLogin(page, admin)
-    await page.goto(`${config.employeeUrl}/document-templates`)
-    const listPage = new DocumentTemplatesListPage(page)
-
-    const processPage = await listPage.createProcess({
-      name: 'Tuen päätös',
-      processDefinitionNumber: '12.06.04',
-      placementType: 'Esiopetus'
-    })
-    await expect(processPage.status).toHaveText('Luonnos')
-
-    const addTemplate = async (stepNumber: number, name: string) => {
-      const modal = await processPage.openAddTemplateModal(stepNumber)
-      await modal.nameInput.fill(name)
-      await modal.validityStartInput.fill(now.toLocalDate().format())
-      await modal.confidentialityBasisInput.fill('JulkL 24.1 § 25')
-      await modal.deletionRetentionDaysInput.fill('3650')
-      await modal.deletionRetentionBasisPlacementEnd.check()
-      await modal.confirmCreateButton.click()
-      await expect(modal).toBeHidden()
-    }
-
-    await processPage.addStep('HEARING_INVITATION', 'kuulemiskirje')
-    await addTemplate(1, 'Kuulemiskirje')
-    // a hearing invitation can't end a process
-    await expect(processPage.warnings).toContainText('keskeneräinen')
-    await expect(processPage.publishButton).toBeDisabled()
-
-    await processPage.addStep('OTHER_DECISION', 'päätös')
-    // an empty step blocks publishing too
-    await expect(processPage.publishButton).toBeDisabled()
-    await addTemplate(2, 'Tuen päätös')
-    // every step has a template, but they are still drafts
-    await expect(processPage.warnings).not.toContainText('keskeneräinen')
-    await expect(processPage.warnings).toContainText('ei ole voimassa')
-
-    await processPage.publish()
-    // the templates are still drafts, so the process isn't valid yet
-    await expect(processPage.status).toHaveText('Ei voimassa')
-    await expect(processPage.addStepButton).toBeHidden()
   })
 
   test('A case runs from the hearing invitation to the decision', async ({
@@ -110,23 +61,14 @@ test.describe('Employee - Child document cases', () => {
       type: 'HEARING_INVITATION',
       name: 'Kuulemiskirje',
       published: true,
-      processId: process.id,
-      processStep: 1
-    }).save()
-    await Fixture.documentTemplate({
-      type: 'HEARING_INVITATION',
-      name: 'Kuulemiskirje, lyhyt',
-      published: true,
-      processId: process.id,
-      processStep: 1
+      processId: process.id
     }).save()
     await Fixture.documentTemplate({
       type: 'OTHER_DECISION',
       name: 'Tuen päätös 2023',
       published: true,
       endDecisionWhenUnitChanges: true,
-      processId: process.id,
-      processStep: 2
+      processId: process.id
     }).save()
 
     const page = await newEvakaPage()
@@ -135,16 +77,13 @@ test.describe('Employee - Child document cases', () => {
     const childInformationPage = new ChildInformationPage(page)
     let section = await childInformationPage.openCollapsible('childDocuments')
 
-    // the process is chosen first, then one of its first step's templates
-    await section.openNewCaseButton.click()
-    await expect(section.createModalProcessSelect).toHaveText('Tuen päätös')
+    // any template of the process opens a case
+    await section.createCaseDocumentButton.click()
     await expect(section.modalOk).toBeDisabled()
-    await expect(section.createModalTemplateSelect).toHaveText(
-      /Kuulemiskirje.*Kuulemiskirje, lyhyt/
-    )
     await section.createModalTemplateSelect.selectOption({
       label: 'Kuulemiskirje'
     })
+    await expect(section.createModalJoinsCaseInfo).toBeHidden()
     await section.modalOk.click()
 
     const invitation = new ChildDocumentPage(page)
@@ -154,23 +93,37 @@ test.describe('Employee - Child document cases', () => {
     section = await childInformationPage.openCollapsible('childDocuments')
     let card = section.caseCard(0)
     await expect(card.title).toHaveText('Tuen päätös')
-    await expect(card.identifier).toHaveText('1/12.06.04/2023')
-    await expect(card.phase).toHaveText('Vireilletulo')
-    // the decision can't start before the invitation is sent
-    await expect(card.nextStepButton).toBeHidden()
+    await expect(card.closedChip).toBeHidden()
+    // nothing joins the case while the invitation is unfinished
+    await expect(card.addDocumentButton).toBeHidden()
+    await section.createCaseDocumentButton.click()
+    await expect(section.createModalNoTemplates).toBeVisible()
+    await expect(section.modalOk).toBeDisabled()
+    await page.findByDataQa('modal-cancelBtn').click()
 
     await card.documentRows.first().findByDataQa('open-document').click()
     await invitation.goToCompletedStatus()
     await runJobs({ mockedTime: now })
     await invitation.returnButton.click()
 
+    // the top-level button tells which case the document joins
     section = await childInformationPage.openCollapsible('childDocuments')
+    await section.createCaseDocumentButton.click()
+    await section.createModalTemplateSelect.selectOption({
+      label: 'Tuen päätös 2023'
+    })
+    await expect(section.createModalJoinsCaseInfo).toHaveText(
+      'Liitetään vireillä olevaan: Tuen päätös -asiakokonaisuuteen'
+    )
+    await page.findByDataQa('modal-cancelBtn').click()
+
     card = section.caseCard(0)
-    await expect(card.phase).toHaveText('Vireilletulo')
-    await expect(card.nextStepButton).toBeEnabled()
-    await expect(card.nextStepButton).toHaveText('Luo asiakirja')
-    await expect(card.repeatStepButton).toBeEnabled()
-    await card.nextStepButton.click()
+    await expect(card.closedChip).toBeHidden()
+    await card.addDocumentButton.click()
+    await section.createModalTemplateSelect.selectOption({
+      label: 'Tuen päätös 2023'
+    })
+    await section.modalOk.click()
 
     const decision = new ChildDocumentPage(page)
     await expect(decision.returnButton).toBeVisible()
@@ -179,23 +132,25 @@ test.describe('Employee - Child document cases', () => {
 
     section = await childInformationPage.openCollapsible('childDocuments')
     card = section.caseCard(0)
-    await expect(card.phase).toHaveText('Valmistelu')
     await expect(card.documentRows).toHaveCount(2)
-    // the decision draft locks the invitations
-    await expect(card.repeatStepButton).toBeHidden()
+    // the decision is the case's outcome, so nothing joins after it
+    await expect(card.addDocumentButton).toBeHidden()
 
-    // deleting the draft returns the case to the initial phase
+    // deleting the draft opens the case for other documents again
     await card.documentRows.nth(1).findByDataQa('open-document').click()
     await decision.deleteDraft()
     await expect(decision.returnButton).toBeHidden()
     section = await childInformationPage.openCollapsible('childDocuments')
     card = section.caseCard(0)
-    await expect(card.phase).toHaveText('Vireilletulo')
     await expect(card.documentRows).toHaveCount(1)
-    await expect(card.repeatStepButton).toBeEnabled()
+    await expect(card.addDocumentButton).toBeVisible()
 
-    // the decision drives the rest of the phases
-    await card.nextStepButton.click()
+    // the decision drives the phases
+    await card.addDocumentButton.click()
+    await section.createModalTemplateSelect.selectOption({
+      label: 'Tuen päätös 2023'
+    })
+    await section.modalOk.click()
     await expect(decision.returnButton).toBeVisible()
     await decision.proposeDecision(unitSupervisor)
     await decision.acceptDecision(new DateRange(now.toLocalDate(), null))
@@ -204,11 +159,84 @@ test.describe('Employee - Child document cases', () => {
 
     section = await childInformationPage.openCollapsible('childDocuments')
     card = section.caseCard(0)
-    await expect(card.phase).toHaveText('Toimeenpano')
+    await expect(card.closedChip).toHaveText('Päättynyt')
     await expect(card.documentRows).toHaveCount(2)
   })
 
-  test('A case can be closed by hand before the decision', async ({
+  test('A hearing invitation is sent with the latest published VASU as an attachment', async ({
+    newEvakaPage
+  }) => {
+    const vasuProcess = await Fixture.documentProcess({
+      name: 'Varhaiskasvatussuunnitelma',
+      processDefinitionNumber: '12.06.01',
+      placementTypes: ['PRESCHOOL']
+    }).save()
+    await Fixture.documentTemplate({
+      type: 'VASU',
+      name: 'VASU 2023',
+      published: true,
+      processId: vasuProcess.id
+    }).save()
+    const assistanceProcess = await Fixture.documentProcess({
+      name: 'Tuen päätös',
+      processDefinitionNumber: '12.06.04'
+    }).save()
+    await Fixture.documentTemplate({
+      type: 'HEARING_INVITATION',
+      name: 'Kuulemiskirje',
+      published: true,
+      processId: assistanceProcess.id,
+      attachmentsAllowed: true
+    }).save()
+
+    const page = await newEvakaPage()
+    await employeeLogin(page, unitSupervisor)
+    await page.goto(`${config.employeeUrl}/child-information/${testChild2.id}`)
+    const childInformationPage = new ChildInformationPage(page)
+    let section = await childInformationPage.openCollapsible('childDocuments')
+    await section.createCaseDocumentButton.click()
+    await section.createModalTemplateSelect.selectOption({ label: 'VASU 2023' })
+    await section.modalConfirm.check()
+    await section.modalOk.click()
+    const vasu = new ChildDocumentPage(page)
+    await vasu.publish()
+    await expect(vasu.sendingConfirmationModal).toBeHidden()
+    await runJobs({ mockedTime: now })
+    await vasu.returnButton.click()
+
+    section = await childInformationPage.openCollapsible('childDocuments')
+    await section.createCaseDocumentButton.click()
+    await section.createModalTemplateSelect.selectOption({
+      label: 'Kuulemiskirje'
+    })
+    await section.modalOk.click()
+    const invitation = new ChildDocumentPage(page)
+    await invitation.nextStatusButton.click()
+    await expect(invitation.hearingInvitationNoAttachments).toBeVisible()
+    await page.findByDataQa('modal-cancelBtn').click()
+    await invitation.editButton.click()
+    await invitation.addAttachment('VASU 2023, julkaistu 01.02.2023')
+    await expect(invitation.attachmentRows).toHaveCount(1)
+    await expect(invitation.attachmentRows.first()).toContainText('VASU 2023')
+    await invitation.previewButton.click()
+    await expect(invitation.nextStatusButton).toHaveText('Lähetä kuulemiskirje')
+    await invitation.nextStatusButton.click()
+    await expect(invitation.hearingInvitationAttachmentLinks).toHaveText([
+      'VASU 2023'
+    ])
+    await invitation.confirmCompletion()
+    await runJobs({ mockedTime: now })
+    await expect(invitation.attachmentRows).toHaveCount(1)
+    await invitation.returnButton.click()
+
+    // the attachment is listed under the invitation
+    section = await childInformationPage.openCollapsible('childDocuments')
+    await expect(section.caseAttachmentRows).toHaveText([
+      'VASU 2023(julkaistu 01.02.2023)'
+    ])
+  })
+
+  test('A case without a decision can be closed by hand', async ({
     newEvakaPage
   }) => {
     const process = await Fixture.documentProcess().save()
@@ -216,8 +244,7 @@ test.describe('Employee - Child document cases', () => {
       type: 'HEARING_INVITATION',
       name: 'Kuulemiskirje',
       published: true,
-      processId: process.id,
-      processStep: 1
+      processId: process.id
     }).save()
     await Fixture.documentTemplate({
       type: 'OTHER_DECISION',
@@ -225,7 +252,6 @@ test.describe('Employee - Child document cases', () => {
       published: true,
       endDecisionWhenUnitChanges: true,
       processId: process.id,
-      processStep: 2,
       validity: new DateRange(LocalDate.of(2020, 1, 1), null)
     }).save()
 
@@ -234,7 +260,10 @@ test.describe('Employee - Child document cases', () => {
     await page.goto(`${config.employeeUrl}/child-information/${testChild2.id}`)
     const childInformationPage = new ChildInformationPage(page)
     let section = await childInformationPage.openCollapsible('childDocuments')
-    await section.openNewCaseButton.click()
+    await section.createCaseDocumentButton.click()
+    await section.createModalTemplateSelect.selectOption({
+      label: 'Kuulemiskirje'
+    })
     await section.modalOk.click()
     const invitation = new ChildDocumentPage(page)
     await invitation.goToCompletedStatus()
@@ -244,6 +273,7 @@ test.describe('Employee - Child document cases', () => {
     const card = section.caseCard(0)
     await card.closeCaseButton.click()
     await page.findByDataQa('modal-okBtn').click()
-    await expect(section.caseCard(0).phase).toHaveText('Toimeenpano')
+    await expect(card.closedChip).toHaveText('Päättynyt')
+    await expect(card.closeCaseButton).toBeHidden()
   })
 })

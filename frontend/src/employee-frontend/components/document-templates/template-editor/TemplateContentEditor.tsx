@@ -44,7 +44,6 @@ import {
 } from '../queries'
 
 import TemplateBasicsFields, {
-  ProcessLink,
   templateBasicsFromTemplate,
   useTemplateBasicsForm
 } from './TemplateBasicsFields'
@@ -255,19 +254,17 @@ const BasicsSection = React.memo(function BasicsSection({
                     }
                   ]
                 : []),
+              {
+                label: i18n.documentTemplates.templateModal.attachmentsAllowed,
+                value: template.attachmentsAllowed
+                  ? i18n.common.yes
+                  : i18n.common.no
+              },
               ...(template.process
                 ? [
                     {
                       label: i18n.documentTemplates.templateModal.process,
-                      value: (
-                        <ProcessLink processId={template.process.id}>
-                          {template.process.name}
-                        </ProcessLink>
-                      )
-                    },
-                    {
-                      label: i18n.documentTemplates.templateModal.processStep,
-                      value: `${i18n.documentTemplates.processes.step(template.process.step)} · ${template.process.documentShortName}`
+                      value: template.process.name
                     }
                   ]
                 : []),
