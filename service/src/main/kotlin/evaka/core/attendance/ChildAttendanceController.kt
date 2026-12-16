@@ -10,9 +10,12 @@ import evaka.core.CitizenCalendarEnv
 import evaka.core.absence.AbsenceCategory
 import evaka.core.absence.AbsenceType
 import evaka.core.absence.AbsenceUpsert
+import evaka.core.absence.Presence
+import evaka.core.absence.batchDeleteAbsences
+import evaka.core.absence.deleteChildAbsences
 import evaka.core.absence.getAbsencesOfChildByDate
-import evaka.core.absence.insertAbsences
 import evaka.core.absence.setChildDateAbsences
+import evaka.core.absence.upsertAbsences
 import evaka.core.daycare.getClubTerm
 import evaka.core.daycare.getPreschoolTerm
 import evaka.core.holidayperiod.getNotYetReservableHolidayPeriods
@@ -26,8 +29,10 @@ import evaka.core.reservations.clearOldReservations
 import evaka.core.reservations.getExpectedAbsenceCategories
 import evaka.core.reservations.getReservableRange
 import evaka.core.reservations.getUnitReservations
+import evaka.core.shared.AbsenceId
 import evaka.core.shared.ChildId
 import evaka.core.shared.DaycareId
+import evaka.core.shared.EvakaUserId
 import evaka.core.shared.FeatureConfig
 import evaka.core.shared.auth.AuthenticatedUser
 import evaka.core.shared.db.Database
@@ -557,16 +562,14 @@ class ChildAttendanceController(
                         throw Conflict("Cannot add full day absence, child already has attendance")
                     }
 
-                    try {
-                        tx.deleteAbsencesByDate(childId, today).also { audit.add(it) }
-                        val absences =
-                            placementBasics.placementType.absenceCategories().map { category ->
-                                AbsenceUpsert(childId, today, category, body.absenceType)
-                            }
-                        tx.insertAbsences(now, user.evakaUserId, absences).also { audit.add(it) }
-                    } catch (e: Exception) {
-                        throw mapPSQLException(e)
-                    }
+                    tx.replaceChildAbsences(
+                            now,
+                            user.evakaUserId,
+                            childId,
+                            listOf(PlacementTypeDate(today, placementBasics.placementType)),
+                            body.absenceType,
+                        )
+                        .also { audit.add(it) }
                 }
             }
             .also { audit.log(Audit.ChildAttendancesFullDayAbsenceCreate, clock) }
@@ -600,7 +603,7 @@ class ChildAttendanceController(
                         tx.getAbsencesOfChildByDate(childId, today).map { it.category }.toSet()
                     val hasFullDayAbsence = placementType.absenceCategories() == absenceCategories
                     if (hasFullDayAbsence) {
-                        tx.deleteAbsencesByDate(childId, today).also { audit.add(it) }
+                        tx.deleteChildAbsences(childId, today).also { audit.add(it) }
                     } else {
                         throw Conflict("Cannot cancel full day absence, child is not fully absent")
                     }
@@ -669,20 +672,14 @@ class ChildAttendanceController(
                             )
                             .also { audit.add(it) }
                     }
-                    try {
-                        for ((date, placementType) in typeOnDates) {
-                            tx.deleteAbsencesByDate(childId, date).also { audit.add(it) }
-                            val absences =
-                                placementType.absenceCategories().map { category ->
-                                    AbsenceUpsert(childId, date, category, body.absenceType)
-                                }
-                            tx.insertAbsences(now, user.evakaUserId, absences).also {
-                                audit.add(it)
-                            }
-                        }
-                    } catch (e: Exception) {
-                        throw mapPSQLException(e)
-                    }
+                    tx.replaceChildAbsences(
+                            now,
+                            user.evakaUserId,
+                            childId,
+                            typeOnDates,
+                            body.absenceType,
+                        )
+                        .also { audit.add(it) }
                 }
             }
             .also { audit.log(Audit.ChildAttendancesAbsenceRangeCreate, clock) }
@@ -763,6 +760,41 @@ WHERE rp.child_id = ${bind(childId)} AND rp.unit_id = ${bind(unitId)}
     )
 }
     .toList()
+
+/**
+ * Sets the absence type of every absence category of the placement type on each date, and deletes
+ * the absences of the other categories on those dates. Returns the ids of the absences that it
+ * deleted, inserted or updated.
+ */
+private fun Database.Transaction.replaceChildAbsences(
+    now: HelsinkiDateTime,
+    userId: EvakaUserId,
+    childId: ChildId,
+    placementTypeDates: List<PlacementTypeDate>,
+    absenceType: AbsenceType,
+): List<AbsenceId> {
+    // Concurrent requests must lock the rows in the same order, or they can deadlock
+    val sortedDates = placementTypeDates.sortedBy { it.date }
+    val deleted =
+        batchDeleteAbsences(
+            sortedDates.flatMap { (date, placementType) ->
+                (AbsenceCategory.entries.toSet() - placementType.absenceCategories()).map {
+                    Presence(childId, date, it)
+                }
+            },
+        )
+    val upserted =
+        upsertAbsences(
+            now,
+            userId,
+            sortedDates.flatMap { (date, placementType) ->
+                placementType.absenceCategories().map { category ->
+                    AbsenceUpsert(childId, date, category, absenceType)
+                }
+            },
+        )
+    return deleted + upserted
+}
 
 private fun getChildAttendanceStatus(
     now: HelsinkiDateTime,

@@ -12,10 +12,10 @@ import evaka.core.EvakaEnv
 import evaka.core.absence.AbsenceCategory
 import evaka.core.absence.AbsenceType
 import evaka.core.absence.ChildServiceNeedInfo
+import evaka.core.absence.deleteChildAbsences
 import evaka.core.absence.getAbsencesOfChildByRange
 import evaka.core.assistance.getAssistanceFactorsForChildrenOverRange
 import evaka.core.attendance.OngoingAttendanceWithUnit
-import evaka.core.attendance.deleteAbsencesByDate
 import evaka.core.attendance.getOngoingAttendanceInAnyUnitForChild
 import evaka.core.dailyservicetimes.DailyServiceTimesValue
 import evaka.core.dailyservicetimes.getChildDailyServiceTimes
@@ -501,7 +501,7 @@ class AttendanceReservationController(
                     // Remove rows from absence on dates that will have a reservation
                     body
                         .filter { it.absenceType == null }
-                        .forEach { tx.deleteAbsencesByDate(childId, it.date) }
+                        .forEach { tx.deleteChildAbsences(childId, it.date) }
 
                     val previousReservations =
                         getConfirmedRangeDates(

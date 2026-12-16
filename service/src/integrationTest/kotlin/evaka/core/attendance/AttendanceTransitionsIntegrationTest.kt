@@ -36,6 +36,9 @@ import evaka.core.shared.domain.MockEvakaClock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -476,6 +479,129 @@ class AttendanceTransitionsIntegrationTest : FullApplicationTest(resetDbBeforeEa
         givenChildDeparted()
 
         assertThrows<Conflict> { markFullDayAbsence(AbsenceType.SICKLEAVE) }
+    }
+
+    @Test
+    fun `post full day absence - replaces existing absence and removes unused category`() {
+        givenChildPlacement(PlacementType.DAYCARE)
+        // Daycare placement has only the BILLABLE category, so NONBILLABLE is unused
+        db.transaction { tx ->
+            tx.insert(
+                DevAbsence(
+                    childId = child.id,
+                    date = today,
+                    absenceType = AbsenceType.OTHER_ABSENCE,
+                    absenceCategory = AbsenceCategory.BILLABLE,
+                ),
+            )
+            tx.insert(
+                DevAbsence(
+                    childId = child.id,
+                    date = today,
+                    absenceType = AbsenceType.OTHER_ABSENCE,
+                    absenceCategory = AbsenceCategory.NONBILLABLE,
+                ),
+            )
+        }
+
+        markFullDayAbsence(AbsenceType.SICKLEAVE)
+
+        // Only the used category remains, with the new type
+        val absences = db.read { tx ->
+            tx.getAbsencesOfChildByRange(child.id, DateRange(today, today))
+        }
+        assertEquals(
+            listOf(AbsenceCategory.BILLABLE to AbsenceType.SICKLEAVE),
+            absences.map { it.category to it.absenceType },
+        )
+    }
+
+    @Test
+    fun `post full day absence - concurrent requests succeed`() {
+        givenChildPlacement(PlacementType.PREPARATORY_DAYCARE)
+        givenChildComing()
+
+        // Several requests marking the same day at once must all succeed
+        val threads = 4
+        val executor = Executors.newFixedThreadPool(threads)
+        try {
+            repeat(5) {
+                val barrier = CyclicBarrier(threads)
+                val futures =
+                    (1..threads).map {
+                        executor.submit(
+                            Callable {
+                                barrier.await()
+                                markFullDayAbsence(AbsenceType.UNKNOWN_ABSENCE)
+                            },
+                        )
+                    }
+                futures.forEach { it.get() }
+            }
+        } finally {
+            executor.shutdownNow()
+        }
+
+        val absences = db.read { tx ->
+            tx.getAbsencesOfChildByRange(child.id, DateRange(today, today))
+        }
+        assertEquals(
+            setOf(
+                AbsenceCategory.BILLABLE to AbsenceType.UNKNOWN_ABSENCE,
+                AbsenceCategory.NONBILLABLE to AbsenceType.UNKNOWN_ABSENCE,
+            ),
+            absences.map { it.category to it.absenceType }.toSet(),
+        )
+    }
+
+    @Test
+    fun `post absence range - replaces existing absences and removes unused categories`() {
+        givenChildPlacement(PlacementType.DAYCARE)
+        val start = today.plusDays(1)
+        val end = today.plusDays(2)
+        // Existing absences on the first day, including one in the unused NONBILLABLE category
+        db.transaction { tx ->
+            tx.insert(
+                DevAbsence(
+                    childId = child.id,
+                    date = start,
+                    absenceType = AbsenceType.OTHER_ABSENCE,
+                    absenceCategory = AbsenceCategory.BILLABLE,
+                ),
+            )
+            tx.insert(
+                DevAbsence(
+                    childId = child.id,
+                    date = start,
+                    absenceType = AbsenceType.OTHER_ABSENCE,
+                    absenceCategory = AbsenceCategory.NONBILLABLE,
+                ),
+            )
+        }
+
+        childAttendanceController.postAbsenceRange(
+            dbInstance(),
+            mobileUser,
+            mockClock,
+            daycare.id,
+            child.id,
+            ChildAttendanceController.AbsenceRangeRequest(
+                AbsenceType.SICKLEAVE,
+                FiniteDateRange(start, end),
+            ),
+        )
+
+        // Both days have only the used category with the new type
+        val absences = db.read { tx ->
+            tx.getAbsencesOfChildByRange(child.id, DateRange(start, end))
+        }
+        assertEquals(
+            setOf(
+                Triple(start, AbsenceCategory.BILLABLE, AbsenceType.SICKLEAVE),
+                Triple(end, AbsenceCategory.BILLABLE, AbsenceType.SICKLEAVE),
+            ),
+            absences.map { Triple(it.date, it.category, it.absenceType) }.toSet(),
+        )
     }
 
     @Test
