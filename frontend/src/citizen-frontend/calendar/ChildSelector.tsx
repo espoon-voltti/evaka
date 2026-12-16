@@ -34,8 +34,8 @@ const useChildPlacementValidation = (rangeEnd?: LocalDate) =>
   useCallback(
     (child: ReservationChild) =>
       (rangeEnd &&
-        child.upcomingPlacementStartDate !== null &&
-        child.upcomingPlacementStartDate.isAfter(rangeEnd)) ??
+        child.currentOrNextPlacement !== null &&
+        child.currentOrNextPlacement.startDate.isAfter(rangeEnd)) ??
       false,
     [rangeEnd]
   )
@@ -113,10 +113,8 @@ export default React.memo(function ChildSelector({
               key={child.id}
               message={t.calendar.infoToast.childStartsInfo(
                 formatPersonName(child, 'FirstFirst'),
-                child.upcomingPlacementStartDate
-                  ? child.upcomingPlacementStartDate.format()
-                  : '',
-                child.upcomingPlacementUnitName ?? ''
+                child.currentOrNextPlacement?.startDate.format() ?? '',
+                child.currentOrNextPlacement?.unitName ?? ''
               )}
             />
           </InfoBoxWrapper>

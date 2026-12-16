@@ -20,6 +20,7 @@ import evaka.core.shared.dev.DevPersonType
 import evaka.core.shared.dev.DevPlacement
 import evaka.core.shared.dev.DevReservation
 import evaka.core.shared.dev.insert
+import evaka.core.shared.domain.DateRange
 import evaka.core.shared.domain.FiniteDateRange
 import evaka.core.shared.domain.HelsinkiDateTime
 import evaka.core.shared.domain.MockEvakaClock
@@ -332,6 +333,113 @@ class AbsenceControllerIntegrationTest : FullApplicationTest(resetDbBeforeEach =
         )
 
         assertEquals(emptyList<Reservation>(), getAllReservations())
+    }
+
+    @Test
+    fun `absences and holiday reservations are not added to not-yet-reservable holiday period`() {
+        // child1 has a placement when the holiday reservations are open, child2 starts later
+        val child2 = DevPerson()
+        val openPeriodDate = today.plusDays(49)
+        val notYetReservableDate1 = today.plusDays(50)
+        val notYetReservableDate2 = today.plusDays(51)
+        db.transaction { tx ->
+            tx.execute {
+                sql(
+                    "UPDATE daycare SET enabled_pilot_features = '{RESERVATIONS}' WHERE id = ${bind(daycare.id)}",
+                )
+            }
+            tx.insert(child2, DevPersonType.CHILD)
+            tx.insert(
+                DevPlacement(
+                    childId = child2.id,
+                    unitId = daycare.id,
+                    startDate = today.plusDays(40),
+                    endDate = today.plusYears(1),
+                ),
+            )
+            tx.insertHolidayPeriod(
+                period = FiniteDateRange(openPeriodDate, openPeriodDate),
+                reservationsOpenOn = today,
+                reservationDeadline = today,
+            )
+            tx.insertHolidayPeriod(
+                period = FiniteDateRange(notYetReservableDate1, notYetReservableDate2),
+                reservationsOpenOn = today.plusDays(1),
+                reservationDeadline = today.plusDays(2),
+            )
+            tx.insert(
+                DevReservation(
+                    childId = child1.id,
+                    date = notYetReservableDate1,
+                    startTime = LocalTime.of(8, 0),
+                    endTime = LocalTime.of(16, 0),
+                    createdBy = employee.evakaUserId,
+                ),
+            )
+            tx.insert(
+                DevAbsence(
+                    childId = child1.id,
+                    date = notYetReservableDate2,
+                    absenceCategory = AbsenceCategory.BILLABLE,
+                ),
+            )
+        }
+        val absenceDates = { childId: ChildId ->
+            db.read { tx ->
+                tx.getAbsencesOfChildByRange(childId, DateRange(today, null)).map { it.date }
+            }
+        }
+
+        // The not-yet-reservable day is skipped for child1 only
+        upsertAbsences(
+            listOf(
+                    child1.id to openPeriodDate,
+                    child1.id to notYetReservableDate1,
+                    child2.id to notYetReservableDate1,
+                )
+                .map { (childId, date) ->
+                    AbsenceUpsert(
+                        childId = childId,
+                        date = date,
+                        absenceType = AbsenceType.OTHER_ABSENCE,
+                        category = AbsenceCategory.BILLABLE,
+                    )
+                },
+        )
+
+        assertEquals(listOf(openPeriodDate, notYetReservableDate2), absenceDates(child1.id))
+        assertEquals(listOf(notYetReservableDate1), absenceDates(child2.id))
+
+        // Removing the absence adds a holiday reservation for child2 only
+        addPresences(
+            listOf(child1.id, child2.id).map { childId ->
+                Presence(
+                    childId = childId,
+                    date = notYetReservableDate2,
+                    category = AbsenceCategory.BILLABLE,
+                )
+            },
+        )
+
+        assertEquals(listOf(openPeriodDate), absenceDates(child1.id))
+        assertEquals(
+            listOf(
+                    Reservation(
+                        childId = child1.id,
+                        date = notYetReservableDate1,
+                        startTime = LocalTime.of(8, 0),
+                        endTime = LocalTime.of(16, 0),
+                    ),
+                    Reservation(
+                        childId = child2.id,
+                        date = notYetReservableDate2,
+                        startTime = null,
+                        endTime = null,
+                    ),
+                )
+                .sortedBy { it.childId.raw },
+            getAllReservations().sortedBy { it.childId.raw },
+        )
     }
 
     @Test

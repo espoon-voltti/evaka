@@ -321,6 +321,9 @@ export function formDataToApiData(
     (s) => s.selected
   )
 
+  const guardianPhone = form.contactInfo.guardianPhone.trim()
+  const otherGuardianPhone = form.contactInfo.otherGuardianPhone.trim()
+
   return {
     child: {
       futureAddress: form.contactInfo.childFutureAddressExists
@@ -349,7 +352,7 @@ export function formDataToApiData(
               : form.contactInfo.guardianMoveDate
           }
         : null,
-      phoneNumber: form.contactInfo.guardianPhone,
+      phoneNumber: guardianPhone,
       email: form.contactInfo.guardianEmail
     },
     secondGuardian:
@@ -357,7 +360,7 @@ export function formDataToApiData(
         ? type !== 'CLUB' && form.contactInfo.otherGuardianExists
           ? {
               agreementStatus: form.contactInfo.otherGuardianAgreementStatus,
-              phoneNumber: form.contactInfo.otherGuardianPhone,
+              phoneNumber: otherGuardianPhone,
               email: form.contactInfo.otherGuardianEmail
             }
           : null
@@ -369,7 +372,7 @@ export function formDataToApiData(
                 form.contactInfo.otherGuardianAgreementStatus ?? 'NOT_AGREED',
               phoneNumber:
                 form.contactInfo.otherGuardianAgreementStatus === 'NOT_AGREED'
-                  ? form.contactInfo.otherGuardianPhone
+                  ? otherGuardianPhone
                   : '',
               email:
                 form.contactInfo.otherGuardianAgreementStatus === 'NOT_AGREED'

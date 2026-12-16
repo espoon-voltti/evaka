@@ -48,6 +48,8 @@ const admin = await Fixture.employee().admin().save()
 const supervisor = await Fixture.employee().unitSupervisor(daycare.id).save()
 ```
 
+`fixtures.ts` also exports ready-made objects, such as `testDaycare`, `testAdult` and `testChild`. Many specs use them. Don't use them in new tests: create the data that the test needs with the builders.
+
 ## Mocked Time
 
 Set `mockedTime` via `test.use()` to control what time the browser and frontend see for all tests in a describe block:
@@ -76,6 +78,8 @@ await execSimpleApplicationActions(
 ```
 
 Open a new page with a different time when a test needs to observe how the UI looks at multiple points in time.
+
+Take the dates that a test needs from the mocked time, for example `mockedNow.toLocalDate()`. Don't call `LocalDate.todayInSystemTz()`, `LocalDate.todayInHelsinkiTz()` or `HelsinkiDateTime.now()` in a test. They read the real clock of the test process, while the browser sees the mocked time. Some specs still call them.
 
 ## Login
 

@@ -76,6 +76,19 @@ class HolidayPeriodTest {
     }
 
     @Test
+    fun `reservations open after the deadline - no effect`() {
+        assertEquals(
+            null,
+            holidayPeriod
+                .copy(
+                    reservationsOpenOn =
+                        reservationDeadline.plusDays(calendarOpenBeforePlacementDays + 1L),
+                )
+                .effect(reservationDeadline, listOf(wholeYear), calendarOpenBeforePlacementDays),
+        )
+    }
+
+    @Test
     fun `no placements - no effect`() {
         assertEquals(
             null,

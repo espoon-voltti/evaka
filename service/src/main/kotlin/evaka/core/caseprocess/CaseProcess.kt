@@ -199,12 +199,6 @@ fun Database.Read.getCaseProcessByVoucherValueDecisionId(
         ?.let { processId -> getCaseProcess(processId) }
 }
 
-/** Applications own their case process exclusively, so it always goes with them. */
-fun Database.Transaction.deleteCaseProcesses(processIds: List<CaseProcessId>) {
-    if (processIds.isEmpty()) return
-    execute { sql("DELETE FROM case_process WHERE id = ANY(${bind(processIds)})") }
-}
-
 fun Database.Read.getChildDocumentCaseProcessId(documentId: ChildDocumentId): CaseProcessId? =
     createQuery {
         sql("SELECT process_id FROM child_document WHERE id = ${bind(documentId)}")

@@ -4,7 +4,6 @@
 
 package evaka.core.document.childdocument
 
-import evaka.core.caseprocess.deleteOrphanedCaseProcesses
 import evaka.core.document.ChildDocumentType
 import evaka.core.employee.Employee
 import evaka.core.shared.CaseProcessId
@@ -17,13 +16,11 @@ import evaka.core.shared.EmployeeId
 import evaka.core.shared.EvakaUserId
 import evaka.core.shared.GroupId
 import evaka.core.shared.PersonId
-import evaka.core.shared.SfiMessageId
 import evaka.core.shared.auth.AuthenticatedUser
 import evaka.core.shared.auth.UserRole
 import evaka.core.shared.db.Database
 import evaka.core.shared.db.Predicate
 import evaka.core.shared.db.PredicateSql
-import evaka.core.shared.db.SqlBuilder
 import evaka.core.shared.domain.Conflict
 import evaka.core.shared.domain.DateRange
 import evaka.core.shared.domain.HelsinkiDateTime
@@ -859,125 +856,3 @@ fun Database.Read.getChildDocumentsEligibleForArchival(
     )
 }
     .toList<ChildDocumentId>()
-
-data class DeletedChildDocument(
-    val documentId: ChildDocumentId,
-    val decisionId: ChildDocumentDecisionId?,
-    val processId: CaseProcessId?,
-    val documentKeys: List<String>,
-    val sfiMessageIds: List<SfiMessageId>,
-)
-
-/**
- * Whether a child document has passed its retention period and is not attached to another document,
- * which keeps it as long as that document. Spans both child_document and document_template, so the
- * table aliases are given explicitly.
- */
-private fun expiredChildDocumentPredicate(
-    document: String,
-    template: String,
-    now: SqlBuilder.Binding,
-    today: SqlBuilder.Binding,
-) =
-    """
-(NOT coalesce((SELECT dp.archive_externally FROM document_process dp WHERE dp.id = $template.process_id), FALSE) OR $document.archived_at IS NOT NULL)
-  AND CASE $template.deletion_retention_basis
-    WHEN 'STATUS_TRANSITION' THEN
-        $document.status_modified_at + make_interval(days => $template.deletion_retention_days) <= $now
-    WHEN 'PLACEMENT_END' THEN
-        (SELECT MAX(p.end_date) FROM placement p WHERE p.child_id = $document.child_id)
-            + make_interval(days => $template.deletion_retention_days) <= $today
-  END
-  AND NOT EXISTS (SELECT FROM child_document_attachment a WHERE a.attached_document_id = $document.id)
-  AND NOT EXISTS (
-    SELECT FROM child_document_published_version v
-    JOIN child_document_published_version_attachment pa ON pa.attached_version_id = v.id
-    WHERE v.child_document_id = $document.id
-  )
-"""
-
-fun Database.Transaction.deleteExpiredChildDocuments(
-    now: HelsinkiDateTime,
-    limit: Int? = null,
-): List<DeletedChildDocument> {
-    val today = now.toLocalDate()
-
-    val deletableRows = createQuery {
-        sql(
-            """
-WITH del_batch AS (
-    SELECT cd.id
-    FROM child_document cd
-    JOIN document_template dt ON dt.id = cd.template_id
-    WHERE ${expiredChildDocumentPredicate("cd", "dt", bind(now), bind(today))}
-      -- documents of one case process are kept until the whole case has expired, so that the
-      -- proof of an already deleted document is never lost from a case that is still retained
-      AND (cd.process_id IS NULL OR NOT EXISTS (
-        SELECT 1
-        FROM child_document sib
-        JOIN document_template sdt ON sdt.id = sib.template_id
-        WHERE sib.process_id = cd.process_id AND sib.id <> cd.id
-          AND NOT coalesce(${expiredChildDocumentPredicate("sib", "sdt", bind(now), bind(today))}, FALSE)
-      ))
-    FOR UPDATE OF cd
-    ${if (limit != null) "LIMIT ${bind(limit)}" else ""}
-)
-SELECT
-    cd.id AS document_id,
-    cd.decision_id,
-    cd.process_id,
-    COALESCE(
-        array_agg(DISTINCT v.document_key) FILTER (WHERE v.document_key IS NOT NULL),
-        '{}'
-    ) AS document_keys,
-    COALESCE(
-        array_agg(DISTINCT sm.id) FILTER (WHERE sm.id IS NOT NULL),
-        '{}'
-    ) AS sfi_message_ids
-FROM del_batch
-JOIN child_document cd ON cd.id = del_batch.id
-LEFT JOIN child_document_published_version v ON v.child_document_id = cd.id
-LEFT JOIN sfi_message sm ON sm.document_id = cd.id
-GROUP BY cd.id
-""",
-        )
-    }
-        .toList<DeletedChildDocument>()
-
-    val deletableIds = deletableRows.map { it.documentId }
-    val deletableDecisionIds = deletableRows.mapNotNull { it.decisionId }
-    val deletableProcessIds = deletableRows.mapNotNull { it.processId }
-    val deletableSfiMessageIds = deletableRows.flatMap { it.sfiMessageIds }
-
-    if (deletableIds.isNotEmpty()) {
-        execute {
-            sql("DELETE FROM child_document_read WHERE document_id = ANY(${bind(deletableIds)})")
-        }
-        deleteAttachmentsOfChildDocuments(deletableIds)
-        execute {
-            sql(
-                "DELETE FROM child_document_published_version WHERE child_document_id = ANY(${bind(deletableIds)})",
-            )
-        }
-        if (deletableSfiMessageIds.isNotEmpty()) {
-            execute {
-                sql(
-                    "DELETE FROM sfi_message_event WHERE message_id = ANY(${bind(deletableSfiMessageIds)})",
-                )
-            }
-            execute {
-                sql("DELETE FROM sfi_message WHERE id = ANY(${bind(deletableSfiMessageIds)})")
-            }
-        }
-        execute { sql("DELETE FROM child_document WHERE id = ANY(${bind(deletableIds)})") }
-        deleteChildDocumentDecisions(deletableDecisionIds)
-        deleteOrphanedCaseProcesses(deletableProcessIds)
-    }
-
-    return deletableRows
-}
-
-fun Database.Transaction.deleteChildDocumentDecisions(decisionIds: List<ChildDocumentDecisionId>) {
-    if (decisionIds.isEmpty()) return
-    execute { sql("DELETE FROM child_document_decision WHERE id = ANY(${bind(decisionIds)})") }
-}

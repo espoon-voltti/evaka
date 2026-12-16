@@ -636,6 +636,7 @@ class MessageController(
     data class PostMessageBody(
         val title: String,
         val content: String,
+        val contentAnnotations: List<MessageContentAnnotation> = emptyList(),
         val type: MessageType,
         val urgent: Boolean,
         val sensitive: Boolean,
@@ -772,6 +773,7 @@ class MessageController(
                                     content = body.content,
                                     urgent = body.urgent,
                                     sensitive = body.sensitive,
+                                    contentAnnotations = body.contentAnnotations,
                                 ),
                             recipients = body.recipients,
                             recipientNames = body.recipientNames,

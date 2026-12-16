@@ -2492,7 +2492,16 @@ export const sv: typeof fi = {
         nekkuCustomerNumberTitle: 'Nekku-matbeställningarnas kundnummer'
       },
       nekkuOrderModal: {
-        title: 'Nekku-matbeställning'
+        title: 'Nekku-matbeställning',
+        errors: {
+          orderFreeze:
+            'Ingen beställning kan göras för den här dagen, eftersom Nekku-beställningarna är frysta.',
+          groupNotOpen:
+            'Gruppen är inte öppen den här dagen, eller gruppen har inget Nekku-kundnummer.',
+          notOperationDate: 'Dagen är inte en verksamhetsdag för gruppen.',
+          noCustomerType:
+            'Med gruppens Nekku-kundnummer kan inga måltider beställas för den här dagen.'
+        }
       },
       startDate: 'Grundad',
       endDate: 'Sista verksamhetsdag',
@@ -2587,6 +2596,7 @@ export const sv: typeof fi = {
         dateRange: 'Reservationens giltighet',
         dateRangeLabel: 'Gör reservation för dagar',
         missingDateRange: 'Välj dagar att reservera',
+        notYetReservable: 'Anteckningar kan ännu inte göras',
         repetition: 'Typ eller återkommande',
         times: 'Klockslag',
         businessDays: 'Må-Fr',
@@ -4948,7 +4958,16 @@ export const sv: typeof fi = {
       setFolder: 'Flytta till mapp',
       deleteDraft: 'Kassera utkast',
       send: 'Skicka',
-      sending: 'Skickar'
+      sending: 'Skickar',
+      link: {
+        title: 'Länk',
+        text: 'Text som visas',
+        url: 'Länkens adress',
+        invalidUrl:
+          'Adressen ska börja med https:// eller http:// och vara högst 2048 tecken',
+        misleadingText:
+          'Texten som visas kan inte vara en annan adress än länkens adress'
+      }
     }
   },
   pinCode: {
@@ -5322,6 +5341,13 @@ export const sv: typeof fi = {
     period: 'Period',
     reservationsOpenOn: 'Enkäten öppnas',
     reservationDeadline: 'Bokningarnas tidsfrist',
+    notYetReservable: {
+      intro:
+        'Nya anteckningar sparas inte för följande semesterperioder, eftersom anmälan till dem ännu inte har öppnats:',
+      reservationsOpenOn: (date: LocalDate) =>
+        `anmälan öppnas ${date.format()}`,
+      existingCanBeRemoved: 'Befintliga anteckningar kan tas bort.'
+    },
     clearingAlert:
       'Kommuninvånarnas redan gjorda bokningar rensas från den valda perioden',
     confirmLabel:

@@ -30,7 +30,7 @@ class VtjComparisonTest {
     }
 
     @Test
-    fun `a blank address field equals a missing one`() {
+    fun `a blank field equals a missing one`() {
         assertEquals(
             emptyList(),
             compareVtjPersons(
@@ -38,11 +38,80 @@ class VtjComparisonTest {
                 person.copy(residentialAddress = null),
             ),
         )
+        assertEquals(
+            emptyList(),
+            compareVtjPersons(
+                person.copy(residenceCode = "", nativeLanguage = NativeLanguage(code = "")),
+                person.copy(residenceCode = null, nativeLanguage = null),
+            ),
+        )
+    }
+
+    @Test
+    fun `a Swedish post office name that only SOAP has is not a difference`() {
+        val address = PersonAddress("PL 12", "65101", "VAASA")
+        fun withMailingAddress(address: PersonAddress) =
+            person.copy(
+                mailingAddressPeriods =
+                    listOf(
+                        MailingAddressPeriod(
+                            AddressPeriodType.MAILING,
+                            DateRange(LocalDate.of(2026, 1, 1), null),
+                            address,
+                        ),
+                    ),
+            )
+
+        assertEquals(
+            emptyList(),
+            compareVtjPersons(
+                withMailingAddress(address.copy(postOfficeSe = "VASA")),
+                withMailingAddress(address),
+            ),
+        )
+    }
+
+    @Test
+    fun `a residence code that only SOAP has is a difference only when there is a domestic address`() {
+        val soap = person.copy(residenceCode = "900000046J1B023 ")
+
+        assertEquals(
+            listOf("residenceCode"),
+            compareVtjPersons(soap, person.copy(residenceCode = null)).map { it.field },
+        )
+
+        // A person who has moved abroad
+        assertEquals(
+            emptyList(),
+            compareVtjPersons(
+                soap.copy(residentialAddress = null),
+                person.copy(residentialAddress = null, residenceCode = null),
+            ),
+        )
+
+        // A street address on one side only is not a move abroad
+        val withoutStreet = PersonAddress("", "02100", "Espoo")
+        assertEquals(
+            listOf("residentialAddress.streetAddress", "residenceCode"),
+            compareVtjPersons(
+                    soap.copy(residentialAddress = withoutStreet),
+                    person.copy(residenceCode = null),
+                )
+                .map { it.field },
+        )
+        assertEquals(
+            listOf("residentialAddress.streetAddress", "residenceCode"),
+            compareVtjPersons(
+                    soap,
+                    person.copy(residentialAddress = withoutStreet, residenceCode = null),
+                )
+                .map { it.field },
+        )
     }
 
     @Test
     fun `a text difference has the masks and tells if only the case or the spaces differ`() {
-        val dvv =
+        val mutpa =
             person.copy(
                 residentialAddress = PersonAddress("Kamreerintie 4 A 009", "02100", "ESPOO"),
             )
@@ -70,13 +139,13 @@ class VtjComparisonTest {
                     ),
                 ),
             ),
-            compareVtjPersons(person, dvv),
+            compareVtjPersons(person, mutpa),
         )
     }
 
     @Test
     fun `codes are logged as such and dates as the difference in days`() {
-        val dvv =
+        val mutpa =
             person.copy(
                 nativeLanguage = NativeLanguage(code = "98"),
                 dateOfDeath = LocalDate.of(2026, 1, 10),
@@ -93,7 +162,7 @@ class VtjComparisonTest {
                     mapOf("kind" to "DATE", "missing" to "SOAP", "days" to null),
                 ),
             ),
-            compareVtjPersons(person, dvv),
+            compareVtjPersons(person, mutpa),
         )
         assertEquals(
             listOf(
@@ -112,7 +181,7 @@ class VtjComparisonTest {
     @Test
     fun `with restricted details on either side, a difference has only the field name`() {
         val soap = person.copy(restrictedDetails = RestrictedDetails(enabled = true))
-        val dvv =
+        val mutpa =
             soap.copy(
                 residentialAddress = null,
                 municipalityOfResidence = "Vantaa",
@@ -127,9 +196,9 @@ class VtjComparisonTest {
                 "municipalityOfResidence",
                 "municipalityOfResidenceCode",
             ),
-            compareVtjPersons(soap, dvv).map { it.field },
+            compareVtjPersons(soap, mutpa).map { it.field },
         )
-        assertEquals(emptyMap(), compareVtjPersons(soap, dvv).first().details)
+        assertEquals(emptyMap(), compareVtjPersons(soap, mutpa).first().details)
     }
 
     @Test

@@ -172,6 +172,11 @@ export default class ApplicationEditView {
     await this.#applicantEmail.fill(email)
   }
 
+  async assertApplicantPhone(phone: string) {
+    await this.#sections.open('contactInfo')
+    await expect(this.#applicantPhone).toHaveValue(phone)
+  }
+
   async setUrgent() {
     if (await this.#urgentCheckbox.checked) {
       return
@@ -219,6 +224,11 @@ export default class ApplicationEditView {
     await this.#secondGuardianToggle.check()
     await this.#secondGuardianPhone.fill(phone)
     await this.#secondGuardianEmail.fill(email)
+  }
+
+  async assertSecondGuardianPhone(phone: string) {
+    await this.#sections.open('contactInfo')
+    await expect(this.#secondGuardianPhone).toHaveValue(phone)
   }
 
   async setGuardianAgreementStatus(

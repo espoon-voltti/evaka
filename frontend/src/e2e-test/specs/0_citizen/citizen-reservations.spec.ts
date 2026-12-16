@@ -7,7 +7,10 @@ import zip from 'lodash/zip'
 import type { FeatureFlags } from 'lib-common/feature-flags'
 import FiniteDateRange from 'lib-common/finite-date-range'
 import type { PlacementType } from 'lib-common/generated/api-types/placement'
-import type { DaycareId } from 'lib-common/generated/api-types/shared'
+import type {
+  DaycareId,
+  PlacementId
+} from 'lib-common/generated/api-types/shared'
 import type HelsinkiDateTime from 'lib-common/helsinki-date-time'
 import { evakaUserId } from 'lib-common/id-type'
 import LocalDate from 'lib-common/local-date'
@@ -31,7 +34,8 @@ import {
 import {
   createDefaultServiceNeedOptions,
   getAbsences,
-  resetServiceState
+  resetServiceState,
+  terminatePlacement
 } from '../../generated/api-clients'
 import type { DevPerson } from '../../generated/api-types'
 import CitizenNotificationsPage from '../../pages/citizen/citizen-app-notifications'
@@ -72,6 +76,7 @@ async function openCalendarPage(
 for (const env of ['desktop', 'mobile'] as const) {
   test.describe(`Citizen attendance reservations (${env})`, () => {
     let children: DevPerson[]
+    let placementIds: PlacementId[]
 
     test.beforeEach(async () => {
       await resetServiceState()
@@ -93,6 +98,7 @@ for (const env of ['desktop', 'mobile'] as const) {
         daycareId: testDaycare.id
       }).save()
 
+      placementIds = []
       for (const [child, placementType] of zip(children, placementTypes)) {
         const placement = await Fixture.placement({
           childId: child!.id,
@@ -101,6 +107,7 @@ for (const env of ['desktop', 'mobile'] as const) {
           endDate: today.addYears(1),
           type: placementType
         }).save()
+        placementIds.push(placement.id)
         await Fixture.groupPlacement({
           daycareGroupId: group.id,
           daycarePlacementId: placement.id,
@@ -232,6 +239,98 @@ for (const env of ['desktop', 'mobile'] as const) {
         }
         date = date.addDays(1)
       }
+      await expect(
+        reservationsModal.notYetReservableHolidayPeriodsInfo
+      ).toBeVisible()
+    })
+
+    test('Citizen is informed that absences are not saved on not-yet-open holiday periods', async ({
+      newEvakaPage
+    }) => {
+      const periodForAllChildren = new FiniteDateRange(
+        today.addDays(35),
+        today.addDays(41)
+      )
+      await Fixture.holidayPeriod({
+        period: periodForAllChildren,
+        reservationsOpenOn: today.addDays(1),
+        reservationDeadline: today.addDays(1)
+      }).save()
+
+      // The placement of one child ends before the reservations of the second period open
+      const periodForSomeChildren = new FiniteDateRange(
+        today.addDays(70),
+        today.addDays(76)
+      )
+      await Fixture.holidayPeriod({
+        period: periodForSomeChildren,
+        reservationsOpenOn: today.addDays(60),
+        reservationDeadline: today.addDays(60)
+      }).save()
+      await terminatePlacement({
+        body: {
+          placementId: placementIds[children.indexOf(testChild2)],
+          endDate: today.addDays(50),
+          terminationRequestedDate: null,
+          terminatedBy: null
+        }
+      })
+
+      const calendarPage = await openCalendarPage(newEvakaPage, env)
+
+      const absencesModal = await calendarPage.openAbsencesModal()
+      await absencesModal.toggleChildren([testChild])
+      await absencesModal.selectDates(
+        new FiniteDateRange(
+          periodForAllChildren.start.subDays(7),
+          periodForAllChildren.start.subDays(1)
+        )
+      )
+      await expect(
+        absencesModal.notYetReservableHolidayPeriodsInfo
+      ).toBeHidden()
+
+      // Both periods are listed, the second one only with the child it affects
+      await absencesModal.selectDates(
+        new FiniteDateRange(
+          periodForAllChildren.start,
+          periodForSomeChildren.start
+        )
+      )
+      await expect(
+        absencesModal.notYetReservableHolidayPeriodsInfo
+      ).toContainText(`${periodForAllChildren.format()} –`)
+      await expect(
+        absencesModal.notYetReservableHolidayPeriodsInfo
+      ).toContainText(`${periodForSomeChildren.format()} (Jari-Petteri) –`)
+    })
+
+    test('Absence marked by staff is shown on not-yet-open holiday period', async ({
+      newEvakaPage
+    }) => {
+      const absenceDate = today.addDays(7)
+      const opens = today.addDays(1)
+      await Fixture.holidayPeriod({
+        period: new FiniteDateRange(absenceDate, absenceDate),
+        reservationsOpenOn: opens,
+        reservationDeadline: opens
+      }).save()
+      const employee = await Fixture.employee().staff(testDaycare.id).save()
+      await Fixture.absence({
+        childId: testChild.id,
+        date: absenceDate,
+        modifiedBy: evakaUserId(employee.id)
+      }).save()
+
+      const calendarPage = await openCalendarPage(newEvakaPage, env)
+      // Only the child with the absence differs from the not-yet-open day
+      await calendarPage.assertDay(absenceDate, [
+        {
+          childIds: [testChild2.id, testChildRestricted.id],
+          text: `Ilmoittautuminen avataan ${opens.format()}`
+        },
+        { childIds: [testChild.id], text: 'Poissa' }
+      ])
     })
 
     test('Citizen creates a repeating reservation and then marks an absence for one child', async ({

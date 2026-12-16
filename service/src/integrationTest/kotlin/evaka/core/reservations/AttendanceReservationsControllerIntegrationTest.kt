@@ -8,6 +8,7 @@ import evaka.core.FullApplicationTest
 import evaka.core.absence.AbsenceCategory
 import evaka.core.absence.AbsenceType
 import evaka.core.absence.ChildServiceNeedInfo
+import evaka.core.absence.getAbsencesOfChildByRange
 import evaka.core.assistance.AssistanceFactorUpdate
 import evaka.core.assistance.insertAssistanceFactor
 import evaka.core.clubTerms
@@ -23,6 +24,7 @@ import evaka.core.preschoolTerm2020
 import evaka.core.preschoolTerm2021
 import evaka.core.serviceneed.ShiftCareType
 import evaka.core.serviceneed.insertServiceNeed
+import evaka.core.shared.AttendanceReservationId
 import evaka.core.shared.ChildAttendanceId
 import evaka.core.shared.ChildId
 import evaka.core.shared.DaycareId
@@ -1625,6 +1627,127 @@ class AttendanceReservationsControllerIntegrationTest :
                 ),
             )
         }
+    }
+
+    @Test
+    fun `post child date presence - not-yet-reservable holiday period keeps the existing markings when something new is sent`() {
+        val reservation =
+            DevReservation(
+                childId = child1.id,
+                date = thu,
+                startTime = LocalTime.of(9, 0),
+                endTime = LocalTime.of(17, 0),
+                createdBy = employee.evakaUserId,
+            )
+        val eveningReservation =
+            reservation.copy(
+                id = AttendanceReservationId(UUID.randomUUID()),
+                startTime = LocalTime.of(18, 0),
+                endTime = LocalTime.of(19, 0),
+            )
+        db.transaction { tx ->
+            tx.insert(
+                DevPlacement(
+                    type = PlacementType.PRESCHOOL_DAYCARE,
+                    childId = child1.id,
+                    unitId = daycare.id,
+                    startDate = mon,
+                    endDate = fri,
+                ),
+            )
+            tx.insert(
+                DevHolidayPeriod(
+                    period = FiniteDateRange(thu, thu),
+                    reservationsOpenOn = tue,
+                    reservationDeadline = tue,
+                ),
+            )
+            tx.insert(reservation)
+            tx.insert(eveningReservation)
+            tx.insert(
+                DevAbsence(
+                    childId = child1.id,
+                    date = thu,
+                    absenceCategory = AbsenceCategory.BILLABLE,
+                ),
+            )
+        }
+        val reservationIds = {
+            db.read { tx ->
+                tx.createQuery {
+                        sql(
+                            "SELECT id FROM attendance_reservation WHERE child_id = ${bind(child1.id)}",
+                        )
+                    }
+                    .toSet<AttendanceReservationId>()
+            }
+        }
+        val absences = {
+            db.read { tx ->
+                tx.getAbsencesOfChildByRange(child1.id, DateRange(thu, thu)).map {
+                    it.category to it.absenceType
+                }
+            }
+        }
+
+        // Both reservations are removed and an absence is added in the other category
+        attendanceReservationController.postChildDatePresence(
+            dbInstance(),
+            AuthenticatedUser.Employee(employee.id, setOf(UserRole.STAFF)),
+            clock,
+            ChildDatePresence(
+                date = thu,
+                childId = child1.id,
+                unitId = daycare.id,
+                reservations = emptyList(),
+                attendances = emptyList(),
+                absenceBillable = AbsenceType.OTHER_ABSENCE,
+                absenceNonbillable = AbsenceType.OTHER_ABSENCE,
+            ),
+        )
+
+        assertEquals(setOf(reservation.id, eveningReservation.id), reservationIds())
+        assertEquals(listOf(AbsenceCategory.BILLABLE to AbsenceType.OTHER_ABSENCE), absences())
+
+        // The absence is removed and one reservation is changed
+        attendanceReservationController.postChildDatePresence(
+            dbInstance(),
+            AuthenticatedUser.Employee(employee.id, setOf(UserRole.STAFF)),
+            clock,
+            ChildDatePresence(
+                date = thu,
+                childId = child1.id,
+                unitId = daycare.id,
+                reservations =
+                    listOf(Reservation.Times(TimeRange(LocalTime.of(8, 0), LocalTime.of(16, 0)))),
+                attendances = emptyList(),
+                absenceBillable = null,
+                absenceNonbillable = null,
+            ),
+        )
+
+        assertEquals(setOf(reservation.id, eveningReservation.id), reservationIds())
+        assertEquals(listOf(AbsenceCategory.BILLABLE to AbsenceType.OTHER_ABSENCE), absences())
+
+        // Removing a reservation without adding anything is still allowed
+        attendanceReservationController.postChildDatePresence(
+            dbInstance(),
+            AuthenticatedUser.Employee(employee.id, setOf(UserRole.STAFF)),
+            clock,
+            ChildDatePresence(
+                date = thu,
+                childId = child1.id,
+                unitId = daycare.id,
+                reservations =
+                    listOf(Reservation.Times(TimeRange(LocalTime.of(9, 0), LocalTime.of(17, 0)))),
+                attendances = emptyList(),
+                absenceBillable = AbsenceType.OTHER_ABSENCE,
+                absenceNonbillable = null,
+            ),
+        )
+
+        assertEquals(setOf(reservation.id), reservationIds())
+        assertEquals(listOf(AbsenceCategory.BILLABLE to AbsenceType.OTHER_ABSENCE), absences())
     }
 
     @Test

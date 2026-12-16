@@ -5,6 +5,7 @@
 package evaka.core.calendarevent
 
 import evaka.core.Audit
+import evaka.core.AuditContext
 import evaka.core.AuditId
 import evaka.core.backupcare.getBackupCareChildrenInGroup
 import evaka.core.daycare.domain.Language
@@ -20,6 +21,7 @@ import evaka.core.shared.CalendarEventTimeId
 import evaka.core.shared.ChildId
 import evaka.core.shared.DaycareId
 import evaka.core.shared.GroupId
+import evaka.core.shared.PersonId
 import evaka.core.shared.async.AsyncJob
 import evaka.core.shared.async.AsyncJobRunner
 import evaka.core.shared.auth.AuthenticatedUser
@@ -196,6 +198,12 @@ class CalendarEventController(
         clock: EvakaClock,
         @RequestBody body: CalendarEventForm,
     ): CalendarEventId {
+        val audit =
+            AuditContext()
+                .add(body.unitId)
+                .add(body.tree.orEmpty().keys)
+                .add(body.tree.orEmpty().values.filterNotNull().flatten())
+                .observeDate(body.period.start)
         val eventId = db.connect { dbc ->
             dbc.transaction { tx ->
                 accessControl.requirePermissionFor(
@@ -206,47 +214,17 @@ class CalendarEventController(
                     body.unitId,
                 )
 
-                if (body.tree != null) {
-                    accessControl.requirePermissionFor(
-                        tx,
-                        user,
-                        clock,
-                        Action.Group.CREATE_CALENDAR_EVENT,
-                        body.tree.keys,
-                    )
+                validateAttendeeTree(tx, body.unitId, body.tree, body.period)
 
-                    val unitGroupIds =
-                        tx.getDaycareGroups(body.unitId, body.period.start, body.period.end)
-
-                    if (
-                        body.tree.keys.any { groupId ->
-                            !unitGroupIds.any { unitGroup -> unitGroup.id == groupId }
-                        }
-                    ) {
-                        throw BadRequest("Group ID is not of the specified unit's")
-                    }
-
-                    body.tree.forEach { (groupId, childIds) ->
-                        if (childIds != null) {
-                            val groupChildIds = tx.getGroupPlacementChildren(groupId, body.period)
-                            val backupCareChildren =
-                                tx.getBackupCareChildrenInGroup(body.unitId, groupId, body.period)
-
-                            if (
-                                childIds.any {
-                                    !groupChildIds.contains(it) && !backupCareChildren.contains(it)
-                                }
-                            ) {
-                                throw BadRequest("Child is not placed into the selected group")
-                            }
-                        }
+                tx.createCalendarEvent(body, clock.now(), user.evakaUserId).also { eventId ->
+                    audit.add(eventId)
+                    if (body.eventType == CalendarEventType.DISCUSSION_SURVEY) {
+                        planDiscussionSurveyNotifications(tx, clock.now(), eventId)
                     }
                 }
-
-                tx.createCalendarEvent(body, clock.now(), user.evakaUserId)
             }
         }
-        Audit.CalendarEventCreate.log(targetId = AuditId(body.unitId), objectId = AuditId(eventId))
+        audit.log(Audit.CalendarEventCreate, clock)
         return eventId
     }
 
@@ -257,6 +235,7 @@ class CalendarEventController(
         clock: EvakaClock,
         @PathVariable id: CalendarEventId,
     ): CalendarEvent {
+        val audit = AuditContext().add(id)
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -266,10 +245,11 @@ class CalendarEventController(
                         Action.CalendarEvent.READ,
                         id,
                     )
-                    tx.getCalendarEventById(id) ?: throw NotFound()
+                    tx.getCalendarEventById(id)?.also { audit.addCalendarEvent(it) }
+                        ?: throw NotFound()
                 }
             }
-            .also { Audit.CalendarEventRead.log(targetId = AuditId(id)) }
+            .also { audit.log(Audit.CalendarEventRead, clock) }
     }
 
     @DeleteMapping("/employee/calendar-event/{id}")
@@ -279,6 +259,7 @@ class CalendarEventController(
         clock: EvakaClock,
         @PathVariable id: CalendarEventId,
     ) {
+        val audit = AuditContext().add(id)
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -288,10 +269,17 @@ class CalendarEventController(
                         Action.CalendarEvent.DELETE,
                         id,
                     )
+                    tx.getCalendarEventById(id)?.also { event ->
+                        audit
+                            .addCalendarEvent(event)
+                            .addMeta("eventType", event.eventType)
+                            .addMeta("startDate", event.period.start)
+                            .addMeta("endDate", event.period.end)
+                    }
                     tx.deleteCalendarEvent(id)
                 }
             }
-            .also { Audit.CalendarEventDelete.log(targetId = AuditId(id)) }
+            .also { audit.log(Audit.CalendarEventDelete, clock) }
     }
 
     @PatchMapping("/employee/calendar-event/{id}")
@@ -302,6 +290,7 @@ class CalendarEventController(
         @PathVariable id: CalendarEventId,
         @RequestBody body: CalendarEventUpdateForm,
     ) {
+        val audit = AuditContext().add(id)
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -314,7 +303,7 @@ class CalendarEventController(
                     tx.updateCalendarEvent(id, clock.now(), user.evakaUserId, body)
                 }
             }
-            .also { Audit.CalendarEventUpdate.log(targetId = AuditId(id)) }
+            .also { audit.log(Audit.CalendarEventUpdate, clock) }
     }
 
     @PutMapping("/employee/calendar-event/{id}")
@@ -325,6 +314,11 @@ class CalendarEventController(
         @PathVariable id: CalendarEventId,
         @RequestBody body: CalendarEventUpdateForm,
     ) {
+        val audit =
+            AuditContext()
+                .add(id)
+                .add(body.tree.orEmpty().keys)
+                .add(body.tree.orEmpty().values.filterNotNull().flatten())
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -335,9 +329,17 @@ class CalendarEventController(
                         id,
                     )
                     val event = tx.getCalendarEventById(id) ?: throw NotFound()
+                    audit.add(event.unitId).observeDate(event.period.start)
+                    validateAttendeeTree(tx, event.unitId, body.tree, event.period)
+                    val isSurvey = event.eventType == CalendarEventType.DISCUSSION_SURVEY
+                    val notifiedParents =
+                        if (isSurvey)
+                            tx.getDiscussionSurveyRecipients(id).map { it.parentId }.toSet()
+                        else emptySet()
                     val current = tx.getCalendarEventChildIds(event.id)
                     val updated = resolveAttendeeChildIds(tx, event.unitId, body.tree, event.period)
                     val removed = current.minus(updated.toSet())
+                    audit.add(removed)
                     removed.forEach { childId ->
                         tx.freeCalendarEventTimeReservationsByChildAndEvent(
                             user,
@@ -349,9 +351,17 @@ class CalendarEventController(
                     tx.updateCalendarEvent(id, clock.now(), user.evakaUserId, body)
                     tx.deleteCalendarEventAttendees(id)
                     tx.createCalendarEventAttendees(id, event.unitId, body.tree)
+                    if (isSurvey) {
+                        planDiscussionSurveyNotifications(
+                            tx,
+                            clock.now(),
+                            id,
+                            skipParents = notifiedParents,
+                        )
+                    }
                 }
             }
-            .also { Audit.CalendarEventUpdate.log(targetId = AuditId(id)) }
+            .also { audit.log(Audit.CalendarEventUpdate, clock) }
     }
 
     @PostMapping("/employee/calendar-event/{id}/time")
@@ -362,6 +372,7 @@ class CalendarEventController(
         @PathVariable id: CalendarEventId,
         @RequestBody body: CalendarEventTimeForm,
     ): CalendarEventTimeId {
+        val audit = AuditContext().add(id).observeDate(body.date)
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -378,7 +389,10 @@ class CalendarEventController(
                     ) {
                         throw NotFound("No corresponding discussion survey found")
                     }
-                    val cetId = tx.createCalendarEventTime(id, body, clock.now(), user.evakaUserId)
+                    val cetId =
+                        tx.createCalendarEventTime(id, body, clock.now(), user.evakaUserId).also {
+                            audit.add(it)
+                        }
                     val updatedEvent =
                         tx.getCalendarEventById(id)
                             ?: throw NotFound("No corresponding discussion survey found")
@@ -392,7 +406,7 @@ class CalendarEventController(
                     cetId
                 }
             }
-            .also { Audit.CalendarEventTimeCreate.log(targetId = AuditId(id)) }
+            .also { audit.log(Audit.CalendarEventTimeCreate, clock) }
     }
 
     @DeleteMapping("/employee/calendar-event-time/{id}")
@@ -402,6 +416,7 @@ class CalendarEventController(
         clock: EvakaClock,
         @PathVariable id: CalendarEventTimeId,
     ) {
+        val audit = AuditContext().add(id)
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -415,10 +430,14 @@ class CalendarEventController(
                     val preUpdateEventTimeDetails =
                         tx.getDiscussionTimeDetailsByEventTimeId(id)
                             ?: throw BadRequest("Calendar event time not found")
+                    audit
+                        .add(listOfNotNull(preUpdateEventTimeDetails.eventTime.childId))
+                        .observeDate(preUpdateEventTimeDetails.eventTime.date)
 
                     val calendarEventId =
                         tx.getCalendarEventIdByTimeId(id)
                             ?: throw NotFound("No corresponding discussion survey found")
+                    audit.add(calendarEventId)
 
                     tx.deleteCalendarEventTime(id)
 
@@ -452,7 +471,7 @@ class CalendarEventController(
                     }
                 }
             }
-            .also { Audit.CalendarEventTimeDelete.log(targetId = AuditId(id)) }
+            .also { audit.log(Audit.CalendarEventTimeDelete, clock) }
     }
 
     @PostMapping("/employee/calendar-event/reservation")
@@ -462,6 +481,7 @@ class CalendarEventController(
         clock: EvakaClock,
         @RequestBody body: CalendarEventTimeEmployeeReservationForm,
     ) {
+        val audit = AuditContext().add(body.calendarEventTimeId).add(listOfNotNull(body.childId))
         return db.connect { dbc ->
             dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -479,6 +499,9 @@ class CalendarEventController(
                     val preUpdateEventTimeDetails =
                         tx.getDiscussionTimeDetailsByEventTimeId(body.calendarEventTimeId)
                             ?: throw BadRequest("Calendar event time not found")
+                    audit
+                        .add(listOfNotNull(preUpdateEventTimeDetails.eventTime.childId))
+                        .observeDate(preUpdateEventTimeDetails.eventTime.date)
 
                     tx.freeCalendarEventTimeReservation(user, clock.now(), body.calendarEventTimeId)
 
@@ -528,12 +551,7 @@ class CalendarEventController(
                         )
                     }
                 }
-                .also {
-                    Audit.CalendarEventTimeReservationUpdate.log(
-                        targetId = AuditId(body.calendarEventTimeId),
-                        objectId = body.childId?.let(AuditId::invoke),
-                    )
-                }
+                .also { audit.log(Audit.CalendarEventTimeReservationUpdate, clock) }
         }
     }
 
@@ -544,7 +562,8 @@ class CalendarEventController(
         clock: EvakaClock,
         @RequestBody body: CalendarEventTimeClearingForm,
     ) {
-        val removedIds = db.connect { dbc ->
+        val audit = AuditContext().add(body.calendarEventId).add(body.childId)
+        db.connect { dbc ->
             dbc.transaction { tx ->
                 accessControl.requirePermissionFor(
                     tx,
@@ -555,6 +574,9 @@ class CalendarEventController(
                 )
                 val eventTimesToRemove =
                     tx.getCalendarEventTimesByChildAndEvent(body.childId, body.calendarEventId)
+                audit
+                    .add(eventTimesToRemove.map { it.id })
+                    .observeDate(eventTimesToRemove.minOfOrNull { it.date })
                 accessControl.requirePermissionFor(
                     tx,
                     user,
@@ -591,14 +613,9 @@ class CalendarEventController(
                         },
                     runAt = clock.now(),
                 )
-                eventTimesToRemove.map { it.id }
             }
         }
-        Audit.CalendarEventChildTimesCancellation.log(
-            targetId = AuditId(body.calendarEventId),
-            objectId = AuditId(body.childId),
-            meta = mapOf("eventTimes" to removedIds),
-        )
+        audit.log(Audit.CalendarEventChildTimesCancellation, clock)
     }
 
     @GetMapping("/citizen/calendar-events")
@@ -872,6 +889,7 @@ class CalendarEventController(
         clock: EvakaClock,
         @RequestBody body: CalendarEventTimeCitizenReservationForm,
     ) {
+        val audit = AuditContext().add(body.calendarEventTimeId).add(body.childId)
         return db.connect { dbc ->
                 dbc.transaction { tx ->
                     accessControl.requirePermissionFor(
@@ -889,6 +907,7 @@ class CalendarEventController(
                     val eventTimeDetails =
                         tx.getDiscussionTimeDetailsByEventTimeId(body.calendarEventTimeId)
                             ?: throw BadRequest("Calendar event time not found")
+                    audit.observeDate(eventTimeDetails.eventTime.date)
 
                     val reserved =
                         tx.insertCalendarEventTimeReservation(
@@ -922,6 +941,7 @@ class CalendarEventController(
                                     language = Language.fi,
                                     calendarEventTime = finalEventTime,
                                     recipientId = it.id,
+                                    reservedByCitizen = true,
                                 )
                             } +
                                 groupDevices.map {
@@ -941,12 +961,7 @@ class CalendarEventController(
                     }
                 }
             }
-            .also {
-                Audit.CalendarEventTimeReservationCreate.log(
-                    targetId = AuditId(body.calendarEventTimeId),
-                    objectId = AuditId(body.childId),
-                )
-            }
+            .also { audit.log(Audit.CalendarEventTimeReservationCreate, clock) }
     }
 
     @DeleteMapping("/citizen/calendar-event/reservation")
@@ -957,6 +972,7 @@ class CalendarEventController(
         @RequestParam calendarEventTimeId: CalendarEventTimeId,
         @RequestParam childId: ChildId,
     ) {
+        val audit = AuditContext().add(calendarEventTimeId).add(childId)
         val body = CalendarEventTimeCitizenReservationForm(calendarEventTimeId, childId)
         db.connect { dbc ->
                 dbc.transaction { tx ->
@@ -970,6 +986,7 @@ class CalendarEventController(
                     val eventTimeDetails =
                         tx.getDiscussionTimeDetailsByEventTimeId(body.calendarEventTimeId)
                             ?: throw BadRequest("Calendar event time not found")
+                    audit.observeDate(eventTimeDetails.eventTime.date)
                     val groupDevices =
                         tx.getCalendarEventReservationGroupDevices(
                             body.calendarEventTimeId,
@@ -1004,14 +1021,63 @@ class CalendarEventController(
                     )
                 }
             }
-            .also {
-                Audit.CalendarEventTimeReservationDelete.log(
-                    targetId = AuditId(body.calendarEventTimeId),
-                    objectId = AuditId(body.childId),
-                )
+            .also { audit.log(Audit.CalendarEventTimeReservationDelete, clock) }
+    }
+
+    private fun planDiscussionSurveyNotifications(
+        tx: Database.Transaction,
+        now: HelsinkiDateTime,
+        eventId: CalendarEventId,
+        skipParents: Set<PersonId> = emptySet(),
+    ) {
+        asyncJobRunner.plan(
+            tx,
+            tx.getDiscussionSurveyRecipients(eventId)
+                .filter { it.parentId !in skipParents }
+                .map {
+                    AsyncJob.SendDiscussionSurveyCreationNotificationEmail(
+                        recipientId = it.parentId,
+                        eventId = eventId,
+                        language = it.language,
+                    )
+                },
+            runAt = now,
+        )
+    }
+
+    private fun validateAttendeeTree(
+        tx: Database.Read,
+        unitId: DaycareId,
+        tree: Map<GroupId, Set<ChildId>?>?,
+        period: FiniteDateRange,
+    ) {
+        if (tree == null) return
+
+        val unitGroupIds = tx.getDaycareGroups(unitId, period.start, period.end).map { it.id }
+        if (tree.keys.any { it !in unitGroupIds }) {
+            throw BadRequest("Group ID is not of the specified unit's")
+        }
+
+        tree.forEach { (groupId, childIds) ->
+            if (childIds != null) {
+                val groupChildIds = tx.getGroupPlacementChildren(groupId, period)
+                val backupCareChildren = tx.getBackupCareChildrenInGroup(unitId, groupId, period)
+                if (childIds.any { it !in groupChildIds && it !in backupCareChildren }) {
+                    throw BadRequest("Child is not placed into the selected group")
+                }
             }
+        }
     }
 }
+
+@IgnorableReturnValue
+private fun AuditContext.addCalendarEvent(event: CalendarEvent): AuditContext =
+    add(event.id)
+        .add(event.unitId)
+        .add(event.groups.map { it.id })
+        .add(event.individualChildren.map { it.id })
+        .add(event.times.mapNotNull { it.childId })
+        .observeDate(event.period.start)
 
 private fun validate(tx: Database.Read, eventTimeId: CalendarEventTimeId, childId: ChildId?) {
     val calendarEventId =

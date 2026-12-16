@@ -20,7 +20,8 @@ before it is merged. The environments are run by Espoo (infrastructure in the pr
    environment. The pull request shows a "View deployment" link, and Slack channel `#evaka-preview` announces the
    start and, a few minutes later, that it is ready.
 
-Every push to the pull request redeploys it, and the data starts over from the dev data.
+Every push to the pull request redeploys it and keeps its data. To start over from the dev data, remove the label
+and add it again.
 
 ## Using it
 
@@ -41,6 +42,9 @@ Every push to the pull request redeploys it, and the data starts over from the d
 - At most 5 previews run at once. The Preview check fails and Slack says which pull requests hold them.
 - Images are kept for about a week. For an older pull request, re-run its Build workflow (or push) before adding the
   label.
+- If the pull request changes a migration its preview's database has already run (edits or renumbers it, for example
+  after a rebase), the service cannot start and Slack says so. Remove the label and add it again to start over from
+  the dev data.
 - GitHub runs no workflows for a pull request with merge conflicts, so neither labelling nor unlabelling one does
   anything until the conflicts are resolved.
 - Errors in the Preview check name only the error type, because this repository's logs are public. `#evaka-preview`

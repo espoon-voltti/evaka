@@ -30,9 +30,8 @@ evaka:
       fi: http://localhost:9099
       sv: http://localhost:9099
   integration:
-    dvv_modifications:
+    mutpa:
       password: ""
-      product_code: ""
       url: ""
       user_id: ""
       xroad_client_id: ""

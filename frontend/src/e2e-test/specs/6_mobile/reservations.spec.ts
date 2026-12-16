@@ -21,9 +21,10 @@ import type { DevDaycare, DevPerson } from '../../generated/api-types'
 import MobileChildPage from '../../pages/mobile/child-page'
 import MobileListPage from '../../pages/mobile/list-page'
 import MobileReservationsPage from '../../pages/mobile/reservations-page'
-import { test } from '../../playwright'
+import { expect, test } from '../../playwright'
 import { pairMobileDevice } from '../../utils/mobile'
 import type { Page } from '../../utils/page'
+import { TextInput } from '../../utils/page'
 
 test.describe('when placement is ending tomorrow', () => {
   const mockedToday = LocalDate.of(2023, 11, 13)
@@ -365,6 +366,34 @@ test.describe('when unit is open every day for shift care child', () => {
     }).save()
 
     await evaka.goto(await pairMobileDevice(unit.id))
+  })
+
+  test('user is informed about not-yet-open holiday period when marking absence beforehand', async ({
+    evaka
+  }) => {
+    const holidayPeriod = new FiniteDateRange(
+      mockedToday.addDays(7),
+      mockedToday.addDays(7)
+    )
+    await Fixture.holidayPeriod({
+      period: holidayPeriod,
+      reservationsOpenOn: mockedToday.addDays(1),
+      reservationDeadline: mockedToday.addDays(1)
+    }).save()
+
+    await navigateToReservations(evaka, child.id)
+    await evaka.findByDataQa('mark-absent-beforehand').click()
+    const startDate = new TextInput(evaka.findByDataQa('start-date-input'))
+    const endDate = new TextInput(evaka.findByDataQa('end-date-input'))
+    const info = evaka.findByDataQa('not-yet-reservable-holiday-periods-info')
+
+    await startDate.fill(mockedToday.addDays(1).formatIso())
+    await endDate.fill(mockedToday.addDays(2).formatIso())
+    await expect(endDate).toHaveValue(mockedToday.addDays(2).formatIso())
+    await expect(info).toBeHidden()
+
+    await endDate.fill(holidayPeriod.end.formatIso())
+    await expect(info).toContainText(holidayPeriod.format())
   })
 
   test('reservation can be added to every non-reservable day', async ({

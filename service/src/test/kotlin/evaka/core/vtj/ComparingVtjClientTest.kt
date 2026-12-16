@@ -24,10 +24,10 @@ class ComparingVtjClientTest {
             restrictedDetails = null,
         )
     private val soapClient = FixedVtjClient(person)
-    private val dvvClient = FixedVtjClient(person)
+    private val mutpaClient = FixedVtjClient(person)
     private val clock = MockEvakaClock(2026, 1, 1, 12, 0)
     private val client =
-        ComparingVtjClient(soapClient, dvvClient, interval = Duration.ofHours(1), clock = clock)
+        ComparingVtjClient(soapClient, mutpaClient, interval = Duration.ofHours(1), clock = clock)
 
     @AfterEach
     fun afterEach() {
@@ -35,41 +35,44 @@ class ComparingVtjClientTest {
     }
 
     @Test
-    fun `the calls are compared with one DVV query for each query type`() {
+    fun `the calls are compared with one muutosrajapinta query for each query type`() {
         assertEquals(mapOf(ssn to person), client.fetchPersons(user, setOf(ssn)))
         val _ = client.fetchPersons(user, setOf(ssn))
         val _ = client.fetchWithGuardians(user, setOf(ssn))
         client.compareQueued()
 
-        assertEquals(listOf("fetchPersons", "fetchWithGuardians"), dvvClient.calls)
+        assertEquals(listOf("fetchPersons", "fetchWithGuardians"), mutpaClient.calls)
     }
 
     @Test
-    fun `a failed DVV query pauses the comparison, and the calls of the round are tried again after the pause`() {
-        dvvClient.fails = true
+    fun `a failed muutosrajapinta query pauses the comparison, and the calls of the round are tried again after the pause`() {
+        mutpaClient.fails = true
         val _ = client.fetchPersons(user, setOf(ssn))
         val _ = client.fetchWithGuardians(user, setOf(ssn))
         client.compareQueued()
-        dvvClient.fails = false
+        mutpaClient.fails = false
         client.compareQueued()
-        assertEquals(listOf("fetchPersons"), dvvClient.calls)
+        assertEquals(listOf("fetchPersons"), mutpaClient.calls)
 
         clock.tick(Duration.ofMinutes(1))
         client.compareQueued()
 
-        assertEquals(listOf("fetchPersons", "fetchPersons", "fetchWithGuardians"), dvvClient.calls)
+        assertEquals(
+            listOf("fetchPersons", "fetchPersons", "fetchWithGuardians"),
+            mutpaClient.calls,
+        )
     }
 
     @Test
     fun `a call is tried at most three times`() {
-        dvvClient.fails = true
+        mutpaClient.fails = true
         val _ = client.fetchPersons(user, setOf(ssn))
         repeat(4) {
             client.compareQueued()
             clock.tick(Duration.ofMinutes(1))
         }
 
-        assertEquals(listOf("fetchPersons", "fetchPersons", "fetchPersons"), dvvClient.calls)
+        assertEquals(listOf("fetchPersons", "fetchPersons", "fetchPersons"), mutpaClient.calls)
     }
 
     @Test
@@ -77,12 +80,12 @@ class ComparingVtjClientTest {
         val _ = ComparingVtjClient.withoutComparison { client.fetchPersons(user, setOf(ssn)) }
         client.compareQueued()
 
-        assertEquals(emptyList(), dvvClient.calls)
+        assertEquals(emptyList(), mutpaClient.calls)
     }
 
     @Test
     fun `a full queue drops the new comparisons`() {
-        ComparingVtjClient(soapClient, dvvClient, interval = Duration.ofHours(1), queueSize = 2)
+        ComparingVtjClient(soapClient, mutpaClient, interval = Duration.ofHours(1), queueSize = 2)
             .use { client ->
                 val _ =
                     client.fetchPersons(
@@ -92,7 +95,7 @@ class ComparingVtjClientTest {
                 client.compareQueued()
             }
 
-        assertEquals(listOf(listOf(ssn, Ssn.from("150385-9013"))), dvvClient.requestedSsns)
+        assertEquals(listOf(listOf(ssn, Ssn.from("150385-9013"))), mutpaClient.requestedSsns)
     }
 }
 
@@ -113,7 +116,7 @@ private class FixedVtjClient(private val person: VtjPerson) : VtjClient {
     private fun <T> fetch(name: String, ssns: Set<Ssn>, result: () -> T): Map<Ssn, T> {
         calls += name
         requestedSsns += ssns.toList()
-        if (fails) error("DVV failed")
+        if (fails) error("muutosrajapinta failed")
         return mapOf(person.ssn to result()).filterKeys { it in ssns }
     }
 }

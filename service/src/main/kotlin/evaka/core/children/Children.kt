@@ -28,10 +28,14 @@ data class Child(
     val imageId: ChildImageId?,
     @Nested("group") val group: Group?,
     @Nested("unit") val unit: Unit?,
-    val upcomingPlacementType: PlacementType?,
-    val upcomingPlacementStartDate: LocalDate?,
-    val upcomingPlacementIsCalendarOpen: Boolean?,
-    @Nested("upcoming_unit") val upcomingPlacementUnit: Unit?,
+    @Nested("current_or_next_placement") val currentOrNextPlacement: CurrentOrNextPlacement?,
+)
+
+data class CurrentOrNextPlacement(
+    @PropagateNull val type: PlacementType,
+    val startDate: LocalDate,
+    val isCalendarOpen: Boolean,
+    @Nested("unit") val unit: Unit,
 )
 
 data class ChildAndPermittedActions(
@@ -43,10 +47,7 @@ data class ChildAndPermittedActions(
     val imageId: ChildImageId?,
     @Nested("group") val group: Group?,
     @Nested("unit") val unit: Unit?,
-    val upcomingPlacementType: PlacementType?,
-    val upcomingPlacementStartDate: LocalDate?,
-    val upcomingPlacementIsCalendarOpen: Boolean?,
-    @Nested("upcomingPlacementUnit") val upcomingPlacementUnit: Unit?,
+    val currentOrNextPlacement: CurrentOrNextPlacement?,
     val permittedActions: Set<Action.Citizen.Child>,
     val serviceApplicationCreationPossible: Boolean,
     val absenceApplicationCreationPossible: Boolean,
@@ -67,10 +68,7 @@ data class ChildAndPermittedActions(
                 imageId = child.imageId,
                 group = child.group,
                 unit = child.unit,
-                upcomingPlacementType = child.upcomingPlacementType,
-                upcomingPlacementStartDate = child.upcomingPlacementStartDate,
-                upcomingPlacementIsCalendarOpen = child.upcomingPlacementIsCalendarOpen,
-                upcomingPlacementUnit = child.upcomingPlacementUnit,
+                currentOrNextPlacement = child.currentOrNextPlacement,
                 permittedActions = permittedActions,
                 serviceApplicationCreationPossible = serviceApplicationCreationPossible,
                 absenceApplicationCreationPossible = absenceApplicationCreationPossible,

@@ -39,6 +39,7 @@ data class CalendarEventSummary(
 )
 
 enum class DiscussionTimePushNotificationEvent {
+    RESERVED,
     CANCELLED,
     REMINDER,
 }

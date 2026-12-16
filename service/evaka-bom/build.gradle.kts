@@ -10,8 +10,8 @@ dependencies {
     constraints {
         api("ch.qos.logback.access:logback-access-tomcat:2.0.16")
         api("com.auth0:java-jwt:4.6.2")
-        api("com.github.kagkarlsson:db-scheduler:17.2.0")
-        api("com.github.mwiede:jsch:2.28.8")
+        api("com.github.kagkarlsson:db-scheduler:17.3.0")
+        api("com.github.mwiede:jsch:2.28.9")
         api("com.github.ua-parser:uap-java:1.6.1")
         api("com.google.guava:guava:33.7.2-jre")
         api("com.networknt:json-schema-validator:3.0.9")
@@ -41,7 +41,7 @@ dependencies {
         api(libs.mockito.junit.jupiter)
         api("org.mockito.kotlin:mockito-kotlin:6.4.0")
         api("org.postgresql:postgresql:42.7.15")
-        api("org.checkerframework:checker-qual:4.4.0")
+        api("org.checkerframework:checker-qual:4.5.0")
         api("org.skyscreamer:jsonassert:1.5.3")
         api("org.thymeleaf.extras:thymeleaf-extras-java8time:3.0.4.RELEASE")
         api("org.thymeleaf:thymeleaf:3.1.7.RELEASE")
@@ -52,11 +52,11 @@ dependencies {
         api(libs.ktlint.test)
 
         // These constraints are needed for CVE fixes
-        api("org.apache.httpcomponents.client5:httpclient5:5.6.5")
-        api("org.apache.httpcomponents.core5:httpcore5:5.5")
+        api("org.apache.httpcomponents.client5:httpclient5:5.6.6")
+        api("org.apache.httpcomponents.core5:httpcore5:5.5.1")
         api("org.apache.httpcomponents.core5:httpcore5-h2:5.5")
         api("org.apache.logging.log4j:log4j-api:2.26.1")
-        api("org.apache.tomcat.embed:tomcat-embed-core:11.0.29")
+        api("org.apache.tomcat.embed:tomcat-embed-core:11.0.30")
         api("org.apache.tomcat.embed:tomcat-embed-websocket:11.0.29")
         api("com.fasterxml.jackson.core:jackson-databind:2.23.0")
     }
@@ -70,5 +70,5 @@ dependencies {
     api(platform(libs.kotlin.bom))
     api(platform("org.junit:junit-bom:6.1.3"))
     api(platform(libs.spring.boot.dependencies))
-    api(platform("software.amazon.awssdk:bom:2.59.8"))
+    api(platform("software.amazon.awssdk:bom:2.59.14"))
 }

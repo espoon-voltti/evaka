@@ -33,6 +33,7 @@ import {
 } from 'lib-common/query'
 import { colors } from 'lib-common/themes/evaka-theme'
 import { isAutomatedTest } from 'lib-common/utils/helpers'
+import Linkify from 'lib-components/atoms/Linkify'
 import AddButton from 'lib-components/atoms/buttons/AddButton'
 import { Button } from 'lib-components/atoms/buttons/Button'
 import { IconOnlyButton } from 'lib-components/atoms/buttons/IconOnlyButton'
@@ -455,7 +456,12 @@ const SingleThread = React.memo(function SingleThread({
           />
         </FixedSpaceRow>
       </FlexRow>
-      <div>{formatParagraphs(thread.messages[0].content)}</div>
+      <MessageContent>
+        <Linkify
+          text={thread.messages[0].content}
+          annotations={thread.messages[0].contentAnnotations}
+        />
+      </MessageContent>
 
       {uiMode === `reply-finance-thread_${thread.id}` ? (
         <BorderedMessageArea
@@ -508,7 +514,12 @@ const SingleThread = React.memo(function SingleThread({
                   <SmallLight>
                     {m.sentAt.format()}, {m.sender.name}
                   </SmallLight>
-                  <div>{formatParagraphs(m.content)}</div>
+                  <MessageContent>
+                    <Linkify
+                      text={m.content}
+                      annotations={m.contentAnnotations}
+                    />
+                  </MessageContent>
                 </BorderedMessageArea>
               ))}
 
@@ -655,6 +666,11 @@ const SingleNote = React.memo(function SingleNote({
 const BorderedContentArea = styled(ContentArea)`
   border-bottom: solid 1px ${colors.grayscale.g35};
 `
+const MessageContent = styled.div`
+  white-space: pre-line;
+  word-break: break-word;
+`
+
 const BorderedMessageArea = styled(ContentArea)`
   border-top: solid 1px ${colors.grayscale.g15};
 `

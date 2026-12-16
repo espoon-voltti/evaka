@@ -5,7 +5,7 @@
 package evaka.core.reports
 
 import evaka.core.Audit
-import evaka.core.AuditId
+import evaka.core.AuditContext
 import evaka.core.absence.getAbsencesOfChildrenByRange
 import evaka.core.attendance.getStaffAttendancesForDateRange
 import evaka.core.dailyservicetimes.ServiceTimesPresenceStatus
@@ -55,6 +55,7 @@ class AttendanceReservationReportController(private val accessControl: AccessCon
         @RequestParam groupIds: List<GroupId>?,
         @RequestParam reservationType: ReservationType,
     ): List<AttendanceReservationReportRow> {
+        val audit = AuditContext().add(unitId).add(groupIds.orEmpty()).observeDate(start)
         if (start.isAfter(end)) throw BadRequest("Inverted time range")
         if (end.isAfter(start.plusMonths(2))) throw BadRequest("Too long time range")
 
@@ -69,27 +70,17 @@ class AttendanceReservationReportController(private val accessControl: AccessCon
                     )
                     tx.setStatementTimeout(REPORT_STATEMENT_TIMEOUT)
                     getAttendanceReservationReport(
-                        tx,
-                        start,
-                        end,
-                        unitId,
-                        groupIds?.ifEmpty { null },
-                        reservationType,
-                    )
+                            tx,
+                            start,
+                            end,
+                            unitId,
+                            groupIds?.ifEmpty { null },
+                            reservationType,
+                        )
+                        .also { rows -> audit.addMeta("count", rows.size) }
                 }
             }
-            .also {
-                Audit.AttendanceReservationReportRead.log(
-                    targetId = AuditId(unitId),
-                    meta =
-                        mapOf(
-                            "groupIds" to groupIds,
-                            "start" to start,
-                            "end" to end,
-                            "count" to it.size,
-                        ),
-                )
-            }
+            .also { audit.log(Audit.AttendanceReservationReportRead, clock) }
     }
 
     data class AttendanceReservationReportByChildBody(
@@ -105,8 +96,14 @@ class AttendanceReservationReportController(private val accessControl: AccessCon
         clock: EvakaClock,
         user: AuthenticatedUser.Employee,
         @RequestBody body: AttendanceReservationReportByChildBody,
-    ): List<AttendanceReservationReportByChildGroup> =
-        db.connect { dbc ->
+    ): List<AttendanceReservationReportByChildGroup> {
+        val audit =
+            AuditContext()
+                .add(body.unitId)
+                .add(body.groupIds)
+                .observeDate(body.range.start)
+                .addMeta("end", body.range.end)
+        return db.connect { dbc ->
                 dbc.read { tx ->
                     accessControl.requirePermissionFor(
                         tx,
@@ -125,17 +122,8 @@ class AttendanceReservationReportController(private val accessControl: AccessCon
                     )
                 }
             }
-            .also {
-                Audit.AttendanceReservationReportRead.log(
-                    targetId = AuditId(body.unitId),
-                    meta =
-                        mapOf(
-                            "groupIds" to body.groupIds,
-                            "start" to body.range.start,
-                            "end" to body.range.end,
-                        ),
-                )
-            }
+            .also { audit.log(Audit.AttendanceReservationReportRead, clock) }
+    }
 }
 
 private data class PlacementInfoRow(

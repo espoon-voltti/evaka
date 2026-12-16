@@ -11,7 +11,7 @@ import type { AbsenceType } from 'lib-common/generated/api-types/absence'
 import type { ChildId, DaycareId } from 'lib-common/generated/api-types/shared'
 import HelsinkiDateTime from 'lib-common/helsinki-date-time'
 import LocalDate from 'lib-common/local-date'
-import { useMutationResult, useQueryResult } from 'lib-common/query'
+import { useMutationResult, useQuery, useQueryResult } from 'lib-common/query'
 import { groupAbsencesByDateRange } from 'lib-common/utils/absences'
 import HorizontalLine from 'lib-components/atoms/HorizontalLine'
 import Title from 'lib-components/atoms/Title'
@@ -24,9 +24,10 @@ import {
   FixedSpaceColumn,
   FixedSpaceRow
 } from 'lib-components/layout/flex-helpers'
+import { InfoBox } from 'lib-components/molecules/MessageBoxes'
 import InfoModal from 'lib-components/molecules/modals/InfoModal'
 import { fontWeights, Label, P } from 'lib-components/typography'
-import { Gap } from 'lib-components/white-space'
+import { defaultMargins, Gap } from 'lib-components/white-space'
 import { faExclamation, faTrash } from 'lib-icons'
 
 import { renderResult } from '../../async-rendering'
@@ -38,6 +39,7 @@ import {
   childrenQuery,
   deleteAbsenceRangeMutation,
   getFutureAbsencesByChildQuery,
+  notYetReservableHolidayPeriodsOfChildQuery,
   postAbsenceRangeMutation
 } from '../queries'
 import { useChild } from '../utils'
@@ -67,6 +69,9 @@ export default React.memo(function MarkAbsentBeforehand({
   )
 
   const absences = useQueryResult(getFutureAbsencesByChildQuery({ childId }))
+  const { data: notYetReservableHolidayPeriods = [] } = useQuery(
+    notYetReservableHolidayPeriodsOfChildQuery({ childId })
+  )
 
   const [startDate, setStartDate] = useState<string>('')
   const [endDate, setEndDate] = useState<string>('')
@@ -93,6 +98,18 @@ export default React.memo(function MarkAbsentBeforehand({
       }),
     [childId, endDate, postAbsenceRange, startDate, unitId]
   )
+
+  const selectedNotYetReservableHolidayPeriods = useMemo(() => {
+    const start = LocalDate.tryParseIso(startDate)
+    const end = LocalDate.tryParseIso(endDate)
+    const range =
+      start && end ? FiniteDateRange.tryCreate(start, end) : undefined
+    return range
+      ? notYetReservableHolidayPeriods.filter(({ period }) =>
+          period.overlaps(range)
+        )
+      : []
+  }, [endDate, notYetReservableHolidayPeriods, startDate])
 
   const canSave = useMemo(
     () =>
@@ -206,6 +223,36 @@ export default React.memo(function MarkAbsentBeforehand({
                     />
                   </TimeInputWrapper>
                 </FixedSpaceRow>
+                {selectedNotYetReservableHolidayPeriods.length > 0 && (
+                  <InfoBox
+                    message={
+                      <>
+                        <span>
+                          {i18n.absences.notYetReservableHolidayPeriods.intro}
+                        </span>
+                        <HolidayPeriodList>
+                          {selectedNotYetReservableHolidayPeriods.map(
+                            ({ id, period, reservationsOpenOn }) => (
+                              <li key={id}>
+                                <strong>{period.format()}</strong> –{' '}
+                                {i18n.absences.notYetReservableHolidayPeriods.reservationsOpenOn(
+                                  reservationsOpenOn
+                                )}
+                              </li>
+                            )
+                          )}
+                        </HolidayPeriodList>
+                        <span>
+                          {
+                            i18n.absences.notYetReservableHolidayPeriods
+                              .existingCanBeRemoved
+                          }
+                        </span>
+                      </>
+                    }
+                    data-qa="not-yet-reservable-holiday-periods-info"
+                  />
+                )}
                 <Gap $size="L" />
                 <FixedSpaceColumn $spacing="s">
                   <Label>{i18n.absences.reason}</Label>
@@ -403,4 +450,9 @@ const TimeInputWrapper = styled.span`
 
 const Separator = styled.span`
   padding-bottom: 5px;
+`
+
+const HolidayPeriodList = styled.ul`
+  margin: ${defaultMargins.s} 0;
+  padding-left: ${defaultMargins.m};
 `

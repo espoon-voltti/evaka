@@ -422,7 +422,7 @@ const ApplicationEditorContent = React.memo(function DaycareApplicationEditor({
             <Button
               data-qa="cancel-application-button"
               text={t.applications.editor.actions.cancel}
-              onClick={() => history.go(-1)}
+              onClick={() => navigate('/applications')}
               disabled={submitting}
             />
           )}
@@ -497,7 +497,10 @@ const ApplicationEditorContent = React.memo(function DaycareApplicationEditor({
           />
         </ReturnButtonWrapper>
       ) : (
-        <ReturnButton label={t.common.return} />
+        <ReturnButton
+          label={t.common.return}
+          onClick={() => navigate('/applications')}
+        />
       )}
 
       <Main>

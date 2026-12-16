@@ -12,6 +12,8 @@ Quick reference for eVaka's database schema conventions, some of which are enfor
 
 - **Table names**: Use singular, not plural
 - **Primary keys**: Always `uuid PRIMARY KEY DEFAULT ext.uuid_generate_v1mc()`
+- **No column defaults**: Don't give a new column a `DEFAULT`. The exceptions are the primary key and the technical timestamps `created_at` and `updated_at`. To add a `NOT NULL` column to a table that has rows, add the column with a `DEFAULT` that fills the existing rows, and drop the default in the same migration.
+- **Backup tables**: A backup table that you create in production, for example before a manual data fix, gets a name that starts with `backup_YYYYMMDD_`, with the date of the backup.
 
 ## Migration Guidelines
 
@@ -67,7 +69,7 @@ CREATE OR REPLACE FUNCTION trigger_refresh_updated_at() RETURNS trigger AS $$ ..
 
 **Requirements:**
 - Type: `timestamp with time zone NOT NULL` (never `timestamp without time zone`)
-- Default `now()` allowed, but explicit timestamps preferred for testability
+- `created_at` and `updated_at` may have `DEFAULT now()`. Set `modified_at` explicitly from `EvakaClock`, which tests can mock
 - Tables with `updated_at` must have trigger: `CREATE TRIGGER set_timestamp BEFORE UPDATE ON <table> FOR EACH ROW EXECUTE PROCEDURE trigger_refresh_updated_at();`
 
 ## User Tracking Conventions
@@ -110,12 +112,13 @@ createdBy = AuthenticatedUser.SystemInternalUser.evakaUserId
 - `smallint` - Use for small ranges (e.g., day of week, month number)
 - `numeric(precision, scale)` - Use for decimal values that need exact precision (e.g., coefficients, percentages)
 - **Money must be stored as integer in cents** (e.g., 10.50€ = 1050 cents)
+- In Kotlin, use `BigDecimal` for a `numeric` value that goes into a calculation that must be exact, such as a fee or a voucher value. `BigDecimal.equals`, and so data class equality, compares the scale too: `BigDecimal("1") != BigDecimal("1.0")`. Compare with `compareTo`, or use `Double` for a value that is only shown or compared.
 
 **Arrays:**
 ```sql
 -- Array columns use [] syntax
-operation_days integer[] DEFAULT '{1,2,3,4,5}'::integer[],
-recipient_ids uuid[] NOT NULL DEFAULT '{}',
+operation_days integer[],
+recipient_ids uuid[] NOT NULL,
 categories absence_category[]
 ```
 

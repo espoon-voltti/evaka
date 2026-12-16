@@ -166,6 +166,7 @@ class AbsenceServiceIntegrationTest : FullApplicationTest(resetDbBeforeEach = tr
                 daycareName = daycare.name,
                 daycareOperationTimes = daycare.operationTimes,
                 shiftCareOperationTimes = daycare.shiftCareOperationTimes,
+                notYetReservableHolidayPeriods = emptyMap(),
                 children = listOf(),
                 days =
                     FiniteDateRange.ofMonth(today.year, today.month)
@@ -382,6 +383,7 @@ class AbsenceServiceIntegrationTest : FullApplicationTest(resetDbBeforeEach = tr
                 daycareName = roundTheClockDaycare.name,
                 daycareOperationTimes = roundTheClockDaycare.operationTimes,
                 shiftCareOperationTimes = roundTheClockDaycare.shiftCareOperationTimes,
+                notYetReservableHolidayPeriods = emptyMap(),
                 children =
                     listOf(
                         // Sorted by lastName firstName
@@ -483,6 +485,7 @@ class AbsenceServiceIntegrationTest : FullApplicationTest(resetDbBeforeEach = tr
                 daycareName = daycare.name,
                 daycareOperationTimes = daycare.operationTimes,
                 shiftCareOperationTimes = daycare.shiftCareOperationTimes,
+                notYetReservableHolidayPeriods = emptyMap(),
                 children = listOf(child(child1)),
                 days =
                     FiniteDateRange.ofMonth(placementStart.year, placementStart.month)

@@ -5,8 +5,8 @@
 package evaka.core.vtj
 
 import evaka.core.EvakaEnv
-import evaka.core.VtjDvvMode
-import evaka.core.dvv.DvvModificationsServiceClient
+import evaka.core.VtjMutpaMode
+import evaka.core.vtj.mutpa.MutpaClient
 import org.springframework.context.ApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -22,12 +22,12 @@ class VtjClientConfig {
         when (evakaEnv.vtjEnabled) {
             true -> {
                 val soapClient = SoapVtjClient(ctx.getBean(XroadVtjSoapTransport::class.java))
-                when (evakaEnv.vtjDvvMode) {
-                    VtjDvvMode.OFF -> soapClient
-                    VtjDvvMode.COMPARE ->
+                when (evakaEnv.vtjMutpaMode) {
+                    VtjMutpaMode.OFF -> soapClient
+                    VtjMutpaMode.COMPARE ->
                         ComparingVtjClient(
                             soapClient,
-                            DvvVtjClient(ctx.getBean(DvvModificationsServiceClient::class.java)),
+                            MutpaVtjClient(ctx.getBean(MutpaClient::class.java)),
                         )
                 }
             }

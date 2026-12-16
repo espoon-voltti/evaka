@@ -53,14 +53,16 @@ data class HolidayPeriod(
         // answer in time is free to make normal reservations instead of being locked.
         val relevantPeriod =
             if (today <= reservationDeadline)
-                FiniteDateRange(
+                FiniteDateRange.tryCreate(
                     reservationsOpenOn,
                     reservationDeadline.plusDays(calendarOpenBeforePlacementDays.toLong()),
                 )
-            else FiniteDateRange(reservationsOpenOn, reservationDeadline)
+            else FiniteDateRange.tryCreate(reservationsOpenOn, reservationDeadline)
 
         return when {
-            reservationEnabledPlacementRanges.none { it.range.overlaps(relevantPeriod) } -> {
+            // Nothing checks that reservations open before the deadline, so the range may be empty
+            relevantPeriod == null ||
+                reservationEnabledPlacementRanges.none { it.range.overlaps(relevantPeriod) } -> {
                 null
             }
 

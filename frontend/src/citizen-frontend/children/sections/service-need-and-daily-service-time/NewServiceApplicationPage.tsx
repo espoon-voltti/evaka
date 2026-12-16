@@ -120,7 +120,11 @@ export default React.memo(function NewServiceApplicationPage() {
     <>
       <Main>
         <Container>
-          <ReturnButton label={i18n.common.return} />
+          <ReturnButton
+            label={i18n.common.return}
+            onClick={() => navigate(`/children/${childId}`)}
+            data-qa="return-button"
+          />
           <ContentArea $opaque>
             <H1 $noMargin>{i18n.children.serviceApplication.createTitle}</H1>
             <Gap />

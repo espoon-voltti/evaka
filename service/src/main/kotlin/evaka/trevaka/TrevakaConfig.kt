@@ -4,7 +4,7 @@
 
 package evaka.trevaka
 
-import evaka.trevaka.frends.dvvModificationRequestCustomizer
+import evaka.trevaka.frends.mutpaRequestCustomizer
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
@@ -12,5 +12,5 @@ import org.springframework.context.annotation.Configuration
 class TrevakaConfig {
     @Bean
     fun basicAuthCustomizer(trevakaProperties: TrevakaProperties) =
-        dvvModificationRequestCustomizer(trevakaProperties.vtjMutpaApiKey)
+        mutpaRequestCustomizer(trevakaProperties.vtjMutpaApiKey)
 }

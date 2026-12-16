@@ -203,7 +203,10 @@ function SingleMessage({
             onSetRevealed={onSetRevealed}
           />
         ) : (
-          <Linkify text={message.content} />
+          <Linkify
+            text={message.content}
+            annotations={message.contentAnnotations}
+          />
         )}
       </MessageContent>
       {!isDeleted && message.attachments.length > 0 && (

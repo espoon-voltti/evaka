@@ -4,10 +4,10 @@
 
 [tools]
 java = "zulu-25"
-lefthook = "2.2.3"
-node = "26.13.1"
-"npm:pm2" = "7.1.2"
-uv = "0.13.9"
+lefthook = "2.3.2"
+node = "26.15.0"
+"npm:pm2" = "7.1.4"
+uv = "0.13.13"
 "pipx:reuse" = "6.3.0"
 yarn = "4.19.0"
 

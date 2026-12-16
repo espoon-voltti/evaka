@@ -5,7 +5,10 @@
 import type { DaycareId } from 'lib-common/generated/api-types/shared'
 import { Queries } from 'lib-common/query'
 
-import { futureAbsencesOfChild } from '../generated/api-clients/absence'
+import {
+  futureAbsencesOfChild,
+  notYetReservableHolidayPeriodsOfChild
+} from '../generated/api-clients/absence'
 import {
   cancelFullDayAbsence,
   deleteAbsenceRange,
@@ -56,6 +59,10 @@ export const confirmedDaysReservationsStatisticsQuery = q.query(
 export const getConfirmedRangeQuery = q.query(getConfirmedRangeData)
 
 export const getFutureAbsencesByChildQuery = q.query(futureAbsencesOfChild)
+
+export const notYetReservableHolidayPeriodsOfChildQuery = q.query(
+  notYetReservableHolidayPeriodsOfChild
+)
 
 export const setConfirmedRangeMutation = q.mutation(
   setConfirmedRangeReservations,

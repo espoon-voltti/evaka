@@ -8,7 +8,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
 import com.fasterxml.jackson.annotation.JsonTypeName
 import evaka.core.Audit
 import evaka.core.AuditContext
-import evaka.core.AuditId
 import evaka.core.CitizenCalendarEnv
 import evaka.core.EvakaEnv
 import evaka.core.absence.Absence
@@ -67,6 +66,7 @@ class ReservationControllerCitizen(
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate,
     ): ReservationsResponse {
+        val audit = AuditContext().observeDate(from).addMeta("from", from).addMeta("to", to)
         val requestedRange =
             try {
                 FiniteDateRange(from, to)
@@ -95,12 +95,13 @@ class ReservationControllerCitizen(
                             citizenCalendarEnv.calendarOpenBeforePlacementDays,
                         )
                     val childIds = children.map { it.id }.toSet()
+                    audit.add(childIds)
                     val reservationEnabledPlacementRangesByChild =
                         tx.getReservationEnabledPlacementRangesByChild(childIds)
                     val placements =
                         tx.getReservationPlacements(
                             childIds,
-                            // Include all future placements for upcomingPlacementType computation
+                            // Include all future placements for currentOrNextPlacement computation
                             DateRange(minOf(today, requestedRange.start), null),
                         )
                     val backupPlacements =
@@ -259,12 +260,7 @@ class ReservationControllerCitizen(
                     )
                 }
             }
-            .also {
-                Audit.AttendanceReservationCitizenRead.log(
-                    targetId = AuditId(user.id),
-                    meta = mapOf("from" to from, "to" to to),
-                )
-            }
+            .also { audit.log(Audit.AttendanceReservationCitizenRead, clock) }
     }
 
     @PostMapping("/citizen/reservations")
@@ -319,7 +315,14 @@ class ReservationControllerCitizen(
                         Action.Citizen.Child.CREATE_ABSENCE,
                         body.childIds,
                     )
-                    absenceService.createAbsences(tx, user, clock, audit, body)
+                    absenceService.createAbsences(
+                        tx,
+                        user,
+                        clock,
+                        audit,
+                        body,
+                        dropNotYetReservable = true,
+                    )
                 }
             }
             .also { audit.log(Audit.AbsenceCitizenCreate, clock) }
@@ -463,9 +466,7 @@ data class ReservationChild(
     val preferredName: String,
     val duplicateOf: PersonId?,
     val imageId: ChildImageId?,
-    val upcomingPlacementType: PlacementType?,
-    val upcomingPlacementStartDate: LocalDate?,
-    val upcomingPlacementUnitName: String?,
+    val currentOrNextPlacement: CurrentOrNextReservablePlacement?,
     val monthSummaries: List<MonthSummary>,
 ) {
     companion object {
@@ -478,9 +479,6 @@ data class ReservationChild(
             val hasHourBasedServiceNeeds = placements.any { p ->
                 p.serviceNeeds.any { sn -> sn.daycareHoursPerMonth != null }
             }
-            val currentOrNextPlacement =
-                placements.find { it.range.includes(today) }
-                    ?: placements.minByOrNull { it.range.start }
             val monthSummaries =
                 if (hasHourBasedServiceNeeds) {
                     days
@@ -535,15 +533,27 @@ data class ReservationChild(
                 preferredName = child.preferredName,
                 duplicateOf = child.duplicateOf,
                 imageId = child.imageId,
-                upcomingPlacementType = placements.find { it.range.end >= today }?.type,
-                upcomingPlacementStartDate =
-                    placements.find { it.range.end >= today }?.range?.start,
-                upcomingPlacementUnitName = placements.find { it.range.end >= today }?.unitName,
+                currentOrNextPlacement =
+                    placements
+                        .find { it.range.end >= today }
+                        ?.let {
+                            CurrentOrNextReservablePlacement(
+                                type = it.type,
+                                startDate = it.range.start,
+                                unitName = it.unitName,
+                            )
+                        },
                 monthSummaries = monthSummaries,
             )
         }
     }
 }
+
+data class CurrentOrNextReservablePlacement(
+    val type: PlacementType,
+    val startDate: LocalDate,
+    val unitName: String,
+)
 
 data class MonthSummary(
     val year: Int,

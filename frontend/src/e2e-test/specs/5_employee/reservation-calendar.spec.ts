@@ -438,6 +438,82 @@ test.describe('Unit group calendar', () => {
     await reservationModal.addReservation(mockedToday)
   })
 
+  test('Employee is informed about not-yet-open holiday period when adding reservations', async ({
+    evaka
+  }) => {
+    const holidayPeriodDate = mockedToday.addDays(2)
+    await Fixture.holidayPeriod({
+      period: new FiniteDateRange(holidayPeriodDate, holidayPeriodDate),
+      reservationsOpenOn: mockedToday.addDays(1),
+      reservationDeadline: mockedToday.addDays(1)
+    }).save()
+    const laterHolidayPeriodDate = mockedToday.addDays(4)
+    await Fixture.holidayPeriod({
+      period: new FiniteDateRange(
+        laterHolidayPeriodDate,
+        laterHolidayPeriodDate
+      ),
+      reservationsOpenOn: mockedToday.addDays(1),
+      reservationDeadline: mockedToday.addDays(1)
+    }).save()
+    await insertTestDataAndLogin(evaka)
+    const childReservations = (await openWeekCalendar()).childReservations
+
+    const reservationModal = await childReservations.openReservationModal(
+      child1Fixture.id
+    )
+    await reservationModal.startDate.fill(mockedToday.format())
+    await reservationModal.endDate.fill(mockedToday.addDays(1).format())
+    await expect(reservationModal.endDate).toHaveValue(
+      mockedToday.addDays(1).format()
+    )
+    await expect(
+      reservationModal.notYetReservableHolidayPeriodsInfo
+    ).toBeHidden()
+    await reservationModal.endDate.fill(holidayPeriodDate.format())
+    await expect(
+      reservationModal.notYetReservableHolidayPeriodsInfo
+    ).toContainText(holidayPeriodDate.format())
+    await expect(
+      reservationModal.notYetReservableHolidayPeriodsInfo
+    ).not.toContainText(laterHolidayPeriodDate.format())
+
+    // A range over both holiday periods lists both
+    await reservationModal.endDate.fill(laterHolidayPeriodDate.format())
+    await expect(
+      reservationModal.notYetReservableHolidayPeriodsInfo
+    ).toContainText(holidayPeriodDate.format())
+    await expect(
+      reservationModal.notYetReservableHolidayPeriodsInfo
+    ).toContainText(laterHolidayPeriodDate.format())
+    await expect(
+      reservationModal.notYetReservableHolidayPeriodsInfo
+    ).not.toContainText('Olemassa olevia merkintöjä voi poistaa')
+
+    // Only rows whose every day is in a not-yet-open holiday period are read-only
+    await expect(reservationModal.notYetReservableRows).toHaveCount(0)
+    await reservationModal.selectRepetitionType('IRREGULAR')
+    await expect(reservationModal.notYetReservableRows).toHaveCount(1)
+    await reservationModal.startDate.fill(holidayPeriodDate.format())
+    await reservationModal.endDate.fill(holidayPeriodDate.format())
+    for (const repetition of ['DAILY', 'WEEKLY'] as const) {
+      await reservationModal.selectRepetitionType(repetition)
+      await expect(reservationModal.notYetReservableRows).toHaveCount(1)
+    }
+    await reservationModal.findByDataQa('modal-cancelBtn').click()
+
+    const childDateModal = await childReservations.openChildDateModal(
+      child1Fixture.id,
+      holidayPeriodDate
+    )
+    await expect(
+      childDateModal.notYetReservableHolidayPeriodsInfo
+    ).toContainText(holidayPeriodDate.format())
+    await expect(
+      childDateModal.notYetReservableHolidayPeriodsInfo
+    ).toContainText('Olemassa olevia merkintöjä voi poistaa')
+  })
+
   test('Employee can change between calendar modes', async ({ evaka }) => {
     await insertTestDataAndLogin(evaka)
 

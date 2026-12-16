@@ -16,6 +16,7 @@ import evaka.core.shared.InvoiceId
 import evaka.core.shared.MessageContentId
 import evaka.core.shared.MessageDraftId
 import evaka.core.shared.PedagogicalDocumentId
+import evaka.core.shared.PersonId
 import evaka.core.shared.auth.AuthenticatedUser
 import evaka.core.shared.db.Database
 import evaka.core.shared.db.Predicate
@@ -202,6 +203,38 @@ fun Database.Read.getAttachment(id: AttachmentId): Pair<Attachment, AttachmentPa
             row<AttachmentForeignKeys>().parent(),
         )
     }
+
+fun Database.Read.getAttachmentPersonIds(id: AttachmentId): List<PersonId> = createQuery {
+    check(AttachmentForeignKeys.idFieldCount == 8) {
+        "Unexpected AttachmentForeignKeys field count"
+    }
+    sql(
+        """
+SELECT persons.person_id
+FROM attachment
+LEFT JOIN application ON application.id = attachment.application_id
+LEFT JOIN fee_alteration ON fee_alteration.id = attachment.fee_alteration_id
+LEFT JOIN income ON income.id = attachment.income_id
+LEFT JOIN income_statement ON income_statement.id = attachment.income_statement_id
+LEFT JOIN invoice ON invoice.id = attachment.invoice_id
+LEFT JOIN pedagogical_document ON pedagogical_document.id = attachment.pedagogical_document_id
+CROSS JOIN LATERAL unnest(
+    ARRAY[
+        application.child_id,
+        application.guardian_id,
+        fee_alteration.person_id,
+        income.person_id,
+        income_statement.person_id,
+        invoice.head_of_family,
+        invoice.codebtor,
+        pedagogical_document.child_id
+    ]
+) AS persons(person_id)
+WHERE attachment.id = ${bind(id)} AND persons.person_id IS NOT NULL
+""",
+    )
+}
+    .toList()
 
 @IgnorableReturnValue
 fun Database.Transaction.dissociateAttachmentsByApplicationAndType(

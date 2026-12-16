@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import React, { useContext } from 'react'
+import { useLocation } from 'wouter'
 
 import type { ApplicationFormData } from 'lib-common/application/ApplicationFormData'
 import type { ApplicationDetails as ApplicationDetailsGen } from 'lib-common/generated/api-types/application'
@@ -35,6 +36,7 @@ export default React.memo(function ApplicationReadViewContents({
   useTitle(t, t.applications.editor.heading.title[application.type])
   const type = application.type
   const { user } = useContext(AuthContext)
+  const [, navigate] = useLocation()
 
   const userIsApplicationGuardian = user
     .map((u) => u?.id === application.guardianId)
@@ -46,7 +48,10 @@ export default React.memo(function ApplicationReadViewContents({
 
   return (
     <Container>
-      <ReturnButton label={t.common.return} />
+      <ReturnButton
+        label={t.common.return}
+        onClick={() => navigate('/applications')}
+      />
       <Main>
         <ContentArea $opaque>
           <H1>{t.applications.editor.heading.title[type]}</H1>

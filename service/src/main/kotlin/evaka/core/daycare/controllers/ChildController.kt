@@ -6,7 +6,6 @@ package evaka.core.daycare.controllers
 
 import evaka.core.Audit
 import evaka.core.AuditContext
-import evaka.core.AuditId
 import evaka.core.daycare.createChild
 import evaka.core.daycare.getChild
 import evaka.core.daycare.updateChild
@@ -90,6 +89,7 @@ class ChildController(
         clock: EvakaClock,
         @PathVariable childId: ChildId,
     ): AdditionalInformation {
+        val audit = AuditContext().add(childId)
         return db.connect { dbc ->
                 dbc.read {
                     accessControl.requirePermissionFor(
@@ -102,7 +102,7 @@ class ChildController(
                     it.getAdditionalInformation(childId)
                 }
             }
-            .also { Audit.ChildAdditionalInformationRead.log(targetId = AuditId(childId)) }
+            .also { audit.log(Audit.ChildAdditionalInformationRead, clock) }
     }
 
     @PutMapping("/employee/children/{childId}/additional-information")
@@ -122,19 +122,20 @@ class ChildController(
                 errorCode = "NEKKU_VEGAN_AND_SPECIAL_DIET_BOTH_SET",
             )
         }
+        val audit = AuditContext().add(childId)
         db.connect { dbc ->
-            dbc.transaction {
-                accessControl.requirePermissionFor(
-                    it,
-                    user,
-                    clock,
-                    Action.Child.UPDATE_ADDITIONAL_INFO,
-                    childId,
-                )
-                it.upsertAdditionalInformation(childId, data, clock.now())
+                dbc.transaction {
+                    accessControl.requirePermissionFor(
+                        it,
+                        user,
+                        clock,
+                        Action.Child.UPDATE_ADDITIONAL_INFO,
+                        childId,
+                    )
+                    it.upsertAdditionalInformation(childId, data, clock.now())
+                }
             }
-        }
-        Audit.ChildAdditionalInformationUpdate.log(targetId = AuditId(childId))
+            .also { audit.log(Audit.ChildAdditionalInformationUpdate, clock) }
     }
 
     data class ChildResponse(

@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+import type LocalDate from 'lib-common/local-date'
+
 import components from '../../components/i18n/sv'
 
 import type { fi } from './fi'
@@ -155,6 +157,13 @@ export const sv: typeof fi = {
     fullDayHint: 'Frånvaron ska antecknas för hela dagen',
     confirmDelete: 'Vill du radera den här frånvaron?',
     futureAbsence: 'Kommande frånvaro',
+    notYetReservableHolidayPeriods: {
+      intro:
+        'Nya anteckningar sparas inte för följande semesterperioder, eftersom anmälan till dem ännu inte har öppnats:',
+      reservationsOpenOn: (date: LocalDate) =>
+        `anmälan öppnas ${date.format()}`,
+      existingCanBeRemoved: 'Befintliga anteckningar kan tas bort.'
+    },
     laterAbsence: {
       closed: 'Visa kommande  frånvaro',
       open: 'Dölj kommande frånvaro'

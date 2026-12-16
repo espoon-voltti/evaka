@@ -8,6 +8,7 @@ import { evakaUserId } from 'lib-common/id-type'
 import LocalDate from 'lib-common/local-date'
 import LocalTime from 'lib-common/local-time'
 
+import config from '../../config'
 import {
   Fixture,
   testAdult,
@@ -78,17 +79,25 @@ test.describe('Service applications', () => {
 
     let citizenPage = await newEvakaPage({ mockedTime: mockedTime1 })
 
-    await enduserLogin(citizenPage, testAdult, '/')
-    let citizenHeader = new CitizenHeader(citizenPage)
-    await citizenHeader.openChildPage(testChild.id)
+    // The page is opened directly, so only the return button's own target
+    // leads to the child's page
+    await enduserLogin(
+      citizenPage,
+      testAdult,
+      `/children/${testChild.id}/service-application`
+    )
+    const citizenNewServiceApplicationPage =
+      new CitizenNewServiceApplicationPage(citizenPage)
+    await citizenNewServiceApplicationPage.returnButton.click()
+    await citizenPage.waitForUrl(
+      `${config.enduserUrl}/children/${testChild.id}`
+    )
     let citizenChildPage = new CitizenChildPage(citizenPage)
     await citizenChildPage.openCollapsible(
       'service-need-and-daily-service-time'
     )
     await citizenChildPage.createServiceApplicationButton.click()
 
-    const citizenNewServiceApplicationPage =
-      new CitizenNewServiceApplicationPage(citizenPage)
     const startDate = mockedTime1.toLocalDate().addMonths(2).withDate(1)
     await citizenNewServiceApplicationPage.startDate.fill(startDate)
     await citizenNewServiceApplicationPage.serviceNeed.selectOption(
@@ -192,7 +201,7 @@ test.describe('Service applications', () => {
     citizenPage = await newEvakaPage({ mockedTime: mockedTime3 })
 
     await enduserLogin(citizenPage, testAdult, '/')
-    citizenHeader = new CitizenHeader(citizenPage)
+    const citizenHeader = new CitizenHeader(citizenPage)
     await citizenHeader.openChildPage(testChild.id)
     citizenChildPage = new CitizenChildPage(citizenPage)
     await citizenChildPage.openCollapsible(

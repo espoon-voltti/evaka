@@ -53,7 +53,7 @@ fun Database.Read.getUser(userId: UUID): User =
 
 ### Functions combining queries and logic take a Transaction parameter
 ```kotlin
-fun enrollUserInGroup(tx: Database.Transaction, userId: UUID, groupId: UUID) {
+fun enrollUserInGroup(tx: Database.Transaction, now: HelsinkiDateTime, userId: UUID, groupId: UUID) {
     val capacity = tx.getGroupCapacity(groupId)
     val currentCount = tx.getUserCountInGroup(groupId)
 
@@ -62,7 +62,7 @@ fun enrollUserInGroup(tx: Database.Transaction, userId: UUID, groupId: UUID) {
     tx.execute {
         sql("""
             INSERT INTO group_members (user_id, group_id, enrolled_at)
-            VALUES (${bind(userId)}, ${bind(groupId)}, NOW())
+            VALUES (${bind(userId)}, ${bind(groupId)}, ${bind(now)})
         """)
     }
 }
@@ -122,7 +122,7 @@ val id = tx.createUpdate {
 val user = tx.createQuery {
     sql("""
         INSERT INTO users (name, email, created_at)
-        VALUES (${bind(name)}, ${bind(email)}, NOW())
+        VALUES (${bind(name)}, ${bind(email)}, ${bind(now)})
         RETURNING id, name, email, created_at
     """)
 }.exactlyOne<User>()
@@ -176,6 +176,28 @@ fun getUsers(tx: Database.Transaction): List<User> { }  // Unnecessarily require
 ```kotlin
 fun getUsers(tx: Database.Read): List<User> { }
 ```
+
+❌ **Don't use `lower(range)` or `upper(range)`**
+
+A condition on `lower(valid_during)` cannot use a GiST index on `valid_during`, and `upper()` of a `daterange` returns the day after the last day. Use range operators (`&&`, `@>`, `&<`, `&>`) in conditions. Select the range itself: Jdbi maps it to `FiniteDateRange` or `DateRange` with the right bounds.
+
+❌ **Don't use `UNION` where `UNION ALL` will do**
+
+`UNION` removes duplicate rows: it sorts or hashes the whole result, and it also merges identical rows that the query meant to keep. Use it only when the query needs the duplicates removed.
+
+## Query Plans
+
+The service sends each query as a prepared statement. After the same statement has run several times on a connection, PostgreSQL may switch to a generic plan, which does not depend on the parameter values. `EXPLAIN` with literal values shows a custom plan, so it can hide a slow generic plan. To see the generic plan:
+
+```sql
+SET plan_cache_mode = 'force_generic_plan';
+PREPARE q (uuid, daterange) AS
+SELECT p.child_id FROM placement p
+WHERE p.unit_id = $1 AND daterange(p.start_date, p.end_date, '[]') && $2;
+EXPLAIN EXECUTE q ('<unit id>', '[2025-08-01,2025-08-31]');
+```
+
+`EXPLAIN (GENERIC_PLAN)` followed by the query with `$1`, `$2` shows the generic plan without `PREPARE` or values, but it cannot be used with `ANALYZE`. In front of `EXECUTE` the option has no effect.
 
 ## Result Mapping Annotations
 

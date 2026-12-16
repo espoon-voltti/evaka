@@ -37,6 +37,12 @@ export class UnitMonthCalendarPage extends UnitCalendarPageBase {
 
   #staffAttendanceCells = this.page.findAll('[data-qa="staff-attendance-cell"]')
 
+  async openAbsenceModal(childId: UUID, date: LocalDate) {
+    await this.absenceCell(childId, date).select()
+    await this.#addAbsencesButton.click()
+    return new AbsenceModal(this.page.findByDataQa('absence-modal'))
+  }
+
   async addAbsenceToChild(
     childId: UUID,
     date: LocalDate,
@@ -158,6 +164,9 @@ export class AbsenceCell extends Element {
 }
 
 export class AbsenceModal extends Modal {
+  notYetReservableHolidayPeriodsInfo = this.findByDataQa(
+    'not-yet-reservable-holiday-periods-info'
+  )
   #absenceTypeRadio = (type: AbsenceType | 'NO_ABSENCE') =>
     new Radio(this.find(`[data-qa="absence-type-${type}"]`))
   #categoryCheckbox = (category: AbsenceCategory) =>

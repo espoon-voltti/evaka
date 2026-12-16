@@ -70,7 +70,10 @@ export default React.memo(function ApplicationCreation() {
   return (
     <>
       <Container>
-        <ReturnButton label={t.common.return} />
+        <ReturnButton
+          label={t.common.return}
+          onClick={() => navigate('/applications')}
+        />
         <Main>
           {renderResult(childResult, (child) =>
             child === undefined ? (

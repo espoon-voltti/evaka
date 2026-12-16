@@ -243,7 +243,10 @@ const SingleMessage = React.memo(
         </TitleRow>
         <InformationText>{recipientNames.join(', ')}</InformationText>
         <MessageContent data-qa="single-message-content">
-          <Linkify text={message.content} />
+          <Linkify
+            text={message.content}
+            annotations={message.contentAnnotations}
+          />
         </MessageContent>
         {message.attachments.length > 0 && (
           <>
@@ -300,7 +303,10 @@ export const SentMessageView = React.memo(function SentMessageView({
           </TitleRow>
           <InformationText>{message.recipientNames.join(', ')}</InformationText>
           <MessageContent data-qa="single-message-content">
-            <Linkify text={message.content} />
+            <Linkify
+              text={message.content}
+              annotations={message.contentAnnotations}
+            />
           </MessageContent>
           {message.attachments.length > 0 && (
             <>

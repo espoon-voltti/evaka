@@ -10,8 +10,9 @@ import config from '../../config'
 import { Fixture } from '../../dev-api/fixtures'
 import { resetServiceState } from '../../generated/api-clients'
 import CitizenCalendarPage from '../../pages/citizen/citizen-calendar'
-import type { CitizenChildPage } from '../../pages/citizen/citizen-children'
+import { CitizenChildPage } from '../../pages/citizen/citizen-children'
 import CitizenHeader from '../../pages/citizen/citizen-header'
+import { CitizenNewAbsenceApplicationPage } from '../../pages/citizen/citizen-new-absence-application'
 import { UnitPage } from '../../pages/employee/units/unit'
 import { test, expect } from '../../playwright'
 import { employeeLogin, enduserLogin } from '../../utils/user'
@@ -78,6 +79,12 @@ test.describe('Absence application', () => {
     await absenceModal.selectAbsenceType('SICKLEAVE')
     await expect(absenceModal.tooManyAbsencesError(child.id)).toBeHidden()
     await absenceModal.modalSendButton.assertDisabled(false)
+
+    // The return button of the linked page leads back to the calendar
+    await absenceModal.selectAbsenceType('OTHER_ABSENCE')
+    await absenceModal.tooManyAbsencesError(child.id).find('a').click()
+    await new CitizenNewAbsenceApplicationPage(citizenPage).returnButton.click()
+    await citizenPage.waitForUrl(`${config.enduserUrl}/calendar`)
   })
 
   test('absence modal shows link to absence application page handling preschool term break', async ({
@@ -531,9 +538,12 @@ test.describe('Absence application', () => {
       mockedTime,
       citizenCustomizations: { featureFlags: { absenceApplications: true } }
     })
-    await enduserLogin(page, adult, '/')
-    const citizenHeader = new CitizenHeader(page)
-    const citizenChildPage = await citizenHeader.openChildPage(child.id)
+    // The page is opened directly, so only the return button's own target
+    // leads to the child's page
+    await enduserLogin(page, adult, `/children/${child.id}/absence-application`)
+    await new CitizenNewAbsenceApplicationPage(page).returnButton.click()
+    await page.waitForUrl(`${config.enduserUrl}/children/${child.id}`)
+    const citizenChildPage = new CitizenChildPage(page)
     await citizenChildPage.openCollapsible('absence-applications')
     const newAbsenceApplicationPage =
       await citizenChildPage.newAbsenceApplicationPage()

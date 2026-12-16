@@ -2,7 +2,9 @@
 --
 -- SPDX-License-Identifier: LGPL-2.1-or-later
 
--- \copy (SELECT * FROM ylojarvi_preschooler_export(2019, current_date)) TO 'evaka_preschooler_export.csv' CSV DELIMITER ';'
+-- Example (change year of birth from 2019 to the correct value):
+--
+-- \copy (SELECT * FROM ylojarvi_preschooler_export(2019, current_date)) TO 'evaka_preschooler_export.csv' CSV DELIMITER ';' HEADER
 
 DROP FUNCTION IF EXISTS ylojarvi_preschooler_export;
 
@@ -107,7 +109,7 @@ SELECT child.social_security_number                          AS "esioppilaan hen
        guardian1.last_name                                   AS "huoltajan 1 sukunimi",
        guardian1.first_name                                  AS "huoltajan 1 etunimet",
        guardian1.street_address                              AS "huoltajan 1 lähiosoite",
-       guardian1.postal_code || ' ' || guardian2.post_office AS "huoltajan 1 postinumero",
+       guardian1.postal_code || ' ' || guardian1.post_office AS "huoltajan 1 postinumero",
        guardian1.email                                       AS "huoltajan 1 sähköpostiosoite",
        guardian2.social_security_number                      AS "huoltajan 2 henkilötunnus",
        guardian2.last_name                                   AS "huoltajan 2 sukunimi",

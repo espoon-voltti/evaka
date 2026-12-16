@@ -320,10 +320,13 @@ class ChildControllerCitizenTest : FullApplicationTest(resetDbBeforeEach = true)
                 imageId = null,
                 group = null,
                 unit = null,
-                upcomingPlacementType = PlacementType.DAYCARE,
-                upcomingPlacementStartDate = LocalDate.of(2023, 8, 1),
-                upcomingPlacementIsCalendarOpen = true,
-                upcomingPlacementUnit = Unit(id = unitId, name = "Test Daycare"),
+                currentOrNextPlacement =
+                    CurrentOrNextPlacement(
+                        type = PlacementType.DAYCARE,
+                        startDate = LocalDate.of(2023, 8, 1),
+                        isCalendarOpen = true,
+                        unit = Unit(id = unitId, name = "Test Daycare"),
+                    ),
                 permittedActions =
                     setOf(
                         Action.Citizen.Child.CREATE_ABSENCE,

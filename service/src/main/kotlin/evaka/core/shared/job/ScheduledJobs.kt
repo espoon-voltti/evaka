@@ -23,14 +23,14 @@ import evaka.core.attendance.addMissingStaffAttendanceDepartures
 import evaka.core.calendarevent.CalendarEventNotificationService
 import evaka.core.caseprocess.migrateProcessMetadata
 import evaka.core.dailyservicetimes.deleteOldDailyServiceTimeNotifications
-import evaka.core.dataremoval.DataRemovalService
+import evaka.core.dataremoval.MessageRemovalService
+import evaka.core.dataremoval.deleteOrAnonymiseEvakaUsersOfDeletedPersons
 import evaka.core.dataremoval.planDataRetentionRuns
 import evaka.core.daycare.controllers.removeDaycareAclForRole
 import evaka.core.daycare.planPersonalMobileDeviceCleanup
 import evaka.core.document.archival.planChildDocumentArchival
 import evaka.core.document.childdocument.ChildDocumentService
 import evaka.core.document.childdocument.endExpiredChildDocumentDecisions
-import evaka.core.dvv.DvvModificationsBatchRefreshService
 import evaka.core.employee.deactivateInactiveEmployees
 import evaka.core.employee.deleteNeverLoggedInSsnEmployees
 import evaka.core.invoicing.service.FinanceDecisionGenerator
@@ -69,6 +69,7 @@ import evaka.core.titania.cleanTitaniaErrors
 import evaka.core.varda.VardaUpdateService
 import evaka.core.varda.freezeVardaSync
 import evaka.core.vtj.VtjSyncService
+import evaka.core.vtj.mutpa.MutpaModificationsBatchRefreshService
 import evaka.core.vtj.updateMailingAddressesFromPeriods
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.opentelemetry.api.trace.Tracer
@@ -88,8 +89,14 @@ enum class ScheduledJob(
         ScheduledJobs::completeChildDocumentsWithExpiredTemplate,
         ScheduledJobSettings(enabled = true, schedule = JobSchedule.nightly()),
     ),
+    // DvvUpdate is the earlier name of MutpaUpdate. Municipalities still enable it with
+    // EVAKA_JOB_DVV_UPDATE_*. Enable only one of the two, because both start the same batch.
     DvvUpdate(
-        ScheduledJobs::dvvUpdate,
+        ScheduledJobs::mutpaUpdate,
+        ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),
+    ),
+    MutpaUpdate(
+        ScheduledJobs::mutpaUpdate,
         ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),
     ),
     SyncMissingVtjRelations(
@@ -266,10 +273,6 @@ enum class ScheduledJob(
         ScheduledJobs::sendCalendarEventDigests,
         ScheduledJobSettings(enabled = true, schedule = JobSchedule.daily(LocalTime.of(18, 0))),
     ),
-    ScheduleDiscussionSurveyDigests(
-        ScheduledJobs::scheduleDiscussionSurveyDigests,
-        ScheduledJobSettings(enabled = true, schedule = JobSchedule.daily(LocalTime.of(18, 0))),
-    ),
     ScheduleDiscussionTimeReservationReminders(
         ScheduledJobs::scheduleDiscussionTimeReservationReminders,
         ScheduledJobSettings(enabled = true, schedule = JobSchedule.daily(LocalTime.of(19, 0))),
@@ -335,13 +338,17 @@ enum class ScheduledJob(
         ScheduledJobs::archiveEligibleChildDocuments,
         ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),
     ),
-    PlanDataRemoval(
-        ScheduledJobs::planDataRemoval,
+    PlanMessageRemoval(
+        ScheduledJobs::planMessageRemoval,
         ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),
     ),
     PlanDataRetention(
         ScheduledJobs::planDataRetention,
         ScheduledJobSettings(enabled = true, schedule = JobSchedule.daily(LocalTime.of(2, 0))),
+    ),
+    CleanUpEvakaUsersOfDeletedPersons(
+        ScheduledJobs::cleanUpEvakaUsersOfDeletedPersons,
+        ScheduledJobSettings(enabled = true, schedule = JobSchedule.nightly()),
     ),
     DeleteExpiredEmailVerifications(
         ScheduledJobs::deleteExpiredEmailVerifications,
@@ -360,7 +367,7 @@ class ScheduledJobs(
     private val vardaUpdateService: VardaUpdateService,
     private val evakaEnv: EvakaEnv,
     private val featureConfig: FeatureConfig,
-    private val dvvModificationsBatchRefreshService: DvvModificationsBatchRefreshService,
+    private val mutpaModificationsBatchRefreshService: MutpaModificationsBatchRefreshService,
     private val pendingDecisionNotificationService: PendingDecisionNotificationService,
     private val invoiceGenerator: InvoiceGenerator,
     private val koskiUpdateService: KoskiUpdateService,
@@ -381,7 +388,7 @@ class ScheduledJobs(
     private val asyncJobRunner: AsyncJobRunner<AsyncJob>,
     private val tracer: Tracer,
     private val childDocumentArchivalEnv: ChildDocumentArchivalEnv,
-    private val dataRemovalService: DataRemovalService,
+    private val messageRemovalService: MessageRemovalService,
     private val vtjSyncService: VtjSyncService,
     private val vtjSyncEnv: VtjSyncEnv,
     private val dataRetentionEnv: DataRetentionEnv,
@@ -490,8 +497,8 @@ WHERE id IN (SELECT id FROM attendances_to_end)
         }
     }
 
-    fun dvvUpdate(db: Database.Connection, clock: EvakaClock) {
-        dvvModificationsBatchRefreshService.scheduleBatch(db, clock)
+    fun mutpaUpdate(db: Database.Connection, clock: EvakaClock) {
+        mutpaModificationsBatchRefreshService.scheduleBatch(db, clock)
     }
 
     fun syncMissingVtjRelations(db: Database.Connection, clock: EvakaClock) {
@@ -678,10 +685,6 @@ WHERE id IN (SELECT id FROM attendances_to_end)
         calendarEventNotificationService.scheduleCalendarEventDigestEmails(db, clock.now())
     }
 
-    fun scheduleDiscussionSurveyDigests(db: Database.Connection, clock: EvakaClock) {
-        calendarEventNotificationService.scheduleDiscussionSurveyDigests(db, clock.now())
-    }
-
     fun scheduleDiscussionTimeReservationReminders(db: Database.Connection, clock: EvakaClock) {
         calendarEventNotificationService.scheduleDiscussionTimeReminders(db, clock.now())
     }
@@ -798,8 +801,8 @@ WHERE id IN (SELECT id FROM attendances_to_end)
         )
     }
 
-    fun planDataRemoval(db: Database.Connection, clock: EvakaClock) =
-        dataRemovalService.planDataRemoval(db, clock)
+    fun planMessageRemoval(db: Database.Connection, clock: EvakaClock) =
+        messageRemovalService.planMessageRemoval(db, clock)
 
     fun planDataRetention(db: Database.Connection, clock: EvakaClock) =
         planDataRetentionRuns(
@@ -809,4 +812,8 @@ WHERE id IN (SELECT id FROM attendances_to_end)
             personCount = dataRetentionEnv.personsPerNight,
             maxDuration = dataRetentionEnv.maxDurationPerNight,
         )
+
+    fun cleanUpEvakaUsersOfDeletedPersons(db: Database.Connection, clock: EvakaClock) {
+        deleteOrAnonymiseEvakaUsersOfDeletedPersons(db, clock)
+    }
 }

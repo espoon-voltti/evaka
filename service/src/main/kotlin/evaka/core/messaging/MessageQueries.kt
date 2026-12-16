@@ -328,10 +328,16 @@ RETURNING id
 fun Database.Transaction.insertMessageContent(
     content: String,
     sender: MessageAccountId,
+    contentAnnotations: List<MessageContentAnnotation> = emptyList(),
 ): MessageContentId {
+    validateContentAnnotations(content, contentAnnotations)
     return createQuery {
         sql(
-            "INSERT INTO message_content (content, author_id) VALUES (${bind(content)}, ${bind(sender)}) RETURNING id",
+            """
+INSERT INTO message_content (content, content_annotations, author_id)
+VALUES (${bind(content)}, ${bindJson(contentAnnotations.takeIf { it.isNotEmpty() })}, ${bind(sender)})
+RETURNING id
+""",
         )
     }
         .exactlyOne<MessageContentId>()
@@ -820,6 +826,10 @@ SELECT
         WHEN m.content_deleted_at IS NOT NULL THEN ${bind(deletedMessageBody)}
         ELSE mc.content
     END AS content,
+    CASE
+        WHEN m.content_deleted_at IS NOT NULL THEN '[]'::jsonb
+        ELSE coalesce(mc.content_annotations, '[]'::jsonb)
+    END AS content_annotations,
     m.content_deleted_at,
     mr_self.read_at,
     jsonb_build_object(
@@ -924,6 +934,7 @@ data class MessageCopy(
     val sensitive: Boolean,
     val sentAt: HelsinkiDateTime,
     val content: String,
+    @Json val contentAnnotations: List<MessageContentAnnotation>,
     val contentDeletedAt: HelsinkiDateTime? = null,
     val senderId: MessageAccountId,
     val senderName: String,
@@ -978,6 +989,11 @@ fun Database.Read.getMessageCopiesByAccount(
             THEN ${bind(deletedMessageBody)}
             ELSE c.content
         END AS content,
+        CASE
+            WHEN m.content_deleted_at IS NOT NULL
+            THEN '[]'::jsonb
+            ELSE coalesce(c.content_annotations, '[]'::jsonb)
+        END AS content_annotations,
         m.content_deleted_at,
         rec.read_at,
         rec.recipient_id,
@@ -1100,6 +1116,10 @@ SELECT
         WHEN m.content_deleted_at IS NOT NULL THEN ${bind(deletedMessageBody)}
         ELSE mc.content
     END AS content,
+    CASE
+        WHEN m.content_deleted_at IS NOT NULL THEN '[]'::jsonb
+        ELSE coalesce(mc.content_annotations, '[]'::jsonb)
+    END AS content_annotations,
     m.content_deleted_at,
     (
         SELECT jsonb_build_object('id', mav.id, 'name', CASE mav.type WHEN 'SERVICE_WORKER' THEN ${bind(serviceWorkerAccountName)} WHEN 'FINANCE' THEN ${bind(financeAccountName)} ELSE mav.name END, 'type', mav.type)
@@ -1364,6 +1384,10 @@ SELECT
     END AS content,
     CASE
         WHEN msg.is_content_deleted THEN '[]'::jsonb
+        ELSE coalesce(mc.content_annotations, '[]'::jsonb)
+    END AS content_annotations,
+    CASE
+        WHEN msg.is_content_deleted THEN '[]'::jsonb
         ELSE (SELECT coalesce(jsonb_agg(jsonb_build_object(
                'id', att.id,
                'name', att.name,
@@ -1374,7 +1398,7 @@ SELECT
     END AS attachments
 FROM pageable_messages msg
 JOIN message_content mc ON msg.content_id = mc.id
-GROUP BY msg.count, msg.content_id, msg.sent_at, msg.recipient_names, mc.content, msg.message_type, msg.urgent, msg.sensitive, msg.title, msg.is_content_deleted, msg.first_message_content_deleted_at, msg.content_deleted_at
+GROUP BY msg.count, msg.content_id, msg.sent_at, msg.recipient_names, mc.content, mc.content_annotations, msg.message_type, msg.urgent, msg.sensitive, msg.title, msg.is_content_deleted, msg.first_message_content_deleted_at, msg.content_deleted_at
 ORDER BY msg.sent_at DESC
 """,
             )
@@ -2306,6 +2330,7 @@ fun Database.Read.fetchDeletedMessageContent(
         """
                 SELECT
                     mc.content,
+                    coalesce(mc.content_annotations, '[]'::jsonb) AS content_annotations,
                     coalesce(
                         jsonb_agg(
                             jsonb_build_object('id', att.id, 'name', att.name, 'contentType', att.content_type)

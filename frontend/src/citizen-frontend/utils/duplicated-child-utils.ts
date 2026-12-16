@@ -20,7 +20,7 @@ const formatDuplicatedChildIdentifier = (
   child: ChildAndPermittedActions | ReservationChild,
   format: 'short' | 'long' = 'short'
 ) =>
-  child.upcomingPlacementType === 'PRESCHOOL'
+  child.currentOrNextPlacement?.type === 'PRESCHOOL'
     ? t.common.duplicatedChild.identifier.PRESCHOOL[format]
     : t.common.duplicatedChild.identifier.DAYCARE[format]
 

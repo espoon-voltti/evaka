@@ -13,6 +13,7 @@ import { useForm, useFormFields } from 'lib-common/form/hooks'
 import type { Form } from 'lib-common/form/types'
 import type {
   DraftContent,
+  MessageContentAnnotation,
   MessageAccount,
   MessageRecipient,
   PostMessageBody,
@@ -68,13 +69,23 @@ const messageForm = mapped(
     recipients: array(treeNode()),
     urgent: boolean(),
     title: string(),
-    content: string()
+    content: string(),
+    draftLinks: value<{
+      content: string
+      annotations: MessageContentAnnotation[]
+    }>()
   }),
   (output) => {
     const selectedRecipients = getSelected(output.recipients)
     const commonContent = {
       title: output.title,
       content: output.content,
+      // This editor cannot edit links, and the ranges of a draft's links
+      // fit only the content that the draft was saved with
+      contentAnnotations:
+        output.content === output.draftLinks.content
+          ? output.draftLinks.annotations
+          : [],
       type: 'MESSAGE' as const,
       urgent: output.urgent,
       sensitive: false,
@@ -164,7 +175,11 @@ export default React.memo(function MessageEditor({
             ),
             urgent: draft.urgent,
             title: draft.title,
-            content: draft.content
+            content: draft.content,
+            draftLinks: {
+              content: draft.content,
+              annotations: draft.contentAnnotations
+            }
           }
         : {
             recipients: selectableRecipientsToNode(
@@ -177,7 +192,8 @@ export default React.memo(function MessageEditor({
             ),
             urgent: false,
             title: '',
-            content: ''
+            content: '',
+            draftLinks: { content: '', annotations: [] }
           },
     {},
     {

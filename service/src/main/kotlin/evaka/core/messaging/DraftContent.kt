@@ -18,6 +18,7 @@ data class DraftContent(
     val type: MessageType,
     val title: String,
     val content: String,
+    @Json val contentAnnotations: List<MessageContentAnnotation>,
     val urgent: Boolean,
     val sensitive: Boolean,
     @Json val recipients: Set<DraftRecipient>,
@@ -33,4 +34,5 @@ data class UpdatableDraftContent(
     val sensitive: Boolean,
     val recipients: Set<DraftRecipient>,
     val recipientNames: List<String>,
+    val contentAnnotations: List<MessageContentAnnotation> = emptyList(),
 )

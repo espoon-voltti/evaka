@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+import type LocalDate from 'lib-common/local-date'
+
 import components from '../../components/i18n/fi'
 
 export const fi = {
@@ -150,6 +152,13 @@ export const fi = {
     fullDayHint: 'Poissaolomerkintä tehdään koko päivälle',
     confirmDelete: 'Haluatko poistaa tämän poissaolon?',
     futureAbsence: 'Tulevat poissaolot',
+    notYetReservableHolidayPeriods: {
+      intro:
+        'Seuraaville loma-ajoille ei tallenneta uusia merkintöjä, koska niiden ilmoittautuminen ei ole vielä auennut:',
+      reservationsOpenOn: (date: LocalDate) =>
+        `ilmoittautuminen avautuu ${date.format()}`,
+      existingCanBeRemoved: 'Olemassa olevia merkintöjä voi poistaa.'
+    },
     laterAbsence: {
       closed: 'Näytä myöhemmät poissaolot',
       open: 'Piilota myöhemmät poissaolot'

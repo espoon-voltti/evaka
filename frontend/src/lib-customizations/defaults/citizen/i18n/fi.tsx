@@ -592,6 +592,15 @@ export default {
         NON_RESERVABLE_DAYS: 'Joitain valittuja päiviä ei voida varata'
       }
     },
+    notYetReservableHolidayPeriods: {
+      intro:
+        'Seuraavat loma-ajat jätetään tästä ilmoituksesta automaattisesti pois, koska niiden ilmoittautuminen ei ole vielä auennut:',
+      reservationsOpenOn: (date: LocalDate) =>
+        `ilmoittautuminen avautuu ${date.format()}`,
+      saveNormally: 'Voit tallentaa valitun aikavälin normaalisti.',
+      reminder:
+        'Muista ilmoittaa loma-aikojen läsnä- ja poissaolot erikseen, kun ilmoittautuminen avautuu. Lähetämme tästä muistutuksen erikseen.'
+    },
     incompletelyAnsweredHolidayPeriods: {
       title: (periods: FiniteDateRange[]) =>
         `Loma-aika: ${periods.map((p) => p.format()).join(', ')}`,

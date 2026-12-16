@@ -12,6 +12,7 @@ export class CitizenNewAbsenceApplicationPage {
   confirmation: Checkbox
   dateRangeWarning: Element
   createButton: Element
+  returnButton: Element
 
   constructor(page: Page) {
     this.startDate = new DatePicker(page.findByDataQa('start-date'))
@@ -22,5 +23,6 @@ export class CitizenNewAbsenceApplicationPage {
       `span:has-text("Lapsella ei ole esiopetusta valitulla aikavälillä")`
     )
     this.createButton = page.findByDataQa('create-button')
+    this.returnButton = page.findByDataQa('return-button')
   }
 }

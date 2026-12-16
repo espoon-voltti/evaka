@@ -586,6 +586,15 @@ const en: Translations = {
         NON_RESERVABLE_DAYS: 'Some of the selected days cannot be reserved'
       }
     },
+    notYetReservableHolidayPeriods: {
+      intro:
+        'The following holiday periods are automatically left out of this notification, because their reservations have not opened yet:',
+      reservationsOpenOn: (date: LocalDate) =>
+        `reservations open on ${date.format()}`,
+      saveNormally: 'You can save the selected period normally.',
+      reminder:
+        'Remember to report attendances and absences for the holiday periods separately when their reservations open. We will send a separate reminder about this.'
+    },
     incompletelyAnsweredHolidayPeriods: {
       title: (periods: FiniteDateRange[]) =>
         `Holiday period ${periods.map((p) => p.format()).join(', ')}`,

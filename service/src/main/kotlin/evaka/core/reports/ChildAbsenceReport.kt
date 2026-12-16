@@ -5,6 +5,7 @@
 package evaka.core.reports
 
 import evaka.core.Audit
+import evaka.core.AuditContext
 import evaka.core.absence.AbsenceType
 import evaka.core.daycare.getDaycaresForArea
 import evaka.core.placement.PlacementType
@@ -41,6 +42,13 @@ class ChildAbsenceReport(private val accessControl: AccessControl) {
         user: AuthenticatedUser.Employee,
         @RequestBody body: ChildAbsenceReportBody,
     ): List<ChildAbsenceReportRow> {
+        val audit =
+            AuditContext()
+                .add(listOfNotNull(body.areaId))
+                .add(listOfNotNull(body.unitId))
+                .add(listOfNotNull(body.groupId))
+                .observeDate(body.range.start)
+                .addMeta("rangeEnd", body.range.end)
         if (body.areaId == null && body.unitId == null)
             throw BadRequest("Must give either area ID or unit ID")
         if (body.areaId != null && body.unitId != null)
@@ -97,17 +105,9 @@ class ChildAbsenceReport(private val accessControl: AccessControl) {
                         }
                 }
             }
-            .also {
-                Audit.ChildAbsenceReport.log(
-                    meta =
-                        mapOf(
-                            "unitId" to body.unitId,
-                            "areaId" to body.areaId,
-                            "groupId" to body.groupId,
-                            "rangeStart" to body.range.start,
-                            "rangeEnd" to body.range.end,
-                        ),
-                )
+            .also { rows ->
+                audit.addMeta("count", rows.size)
+                audit.log(Audit.ChildAbsenceReport, clock)
             }
     }
 }

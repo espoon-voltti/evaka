@@ -32,6 +32,7 @@ import evaka.core.shared.dev.DevDaycare
 import evaka.core.shared.dev.DevDaycareGroup
 import evaka.core.shared.dev.DevDaycareGroupPlacement
 import evaka.core.shared.dev.DevEmployee
+import evaka.core.shared.dev.DevHolidayPeriod
 import evaka.core.shared.dev.DevPerson
 import evaka.core.shared.dev.DevPersonType
 import evaka.core.shared.dev.DevPlacement
@@ -339,6 +340,66 @@ class AbsenceApplicationControllersTest : FullApplicationTest(resetDbBeforeEach 
                 ),
                 db.transaction { tx ->
                     tx.getAbsencesOfChildByRange(child.id, range.asDateRange()).sortedBy { it.date }
+                },
+            )
+        }
+
+        @Test
+        fun `dates on not-yet-reservable holiday period are inserted`() {
+            val range = clock.today().plusDays(5).toFiniteDateRange()
+            db.transaction { tx ->
+                tx.execute {
+                    sql(
+                        "UPDATE daycare SET enabled_pilot_features = '{RESERVATIONS}' WHERE id = ${bind(unit.id)}",
+                    )
+                }
+                tx.insert(
+                    DevPlacement(
+                        type = PlacementType.PRESCHOOL,
+                        childId = child.id,
+                        unitId = unit.id,
+                        startDate = LocalDate.of(2022, 1, 1),
+                        endDate = LocalDate.of(2022, 12, 31),
+                    ),
+                )
+                tx.insert(
+                    DevHolidayPeriod(
+                        period = range,
+                        reservationsOpenOn = clock.today().plusDays(1),
+                        reservationDeadline = clock.today().plusDays(2),
+                    ),
+                )
+            }
+
+            val data =
+                AbsenceApplication(
+                    id = AbsenceApplicationId(UUID.randomUUID()),
+                    createdAt = clock.now(),
+                    createdBy = citizenUser.evakaUserId,
+                    modifiedAt = clock.now(),
+                    modifiedBy = citizenUser.evakaUserId,
+                    childId = child.id,
+                    startDate = range.start,
+                    endDate = range.end,
+                    description = "test",
+                    status = AbsenceApplicationStatus.WAITING_DECISION,
+                    decidedAt = null,
+                    decidedBy = null,
+                    rejectedReason = null,
+                )
+            db.transaction { tx -> tx.insert(data) }
+
+            absenceApplicationControllerEmployee.acceptAbsenceApplication(
+                dbInstance(),
+                employeeUser,
+                clock,
+                data.id,
+            )
+
+            assertEquals(
+                listOf(range.start),
+                db.transaction { tx ->
+                    tx.getAbsencesOfChildByRange(child.id, range.asDateRange()).map { it.date }
                 },
             )
         }

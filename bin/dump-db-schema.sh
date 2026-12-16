@@ -75,9 +75,11 @@ FLYWAY_URL="jdbc:postgresql://127.0.0.1:${HOST_PORT}/evaka_local"
 if [ -n "${SCHEMA_DUMP_MIGRATE_IMAGE:-}" ]; then
   # Run migrations inside the prebuilt builder image (warm Gradle cache;
   # migrations baked in at that commit). --network=host lets the container
-  # reach the disposable DB on 127.0.0.1:${HOST_PORT}.
+  # reach the disposable DB on 127.0.0.1:${HOST_PORT}. --offline matches the
+  # migrations containers of the deployed environments, which run the same
+  # image offline, so CI fails if the image lacks something flywayMigrate needs.
   docker run --rm --network=host "$SCHEMA_DUMP_MIGRATE_IMAGE" \
-    ./gradlew --no-daemon -Dorg.gradle.configuration-cache=false \
+    ./gradlew --offline --no-daemon -Dorg.gradle.configuration-cache=false \
     flywayMigrate -Pflyway.url="$FLYWAY_URL" >&2
 else
   (cd "$ROOT_DIR/service" && ./gradlew --no-daemon -Dorg.gradle.configuration-cache=false \

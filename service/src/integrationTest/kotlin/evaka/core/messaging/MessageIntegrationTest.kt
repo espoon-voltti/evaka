@@ -3654,6 +3654,53 @@ class MessageIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) {
     }
 
     @Nested
+    inner class ContentAnnotations {
+        private val link =
+            MessageContentAnnotation.Link(start = 8, end = 12, url = "https://example.com/menu")
+
+        @Test
+        fun `the recipient, the sender and the staff copy of a bulletin all get its link`() {
+            postNewThread(
+                title = "Lunch",
+                message = "See the menu",
+                contentAnnotations = listOf(link),
+                messageType = MessageType.BULLETIN,
+                sender = employee1Account,
+                recipients = listOf(MessageRecipient.Group(groupId1)),
+                user = employee1,
+            )
+
+            assertEquals(
+                listOf(link),
+                getRegularMessageThreads(person1).single().messages.single().contentAnnotations,
+            )
+            assertEquals(
+                listOf(link),
+                getSentMessages(employee1Account, employee1).single().contentAnnotations,
+            )
+            assertEquals(
+                listOf(link),
+                getMessageCopies(employee1, group1Account, readTime).single().contentAnnotations,
+            )
+        }
+
+        @Test
+        fun `a message whose link reaches past its content is rejected`() {
+            assertThrows<BadRequest> {
+                postNewThread(
+                    title = "Lunch",
+                    message = "See the menu",
+                    contentAnnotations = listOf(link.copy(end = 13)),
+                    messageType = MessageType.MESSAGE,
+                    sender = employee1Account,
+                    recipients = listOf(MessageRecipient.Child(child1.id)),
+                    user = employee1,
+                )
+            }
+        }
+    }
+
+    @Nested
     inner class MessageDeletion {
         private fun sendMessage(sender: MessageAccountId = employee1Account): MessageId {
             val contentId =
@@ -4336,6 +4383,35 @@ class MessageIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) {
         }
 
         @Test
+        fun `the link of a deleted message is hidden in the thread and returned with the original content`() {
+            val link =
+                MessageContentAnnotation.Link(start = 0, end = 5, url = "https://example.com/")
+            val contentId =
+                postNewThread(
+                    title = "Test message",
+                    message = "Hello!",
+                    contentAnnotations = listOf(link),
+                    messageType = MessageType.MESSAGE,
+                    sender = employee1Account,
+                    recipients = listOf(MessageRecipient.Child(child1.id)),
+                    user = employee1,
+                )!!
+            val messageId = messageIdOfContent(contentId)
+            deleteContent(employee1, employee1Account, messageId)
+
+            val redacted = getThreadAs(employee1Account, threadIdOf(messageId)).messages.single()
+            assertEquals(emptyList(), redacted.contentAnnotations)
+            assertEquals(
+                emptyList(),
+                getSentMessages(employee1Account, employee1).single().contentAnnotations,
+            )
+            assertEquals(
+                listOf(link),
+                viewDeletedContent(employee1, employee1Account, messageId).contentAnnotations,
+            )
+        }
+
+        @Test
         fun `viewing a deleted non-first reply returns content but no title`() {
             val messageId = sendMessage()
             val threadId = threadIdOf(messageId)
@@ -4771,6 +4847,7 @@ class MessageIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) {
         sensitive: Boolean = false,
         filters: MessageController.PostMessageFilters? = null,
         initialFolder: MessageThreadFolderId? = null,
+        contentAnnotations: List<MessageContentAnnotation> = emptyList(),
     ): MessageContentId? {
         val messageContentId =
             messageController
@@ -4783,6 +4860,7 @@ class MessageIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) {
                     MessageController.PostMessageBody(
                         title = title,
                         content = message,
+                        contentAnnotations = contentAnnotations,
                         type = messageType,
                         recipients = recipients.toSet(),
                         recipientNames = recipientNames,

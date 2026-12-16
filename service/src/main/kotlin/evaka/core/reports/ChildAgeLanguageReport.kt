@@ -5,6 +5,7 @@
 package evaka.core.reports
 
 import evaka.core.Audit
+import evaka.core.AuditContext
 import evaka.core.daycare.domain.ProviderType
 import evaka.core.shared.DaycareId
 import evaka.core.shared.auth.AuthenticatedUser
@@ -29,6 +30,7 @@ class ChildAgeLanguageReportController(private val accessControl: AccessControl)
         clock: EvakaClock,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate,
     ): List<ChildAgeLanguageReportRow> {
+        val audit = AuditContext().observeDate(date)
         return db.connect { dbc ->
                 dbc.read {
                     val filter =
@@ -42,10 +44,9 @@ class ChildAgeLanguageReportController(private val accessControl: AccessControl)
                     it.getChildAgeLanguageRows(date, filter)
                 }
             }
-            .also {
-                Audit.ChildAgeLanguageReportRead.log(
-                    meta = mapOf("date" to date, "count" to it.size),
-                )
+            .also { rows ->
+                audit.addMeta("count", rows.size)
+                audit.log(Audit.ChildAgeLanguageReportRead, clock)
             }
     }
 }

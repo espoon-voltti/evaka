@@ -588,6 +588,15 @@ const sv: Translations = {
         NON_RESERVABLE_DAYS: 'Alla valda dagar kan inte reserveras.'
       }
     },
+    notYetReservableHolidayPeriods: {
+      intro:
+        'Följande semesterperioder lämnas automatiskt bort från den här anmälan, eftersom anmälan till dem ännu inte har öppnats:',
+      reservationsOpenOn: (date: LocalDate) =>
+        `anmälan öppnas ${date.format()}`,
+      saveNormally: 'Du kan spara den valda perioden som vanligt.',
+      reminder:
+        'Kom ihåg att anmäla närvaro och frånvaro för semesterperioderna separat när anmälan öppnas. Vi skickar en separat påminnelse om detta.'
+    },
     incompletelyAnsweredHolidayPeriods: {
       title: (periods: FiniteDateRange[]) =>
         `Semesterperiod ${periods.map((p) => p.format()).join(', ')}`,

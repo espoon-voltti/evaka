@@ -289,7 +289,9 @@ A leaf table whose rows should simply be deleted with the rows they reference ca
 
 ### 5.4 The evaka_user row
 
-`evaka_user` reaches `person` through `citizen_id`, but it is excluded too. The database sets the column null when the person row is deleted, and the row lives on as the author of what the citizen created. Whether its name should then be anonymised is open (section 9.1). References to `evaka_user`, such as `created_by` columns, are therefore not declared.
+`evaka_user` reaches `person` through `citizen_id`, but it is excluded too. References to `evaka_user`, such as `created_by` columns, are therefore not declared. The database sets `citizen_id` null when the person row is deleted, but the row stays and still holds the citizen's name.
+
+A separate nightly job deletes the citizen rows whose `citizen_id` is null, whatever set it null. A merge of duplicates also sets it null for the duplicate. Something may still reference such a row, for example the history of a case process (section 5.2). The job then keeps the row as the author of what the citizen created, and replaces its name with a dash. A row with a dash for a name is not handled again.
 
 ### 5.5 Data in the child table
 
@@ -297,7 +299,7 @@ The `child` row is deleted at the very end, but some information in it, such as 
 
 ### 5.6 Messages
 
-Messages are deleted by the message removal, which is part of the nightly data removal job, not by this algorithm. A thread is shared by its participants and may record several children, so the rules of the message removal span several people. The message tables are therefore external. Their references into the graph hold the rows that the messages still need, until the message removal has deleted the messages.
+Messages are deleted by the message removal (`MessageRemovalService`), a separate nightly job, not by this algorithm. A thread is shared by its participants and may record several children, so the rules of the message removal span several people. The message tables are therefore external. Their references into the graph hold the rows that the messages still need, until the message removal has deleted the messages.
 
 A thread that records children expires by their placements, so the placements must stay as long as the thread. The rows of `message_thread_children` hold the `child` row, and with it the placements that are deleted with it. Every rule of the message removal is eventually met while the child row still exists, so a thread never holds a child for good. Once the message removal has deleted the thread, the child's next run can delete the child. The selection of the persons to run must therefore give such a child another run after the message removal.
 
@@ -461,14 +463,8 @@ The rest of the algorithm stays the same, with one exception. In the first pass 
 
 An integration test runs the algorithm with and without skipping and checks that the plans are the same.
 
-## 9. Things to figure out
+## 9. Existing issues to fix
 
-### 9.1 Anonymising orphan evaka_user rows
-
-Whether the `name` column of an orphaned `evaka_user` row should be anonymised, for example to "Poistettu kuntalainen", is an open question.
-
-## 10. Existing issues to fix
-
-### 10.1 Foreign keys to person that mean a child
+### 9.1 Foreign keys to person that mean a child
 
 Some foreign keys that name a person in the role of a child target `person` instead of `child` (section 1.1), such as `fee_decision_child.child_id` and `varda_state.child_id`. Migrating them to `child` and creating the rows where missing would let us remove some exceptions.

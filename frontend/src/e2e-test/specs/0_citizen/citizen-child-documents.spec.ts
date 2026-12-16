@@ -13,6 +13,7 @@ import { evakaUserId, randomId } from 'lib-common/id-type'
 import LocalDate from 'lib-common/local-date'
 import type { UUID } from 'lib-common/types'
 
+import config from '../../config'
 import {
   testDaycareGroup,
   Fixture,
@@ -488,6 +489,13 @@ test.describe('Citizen child documents editor page', () => {
     await expect(childDocumentPage.status).toHaveText(
       'Täytettävänä huoltajalla'
     )
+
+    // The page before the document is the strong authentication, so the
+    // return button must lead to the calendar instead of it
+    await childDocumentPage.returnButton.click()
+    await evaka.waitForUrl(`${config.enduserUrl}/calendar`)
+    await toast1.click()
+
     const question1 = childDocumentPage.getTextQuestion('Testi', 'Kysymys 1')
     await question1.fill('Jonkin sortin vastaus 1')
     const question2 = childDocumentPage.getTextQuestion('Testi', 'Kysymys 2')
@@ -550,6 +558,10 @@ test.describe('Citizen child documents editor page', () => {
     await expect(
       childDocumentPage.getTextQuestion('Testi', 'Kysymys 1')
     ).toBeHidden()
+
+    // Without returnTo the return button leads to the child's page
+    await evaka.findByDataQa('top-return-button').click()
+    await evaka.waitForUrl(`${config.enduserUrl}/children/${child.id}`)
   })
   test('sending fails with an explanation when the template ends while the page is open', async ({
     evaka

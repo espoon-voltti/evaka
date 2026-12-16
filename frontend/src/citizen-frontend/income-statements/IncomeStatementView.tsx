@@ -71,10 +71,14 @@ const IncomeStatementView2 = React.memo(function IncomeStatementView2({
 }) {
   const t = useTranslation()
   useTitle(t, t.income.view.title)
+  const [, navigate] = useLocation()
 
   return (
     <Container>
-      <ReturnButton label={t.common.return} />
+      <ReturnButton
+        label={t.common.return}
+        onClick={() => navigate('/income')}
+      />
       <Main>
         <ContentArea $opaque>
           <FixedSpaceRow $spacing="L">

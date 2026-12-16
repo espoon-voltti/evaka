@@ -1170,6 +1170,34 @@ test.describe('Sending and receiving messages', () => {
     })
   })
 
+  test('Staff gives a link its own text and the citizen sees the text as a link', async () => {
+    const content = 'Katso ruokalista täältä'
+    await openSupervisorPage(mockedDateAt10)
+    await unitSupervisorPage.goto(`${config.employeeUrl}/messages`)
+    const messagesPage = new MessagesPage(unitSupervisorPage)
+    const messageEditor = await messagesPage.openMessageEditor()
+    await messageEditor.draftNewMessage(defaultTitle, content)
+    await messageEditor.linkContent('ruokalista', 'https://example.com/menu')
+    // moves the caret from the end of the new link into it
+    await messageEditor.inputContent.press('ArrowLeft')
+    await expect(messageEditor.linkPopoverUrl).toHaveText(
+      'https://example.com/menu'
+    )
+    await messageEditor.sendButton.click()
+    await expect(messageEditor).toBeHidden()
+    await runPendingAsyncJobs(mockedDateAt10.addMinutes(1))
+
+    await openCitizenPage(mockedDateAt11, '/messages')
+    const citizenMessagesPage = new CitizenMessagesPage(citizenPage, 'desktop')
+    await citizenMessagesPage.assertThreadContent({
+      title: defaultTitle,
+      content
+    })
+    const link = citizenMessagesPage.threadMessages.only().find('a')
+    await expect(link).toHaveText('ruokalista')
+    await expect(link).toHaveAttribute('href', 'https://example.com/menu')
+  })
+
   test.describe('Finance threads', () => {
     test('Citizen can only reply to finance threads when there is an income statement sent or being handled', async ({
       newEvakaPage

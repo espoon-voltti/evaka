@@ -174,8 +174,8 @@ export const useRemovePlacementPendingChildSelections = (
 
     const placementStartedChildren = currentSelectedChildren.filter(
       (child) =>
-        child.upcomingPlacementStartDate === null ||
-        !child.upcomingPlacementStartDate.isAfter(rangeEnd)
+        child.currentOrNextPlacement === null ||
+        !child.currentOrNextPlacement.startDate.isAfter(rangeEnd)
     )
 
     if (placementStartedChildren.length !== currentSelectedChildren.length) {

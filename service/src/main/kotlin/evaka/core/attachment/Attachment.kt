@@ -4,6 +4,7 @@
 
 package evaka.core.attachment
 
+import evaka.core.AuditContext
 import evaka.core.shared.ApplicationId
 import evaka.core.shared.AttachmentId
 import evaka.core.shared.FeeAlterationId
@@ -44,3 +45,17 @@ sealed class AttachmentParent {
 }
 
 data class Attachment(val id: AttachmentId, val name: String, val contentType: String)
+
+@IgnorableReturnValue
+fun AuditContext.add(parent: AttachmentParent): AuditContext =
+    when (parent) {
+        is AttachmentParent.Application -> add(parent.applicationId)
+        is AttachmentParent.FeeAlteration -> add(parent.feeAlterationId)
+        is AttachmentParent.Income -> add(parent.incomeId)
+        is AttachmentParent.IncomeStatement -> add(parent.incomeStatementId)
+        is AttachmentParent.Invoice -> add(parent.invoiceId)
+        is AttachmentParent.MessageContent -> add(parent.messageContentId)
+        is AttachmentParent.MessageDraft -> add(parent.draftId)
+        is AttachmentParent.PedagogicalDocument -> add(parent.pedagogicalDocumentId)
+        is AttachmentParent.None -> this
+    }

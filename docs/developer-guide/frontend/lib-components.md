@@ -10,6 +10,8 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 Reference for eVaka's component library - what components exist and when to use them. Focuses on practical component selection rather than implementation details.
 
+The goal is a small set of reusable components at a good level of abstraction. A component that only one view needs stays next to that view.
+
 **Implementation**: `frontend/src/lib-components/`
 
 ## Component Naming Patterns
@@ -242,3 +244,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 **Bold, Strong, Italic, Light, Dimmed** - Text styling components
 
 **Title** - ⚠️ Deprecated, use H1-H4 instead
+
+## Custom Styled Components
+
+When you style an element with styled-components, prefix the props that only control styling with `$`, for example `$primary` instead of `primary`. styled-components passes props without `$` on to the DOM element.

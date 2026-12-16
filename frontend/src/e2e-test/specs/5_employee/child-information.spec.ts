@@ -545,17 +545,21 @@ test.describe('Child information - backup pickups', () => {
     section = await childInformationPage.openCollapsible('familyContacts')
   })
 
-  test('backup pickups can be added and deleted', async () => {
+  test('backup pickups can be added, edited and deleted', async () => {
     const name1 = 'Mikko Mallikas'
     const phone1 = '123456'
     const name2 = 'Jaana Mallikas'
     const phone2 = '987235'
+    const editedName1 = 'Mikko Virtanen'
     await section.addBackupPickup(name1, phone1)
     await section.addBackupPickup(name2, phone2)
     await section.assertBackupPickupExists(name1)
     await section.assertBackupPickupExists(name2)
+    await section.editBackupPickupName(name1, editedName1)
+    await section.assertBackupPickupExists(editedName1)
+    await section.assertBackupPickupDoesNotExist(name1)
     await section.deleteBackupPickup(name2)
-    await section.assertBackupPickupExists(name1)
+    await section.assertBackupPickupExists(editedName1)
     await section.assertBackupPickupDoesNotExist(name2)
   })
 })

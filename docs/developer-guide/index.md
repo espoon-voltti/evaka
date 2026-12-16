@@ -17,6 +17,7 @@ The feature documents explain how a feature works across the frontend, the servi
 - **[Range-Based Collections](range-based-collections.md)** - DateSet, DateMap, and other range-keyed data structures
 - **[Code Generation](codegen.md)** - Generating front-end types from back-end code.
 - **[Preview Environments](preview-environments.md)** - A running environment for a pull request, by adding the `preview` label
+- **[Review Guide](review-guide.md)** - What code reviewers check in each review aspect, and which guides they read
 
 ## Frontend
 

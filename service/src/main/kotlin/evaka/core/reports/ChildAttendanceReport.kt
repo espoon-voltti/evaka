@@ -5,7 +5,7 @@
 package evaka.core.reports
 
 import evaka.core.Audit
-import evaka.core.AuditId
+import evaka.core.AuditContext
 import evaka.core.absence.AbsenceCategory
 import evaka.core.absence.AbsenceType
 import evaka.core.shared.ChildId
@@ -36,6 +36,7 @@ class ChildAttendanceReportController(private val accessControl: AccessControl) 
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate,
     ): List<ChildAttendanceReportRow> {
+        val audit = AuditContext().add(childId).observeDate(from)
         return db.connect { dbc ->
                 dbc.read { tx ->
                     val range = FiniteDateRange(from, to)
@@ -50,7 +51,7 @@ class ChildAttendanceReportController(private val accessControl: AccessControl) 
                     tx.getChildAttendanceRows(childId, range)
                 }
             }
-            .also { Audit.ChildAttendanceReportRead.log(targetId = AuditId(childId)) }
+            .also { audit.log(Audit.ChildAttendanceReportRead, clock) }
     }
 }
 

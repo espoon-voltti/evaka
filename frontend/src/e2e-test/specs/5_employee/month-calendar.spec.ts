@@ -177,6 +177,47 @@ test.describe('Employee - Unit month calendar', () => {
     await monthCalendarPage.childHasNoAbsence(testChild2.id, today, 'BILLABLE')
   })
 
+  test('User is informed about not-yet-open holiday period when adding absences', async () => {
+    const holidayPeriodDate = today.addDays(2)
+    await Fixture.holidayPeriod({
+      period: new FiniteDateRange(holidayPeriodDate, holidayPeriodDate),
+      reservationsOpenOn: today.addDays(1),
+      reservationDeadline: today.addDays(1)
+    }).save()
+    const placement = await Fixture.placement({
+      childId: testChild2.id,
+      unitId: testDaycare.id,
+      startDate: today,
+      endDate: today.addYears(1)
+    }).save()
+    await Fixture.groupPlacement({
+      daycarePlacementId: placement.id,
+      daycareGroupId: group.id,
+      startDate: placement.startDate,
+      endDate: placement.endDate
+    }).save()
+
+    await unitPage.navigateToUnit(testDaycare.id)
+    const groupsPage = await unitPage.openGroupsPage()
+    const groupSection = await groupsPage.openGroupCollapsible(
+      testDaycareGroup.id
+    )
+    const monthCalendarPage = await groupSection.openMonthCalendar()
+
+    const modal = await monthCalendarPage.openAbsenceModal(testChild2.id, today)
+    await expect(modal).toBeVisible()
+    await expect(modal.notYetReservableHolidayPeriodsInfo).toBeHidden()
+    await modal.findByDataQa('modal-cancelBtn').click()
+
+    const holidayPeriodModal = await monthCalendarPage.openAbsenceModal(
+      testChild2.id,
+      holidayPeriodDate
+    )
+    await expect(
+      holidayPeriodModal.notYetReservableHolidayPeriodsInfo
+    ).toContainText(holidayPeriodDate.format())
+  })
+
   test('User can open the month calendar and add an absence for a child with two absence categories', async () => {
     const placement = await Fixture.placement({
       childId: testChild2.id,

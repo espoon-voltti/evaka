@@ -54,7 +54,7 @@ export function useChildrenWithOwnPage() {
   const { data } = useQuery(childrenQuery())
   return useMemo(() => {
     if (!data) return []
-    return data.filter((child) => child.upcomingPlacementType !== null)
+    return data.filter((child) => child.currentOrNextPlacement !== null)
   }, [data])
 }
 
