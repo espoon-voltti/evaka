@@ -321,7 +321,6 @@ export default React.memo(function PlacementRow({
                   <WarningContainer>
                     <InputWarning
                       text={i18n.childInformation.placements.warning.overlap}
-                      iconPosition="after"
                       data-qa="start-date-overlap-warning"
                     />
                   </WarningContainer>
@@ -353,7 +352,6 @@ export default React.memo(function PlacementRow({
                           text={
                             i18n.childInformation.placements.warning.overlap
                           }
-                          iconPosition="after"
                           data-qa="end-date-overlap-warning"
                         />
                       </WarningContainer>
@@ -368,7 +366,6 @@ export default React.memo(function PlacementRow({
                           i18n.childInformation.placements.warning
                             .backupCareDepends
                         }
-                        iconPosition="after"
                         data-qa="backup-care-conflict-warning"
                       />
                     </WarningContainer>
@@ -383,7 +380,6 @@ export default React.memo(function PlacementRow({
                             preschoolTermError
                           ]
                         }
-                        iconPosition="after"
                         data-qa="preschool-term-error"
                       />
                     </WarningContainer>

@@ -54,7 +54,6 @@ const prod: FeatureFlags = {
   showMetadataToCitizen: true,
   placementDesktop: true,
   employeeLanguageSelection: true,
-  sharedApplicationEditor: true,
   citizenPwa: true
 }
 
