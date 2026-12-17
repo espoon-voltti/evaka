@@ -7,9 +7,11 @@ import styled from 'styled-components'
 
 import type {
   DecisionDraft,
+  DecisionDraftUpdate,
   DecisionType
 } from 'lib-common/generated/api-types/decision'
 import type {
+  ApplicationId,
   DecisionIndividualReasoningId,
   OfficialLanguage
 } from 'lib-common/generated/api-types/shared'
@@ -29,6 +31,7 @@ import { useTranslation } from '../../state/i18n'
 import { UserContext } from '../../state/user'
 import { renderResult } from '../async-rendering'
 
+import DecisionPdfPreviewLink from './DecisionPdfPreviewLink'
 import IndividualReasoningPickerModal from './IndividualReasoningPickerModal'
 import { decisionTypeToCollectionType } from './decisionTypeToCollectionType'
 import { getIndividualReasoningsQuery } from './queries'
@@ -130,7 +133,9 @@ const Muted = styled.div`
 `
 
 interface Props {
+  applicationId: ApplicationId
   decision: DecisionDraft
+  draftUpdate: DecisionDraftUpdate
   childName: string
   showPlannedCheckbox: boolean
   primaryDecisionType: DecisionType
@@ -157,7 +162,9 @@ const decisionTypeForLabel = (
     : type
 
 export default React.memo(function DecisionCard({
+  applicationId,
   decision,
+  draftUpdate,
   childName,
   showPlannedCheckbox,
   primaryDecisionType,
@@ -189,6 +196,8 @@ export default React.memo(function DecisionCard({
   const selectedIds = new Set(decision.individualReasoningIds)
   const genericText = (s: { textFi: string; textSv: string }) =>
     language === 'SV' ? s.textSv : s.textFi
+  const genericReasoningMissing =
+    !reasoningsExempt && decision.genericReasoning === null
 
   return (
     <Card
@@ -217,6 +226,15 @@ export default React.memo(function DecisionCard({
           {decision.startDate?.format() ?? ''}–
           {decision.endDate?.format() ?? ''}
         </DateRange>
+        {!genericReasoningMissing && (
+          <div>
+            <DecisionPdfPreviewLink
+              applicationId={applicationId}
+              type={decision.type}
+              draft={draftUpdate}
+            />
+          </div>
+        )}
 
         {unitLanguageUnsupported ? (
           <AlertBox

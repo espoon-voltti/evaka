@@ -116,6 +116,7 @@ test.describe('Additional daycare application decision drafts', () => {
     await decisionDraftPage
       .plannedCheckbox('PRESCHOOL_DAYCARE')
       .waitUntilChecked(true)
+    await decisionDraftPage.assertPreviewPdfDisabled('PRESCHOOL')
   })
 
   test('Different unit — both decisions should be planned by default', async ({

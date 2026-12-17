@@ -3537,6 +3537,10 @@ export const fi = {
     noOtherGuardian: 'Toista huoltajaa ei ole',
     differentUnit:
       'Päätöksellä näkyvä yksikkö on eri kuin alkuperäisessä sijoituksessa.',
+    previewPdf: 'Näytä päätösluonnos',
+    unsavedChanges: 'Sinulla on tallentamattomia muutoksia',
+    unsavedChangesWarning:
+      'Kaikkia muutoksia ei ole tallennettu. Haluatko varmasti poistua?',
     reasonings: {
       generic: 'Yleinen perustelu',
       individual: 'Yksilölliset perustelut',

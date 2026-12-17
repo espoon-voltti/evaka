@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+import isEqual from 'lodash/isEqual'
 import React, { useContext, useMemo, useState } from 'react'
 import styled from 'styled-components'
 import { useLocation } from 'wouter'
@@ -10,6 +11,7 @@ import { combine } from 'lib-common/api'
 import type { DecisionDraftGroup } from 'lib-common/generated/api-types/application'
 import type {
   DecisionDraft,
+  DecisionDraftUpdate,
   DecisionType,
   DecisionUnit
 } from 'lib-common/generated/api-types/decision'
@@ -35,6 +37,7 @@ import { faEnvelope, faQuestion } from 'lib-icons'
 import { useTranslation } from '../../state/i18n'
 import { UserContext } from '../../state/user'
 import { useTitle } from '../../utils/useTitle'
+import { useWarnOnUnsavedChanges } from '../../utils/useWarnOnUnsavedChanges'
 import { renderResult } from '../async-rendering'
 import StickyActionBar from '../common/StickyActionBar'
 
@@ -179,6 +182,7 @@ const DecisionDraftRedesignInner = React.memo(
       useState<DecisionDraft | null>(initialConnectedDecision)
     const [pendingUnitChange, setPendingUnitChange] =
       useState<DaycareId | null>(null)
+    const [saving, setSaving] = useState(false)
 
     useTitle(
       `${formatPersonName(child, 'Last First')} | ${i18n.titles.decision}`
@@ -200,6 +204,19 @@ const DecisionDraftRedesignInner = React.memo(
       units.find((u) => u.id === unitId)?.language === 'sv' ? 'SV' : 'FI'
     const misconfigured = (unitId: DaycareId) =>
       decisionLanguage(unitId) === 'SV' && !svEnabled
+
+    const toDraftUpdate = (d: DecisionDraft): DecisionDraftUpdate => ({
+      id: d.id,
+      unitId: d.unitId,
+      startDate: d.startDate,
+      endDate: d.endDate,
+      planned: d.planned,
+      individualReasoningIds:
+        misconfigured(d.unitId) ||
+        (featureConfig?.decisionsWithoutReasonings.includes(d.type) ?? false)
+          ? []
+          : d.individualReasoningIds
+    })
 
     const applyUnit = (unitId: DaycareId) => {
       const language = decisionLanguage(unitId)
@@ -246,6 +263,14 @@ const DecisionDraftRedesignInner = React.memo(
       return { unitName: unit?.name ?? null, fields: [...fields] }
     }, [primaryDecision, connectedDecision, units, isClubDecision])
     const dataIncomplete = incompleteUnit !== null
+
+    const hasUnsavedChanges =
+      !isEqual(primaryDecision, initialPrimaryDecision) ||
+      !isEqual(connectedDecision, initialConnectedDecision)
+    useWarnOnUnsavedChanges(
+      hasUnsavedChanges && !saving,
+      i18n.decisionDraft.unsavedChangesWarning
+    )
 
     const noDecisionsPlanned =
       !primaryDecision.planned && !connectedDecision?.planned
@@ -302,7 +327,9 @@ const DecisionDraftRedesignInner = React.memo(
 
             <DecisionCardWrapper>
               <DecisionCard
+                applicationId={applicationId}
                 decision={primaryDecision}
+                draftUpdate={toDraftUpdate(primaryDecision)}
                 primaryDecisionType={primaryDecision.type}
                 showPlannedCheckbox={showPrimaryPlannedCheckbox}
                 childName={childName}
@@ -319,7 +346,9 @@ const DecisionDraftRedesignInner = React.memo(
               />
               {connectedDecision && (
                 <DecisionCard
+                  applicationId={applicationId}
                   decision={connectedDecision}
+                  draftUpdate={toDraftUpdate(connectedDecision)}
                   primaryDecisionType={primaryDecision.type}
                   showPlannedCheckbox={true}
                   childName={childName}
@@ -389,6 +418,17 @@ const DecisionDraftRedesignInner = React.memo(
           />
         )}
         <StickyActionBar align="right">
+          {hasUnsavedChanges && (
+            <>
+              <AlertBox
+                thin
+                noMargin
+                message={i18n.decisionDraft.unsavedChanges}
+                data-qa="unsaved-changes-warning"
+              />
+              <Gap $size="s" $horizontal />
+            </>
+          )}
           <Button
             onClick={() => redirectToMainPage(navigate)}
             text={i18n.common.cancel}
@@ -400,26 +440,18 @@ const DecisionDraftRedesignInner = React.memo(
             data-qa="save-decisions-button"
             disabled={dataIncomplete || noDecisionsPlanned}
             mutation={updateDecisionDraftsMutation}
-            onClick={() => ({
-              applicationId,
-              body: [
-                primaryDecision,
-                ...(connectedDecision ? [connectedDecision] : [])
-              ].map((d) => ({
-                id: d.id,
-                unitId: d.unitId,
-                startDate: d.startDate,
-                endDate: d.endDate,
-                planned: d.planned,
-                individualReasoningIds:
-                  misconfigured(d.unitId) ||
-                  (featureConfig?.decisionsWithoutReasonings.includes(d.type) ??
-                    false)
-                    ? []
-                    : d.individualReasoningIds
-              }))
-            })}
+            onClick={() => {
+              setSaving(true)
+              return {
+                applicationId,
+                body: [
+                  primaryDecision,
+                  ...(connectedDecision ? [connectedDecision] : [])
+                ].map(toDraftUpdate)
+              }
+            }}
             onSuccess={() => redirectToMainPage(navigate)}
+            onFailure={() => setSaving(false)}
             text={i18n.common.save}
           />
         </StickyActionBar>

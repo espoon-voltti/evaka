@@ -5,6 +5,7 @@
 package evaka.core.decision
 
 import evaka.core.application.ApplicationDetails
+import evaka.core.decision.reasoning.DecisionIndividualReasoning
 import evaka.core.decision.reasoning.applicableReasoningCollectionType
 import evaka.core.decision.reasoning.getIndividualReasoning
 import evaka.core.decision.reasoning.setDecisionReasoningIndividualSelections
@@ -22,6 +23,7 @@ import evaka.core.shared.db.Database
 import evaka.core.shared.domain.BadRequest
 import evaka.core.shared.domain.HelsinkiDateTime
 import evaka.core.shared.domain.NotFound
+import evaka.core.shared.domain.OfficialLanguage
 import java.time.LocalDate
 import java.util.UUID
 
@@ -142,28 +144,16 @@ fun updateDecisionDrafts(
             }
             return@forEach
         }
-        val applicableCollectionType = type.applicableReasoningCollectionType()
-        val decisionLanguage =
-            if (update.individualReasoningIds.isEmpty()) null else tx.getDecisionLanguage(update.id)
-        update.individualReasoningIds.forEach { reasoningId ->
-            val reasoning =
-                tx.getIndividualReasoning(reasoningId)
-                    ?: throw NotFound("Individual reasoning $reasoningId not found")
-            if (reasoning.removedAt != null) {
-                throw BadRequest("Individual reasoning $reasoningId is removed")
-            }
-            if (reasoning.collectionType != applicableCollectionType) {
-                throw BadRequest(
-                    "Individual reasoning $reasoningId has collection_type ${reasoning.collectionType}, " +
-                        "which does not apply to decision ${update.id} of type $type",
+        if (update.individualReasoningIds.isNotEmpty()) {
+            val decisionLanguage = tx.getDecisionLanguage(update.id)
+            val _ =
+                validateIndividualReasoningSelection(
+                    tx,
+                    update.id,
+                    type,
+                    decisionLanguage,
+                    update.individualReasoningIds,
                 )
-            }
-            if (reasoning.language != decisionLanguage) {
-                throw BadRequest(
-                    "Individual reasoning $reasoningId is in language ${reasoning.language}, " +
-                        "which does not apply to decision ${update.id} made in $decisionLanguage",
-                )
-            }
         }
         tx.setDecisionReasoningIndividualSelections(
             decisionId = update.id,
@@ -171,6 +161,37 @@ fun updateDecisionDrafts(
             createdAt = now,
             createdBy = userId,
         )
+    }
+}
+
+fun validateIndividualReasoningSelection(
+    tx: Database.Read,
+    decisionId: DecisionId,
+    decisionType: DecisionType,
+    decisionLanguage: OfficialLanguage,
+    reasoningIds: Set<DecisionIndividualReasoningId>,
+): List<DecisionIndividualReasoning> {
+    val applicableCollectionType = decisionType.applicableReasoningCollectionType()
+    return reasoningIds.map { reasoningId ->
+        val reasoning =
+            tx.getIndividualReasoning(reasoningId)
+                ?: throw NotFound("Individual reasoning $reasoningId not found")
+        if (reasoning.removedAt != null) {
+            throw BadRequest("Individual reasoning $reasoningId is removed")
+        }
+        if (reasoning.collectionType != applicableCollectionType) {
+            throw BadRequest(
+                "Individual reasoning $reasoningId has collection_type ${reasoning.collectionType}, " +
+                    "which does not apply to decision $decisionId of type $decisionType",
+            )
+        }
+        if (reasoning.language != decisionLanguage) {
+            throw BadRequest(
+                "Individual reasoning $reasoningId is in language ${reasoning.language}, " +
+                    "which does not apply to decision $decisionId made in $decisionLanguage",
+            )
+        }
+        reasoning
     }
 }
 
