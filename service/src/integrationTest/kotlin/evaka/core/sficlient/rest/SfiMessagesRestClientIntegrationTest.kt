@@ -12,7 +12,9 @@ import evaka.core.SfiEnv
 import evaka.core.SfiPrintingEnv
 import evaka.core.s3.Document
 import evaka.core.sficlient.SfiMessage
+import evaka.core.sficlient.SfiMessageAttachment
 import evaka.core.shared.SfiMessageId
+import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.util.UUID
 import kotlin.test.assertContentEquals
@@ -20,6 +22,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.openpdf.text.Document as PdfDocument
+import org.openpdf.text.Paragraph
+import org.openpdf.text.pdf.PdfReader
+import org.openpdf.text.pdf.PdfWriter
 
 class SfiMessagesRestClientIntegrationTest : FullApplicationTest(resetDbBeforeEach = false) {
     private fun createEnv() =
@@ -168,6 +174,39 @@ class SfiMessagesRestClientIntegrationTest : FullApplicationTest(resetDbBeforeEa
     }
 
     @Test
+    fun `attachments are sent as files of their own and printed after the document`() {
+        val attachment =
+            SfiMessageAttachment(
+                bucket = "attachment-bucket",
+                key = "attachment-key",
+                displayName = "attachment.pdf",
+            )
+        val pdfs = mapOf(message.documentKey to onePagePdf(), attachment.key to onePagePdf())
+        val attachmentClient =
+            SfiMessagesRestClient(
+                sfiEnv,
+                getDocument = { location ->
+                    Document(location.key, pdfs.getValue(location.key), "application/pdf")
+                },
+                passwordStore =
+                    MockPasswordStore(
+                        initialPassword = MockSfiMessagesRestEndpoint.DEFAULT_PASSWORD,
+                    ),
+            )
+
+        attachmentClient.send(message.copy(attachments = listOf(attachment)))
+
+        val files = MockSfiMessagesRestEndpoint.getCapturedFiles()
+        val captured = MockSfiMessagesRestEndpoint.getCapturedMessages().values.single().second
+        assertEquals(
+            listOf(message.documentDisplayName, attachment.displayName),
+            captured.electronic.attachments.map { files.getValue(it.attachmentId).name },
+        )
+        val printed = files.getValue(captured.paperMail.attachments.single().attachmentId)
+        assertEquals(2, PdfReader(printed.content).use { it.numberOfPages })
+    }
+
+    @Test
     fun `it sends a sfi message with costPool when configured`() {
         val costPoolValue = "test-cost-pool-123"
         val envWithCostPool =
@@ -249,4 +288,15 @@ class SfiMessagesRestClientIntegrationTest : FullApplicationTest(resetDbBeforeEa
         client.send(message)
         assertEquals(1, MockSfiMessagesRestEndpoint.getCapturedMessages().size)
     }
+
+    private fun onePagePdf(): ByteArray =
+        ByteArrayOutputStream()
+            .also { output ->
+                val document = PdfDocument()
+                PdfWriter.getInstance(document, output)
+                document.open()
+                document.add(Paragraph("page"))
+                document.close()
+            }
+            .toByteArray()
 }

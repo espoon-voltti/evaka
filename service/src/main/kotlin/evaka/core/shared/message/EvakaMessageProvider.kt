@@ -90,6 +90,37 @@ Vänligen observera att du ska ge ditt svar till beslutet inom två veckor."""
             }
         }
 
+    override fun getHearingInvitationHeader(lang: OfficialLanguage): String =
+        when (lang) {
+            OfficialLanguage.FI -> "Espoon varhaiskasvatukseen liittyvä kuulemiskirje"
+            OfficialLanguage.SV -> "Brev om hörande gällande Esbos småbarnspedagogik"
+        }
+
+    override fun getHearingInvitationContent(lang: OfficialLanguage): String =
+        when (lang) {
+            OfficialLanguage.FI -> {
+                """
+            Lapsenne asiassa on lähetetty teille kuulemiskirje. Voit lukea kirjeen eVakassa.
+
+            Koska olette ottanut Suomi.fi -palvelun käyttöönne, on kirje myös luettavissa alla olevista liitteistä.
+
+            In English:
+
+            You have been sent a letter inviting you to a hearing concerning your child. You can read the letter on eVaka.
+
+            As you are a user of Suomi.fi, you can also find the letter in the attachments below.
+            """
+            }
+
+            OfficialLanguage.SV -> {
+                """
+            Ett brev om hörande i ditt barns ärende har skickats till dig. Du kan läsa brevet i eVaka.
+
+            Eftersom du har tagit Suomi.fi-tjänsten i bruk, kan du också läsa brevet i bilagorna nedan.
+            """
+            }
+        }
+
     override fun getFeeDecisionHeader(lang: OfficialLanguage): String =
         when (lang) {
             OfficialLanguage.FI -> """Espoon varhaiskasvatukseen liittyvät päätökset"""

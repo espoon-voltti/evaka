@@ -25,6 +25,7 @@ import evaka.core.s3.DocumentKey
 import evaka.core.s3.DocumentService
 import evaka.core.sficlient.SentSfiMessage
 import evaka.core.sficlient.SfiMessage
+import evaka.core.sficlient.SfiMessageAttachment
 import evaka.core.sficlient.hasChildDocumentSfiMessageBeenSent
 import evaka.core.sficlient.storeSentSfiMessage
 import evaka.core.shared.ChildDocumentId
@@ -55,6 +56,13 @@ enum class EmailNotificationPolicy {
     ON_NEW_VERSION,
     ALWAYS,
 }
+
+/**
+ * Decisions are delivered once they have actually been decided, which is exactly when the decision
+ * row appears. Hearing invitations are delivered as soon as they are published.
+ */
+private fun isSentViaSfi(document: ChildDocumentDetails) =
+    document.decision != null || document.template.type == ChildDocumentType.HEARING_INVITATION
 
 @Service
 class ChildDocumentService(
@@ -113,10 +121,10 @@ class ChildDocumentService(
             // Delete old read markers now that new a PDF is ready to download
             tx.deleteChildDocumentReadMarkers(documentId)
 
-            if (document.decision != null) {
+            if (isSentViaSfi(document)) {
                 if (tx.hasChildDocumentSfiMessageBeenSent(documentId)) {
                     logger.info {
-                        "Child document decision $documentId SFI message already sent to at least one guardian"
+                        "Child document $documentId SFI message already sent to at least one guardian"
                     }
                     return@transaction
                 }
@@ -129,13 +137,16 @@ class ChildDocumentService(
                     runAt = clock.now(),
                 )
 
-                tx.getCaseProcessByChildDocumentId(documentId)?.also {
-                    tx.insertCaseProcessHistoryRow(
-                        processId = it.id,
-                        state = CaseProcessState.COMPLETED,
-                        now = clock.now(),
-                        userId = AuthenticatedUser.SystemInternalUser.evakaUserId,
-                    )
+                // Other primary documents closed their case already when they were completed
+                if (document.casePrimary && document.decision != null) {
+                    tx.getCaseProcessByChildDocumentId(documentId)?.also {
+                        tx.insertCaseProcessHistoryRow(
+                            processId = it.id,
+                            state = CaseProcessState.COMPLETED,
+                            now = clock.now(),
+                            userId = AuthenticatedUser.SystemInternalUser.evakaUserId,
+                        )
+                    }
                 }
             }
         }
@@ -151,8 +162,8 @@ class ChildDocumentService(
         db.transaction { tx ->
             val document =
                 tx.getChildDocument(documentId)?.also {
-                    if (it.decision == null)
-                        throw IllegalStateException("document $documentId is not a decision")
+                    if (!isSentViaSfi(it))
+                        throw IllegalStateException("document $documentId is not sent via Sfi")
                 } ?: throw NotFound("document $documentId not found")
 
             val publishedVersion =
@@ -160,16 +171,31 @@ class ChildDocumentService(
 
             if (publishedVersion?.documentKey == null) {
                 throw IllegalStateException(
-                    "Decision pdf version ${msg.versionNumber} does not have a document key yet for document $documentId",
+                    "Pdf version ${msg.versionNumber} does not have a document key yet for document $documentId",
                 )
             }
 
             val documentLocation =
                 documentClient.locate(DocumentKey.ChildDocument(publishedVersion.documentKey))
+            val attachments =
+                tx.getPublishedVersionAttachmentFiles(documentId, msg.versionNumber).map {
+                    if (it.documentKey == null) {
+                        throw IllegalStateException(
+                            "An attachment of version ${msg.versionNumber} of document $documentId does not have a pdf yet",
+                        )
+                    }
+                    val location = documentClient.locate(DocumentKey.ChildDocument(it.documentKey))
+                    SfiMessageAttachment(
+                        bucket = location.bucket,
+                        key = location.key,
+                        displayName = it.templateName,
+                    )
+                }
 
             val lang =
                 if (document.template.language == UiLanguage.SV) OfficialLanguage.SV
                 else OfficialLanguage.FI
+            val isHearingInvitation = document.template.type == ChildDocumentType.HEARING_INVITATION
 
             tx.getChildGuardiansAndFosterParents(document.child.id, clock.today())
                 .mapNotNull { tx.getPersonById(it) }
@@ -206,8 +232,15 @@ class ChildDocumentService(
                             postalCode = sendAddress.postalCode,
                             postOffice = sendAddress.postOffice,
                             ssn = guardian.ssn.value,
-                            messageHeader = messageProvider.getChildDocumentDecisionHeader(lang),
-                            messageContent = messageProvider.getChildDocumentDecisionContent(lang),
+                            messageHeader =
+                                if (isHearingInvitation)
+                                    messageProvider.getHearingInvitationHeader(lang)
+                                else messageProvider.getChildDocumentDecisionHeader(lang),
+                            messageContent =
+                                if (isHearingInvitation)
+                                    messageProvider.getHearingInvitationContent(lang)
+                                else messageProvider.getChildDocumentDecisionContent(lang),
+                            attachments = attachments,
                         )
 
                     asyncJobRunner.plan(
@@ -218,7 +251,7 @@ class ChildDocumentService(
                 }
 
             logger.info {
-                "Successfully scheduled child document decision pdf for Suomi.fi sending (id: $documentId)."
+                "Successfully scheduled child document pdf for Suomi.fi sending (id: $documentId)."
             }
         }
     }
@@ -250,11 +283,11 @@ class ChildDocumentService(
         tx: Database.Transaction,
         now: HelsinkiDateTime,
     ) {
-        val documentIds =
+        val documents =
             tx.createQuery {
                     sql(
                         """
-                SELECT cd.id
+                SELECT cd.id, cd.case_primary
                 FROM child_document cd
                 JOIN document_template dt on dt.id = cd.template_id
                 WHERE dt.validity << ${bind(now.toLocalDate().toFiniteDateRange())} 
@@ -269,7 +302,8 @@ class ChildDocumentService(
             """,
                     )
                 }
-                .toList<ChildDocumentId>()
+                .toList<AutoCompletedDocument>()
+        val documentIds = documents.map { it.id }
 
         if (documentIds.isNotEmpty()) {
             val versionMap = tx.markCompletedAndPublish(documentIds, now)
@@ -279,9 +313,11 @@ class ChildDocumentService(
                 scheduleEmailNotification(tx, versionMap.keys.toList(), now)
             }
 
-            documentIds.forEach { documentId ->
-                autoCompleteDocumentCaseProcessHistory(tx = tx, documentId = documentId, now = now)
-            }
+            documents
+                .filter { it.casePrimary }
+                .forEach {
+                    autoCompleteDocumentCaseProcessHistory(tx = tx, documentId = it.id, now = now)
+                }
         }
     }
 
@@ -471,3 +507,5 @@ WHERE (person.email IS NOT NULL AND person.email != '')
         }
     }
 }
+
+private data class AutoCompletedDocument(val id: ChildDocumentId, val casePrimary: Boolean)

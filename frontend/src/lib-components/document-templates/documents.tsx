@@ -200,7 +200,11 @@ export const getDocumentFormInitialState = (
     infoText: section.infoText
   }))
 
-export type ChildDocumentCategory = 'internal' | 'decision' | 'external'
+export type ChildDocumentCategory =
+  | 'internal'
+  | 'decision'
+  | 'hearing'
+  | 'external'
 
 export const getDocumentCategory = (
   type: ChildDocumentType
@@ -219,6 +223,8 @@ export const getDocumentCategory = (
     case 'MIGRATED_DAYCARE_ASSISTANCE_NEED_DECISION':
     case 'MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION':
       return 'decision'
+    case 'HEARING_INVITATION':
+      return 'hearing'
     case 'CITIZEN_BASIC':
       return 'external'
   }

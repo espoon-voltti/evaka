@@ -99,7 +99,8 @@ data class ElectronicPart(
     init {
         require(title.isNotBlank()) { "title must not be blank" }
         require(body.isNotBlank()) { "body must not be blank" }
-        require(attachments.size == 1) { "attachments must contain exactly one attachment" }
+        // Suomi.fi accepts at most 50 files per message
+        require(attachments.size in 1..50) { "attachments must contain 1-50 attachments" }
     }
 }
 

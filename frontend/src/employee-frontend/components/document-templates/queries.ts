@@ -10,6 +10,7 @@ import {
   duplicateTemplate,
   forceUnpublishTemplate,
   getActiveTemplates,
+  getDocumentProcesses,
   getTemplate,
   getTemplates,
   importTemplate,
@@ -23,26 +24,32 @@ const q = new Queries()
 
 export const documentTemplateSummariesQuery = q.query(getTemplates)
 
+export const documentProcessesQuery = q.query(getDocumentProcesses)
+
 export const activeDocumentTemplateSummariesQuery = q.query(getActiveTemplates)
 
 export const documentTemplateQuery = q.query(getTemplate)
 
 export const createDocumentTemplateMutation = q.mutation(createTemplate, [
-  documentTemplateSummariesQuery
+  documentTemplateSummariesQuery,
+  documentProcessesQuery
 ])
 
 export const duplicateDocumentTemplateMutation = q.mutation(duplicateTemplate, [
-  documentTemplateSummariesQuery
+  documentTemplateSummariesQuery,
+  documentProcessesQuery
 ])
 
 export const importDocumentTemplateMutation = q.mutation(importTemplate, [
-  documentTemplateSummariesQuery
+  documentTemplateSummariesQuery,
+  documentProcessesQuery
 ])
 
 export const updateDocumentTemplateBasicsMutation = q.mutation(
   updateDraftTemplateBasics,
   [
     documentTemplateSummariesQuery,
+    documentProcessesQuery,
     ({ templateId }) => documentTemplateQuery({ templateId })
   ]
 )

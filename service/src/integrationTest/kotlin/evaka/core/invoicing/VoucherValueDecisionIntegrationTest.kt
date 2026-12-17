@@ -295,7 +295,7 @@ class VoucherValueDecisionIntegrationTest : FullApplicationTest(resetDbBeforeEac
             assertEquals(ProcessType.VOUCHER_VALUE_DECISION, metadata.data?.processType)
             assertEquals(
                 FinanceDecisionType.VOUCHER_VALUE_DECISION,
-                metadata.data?.primaryDocument?.financeDecisionType,
+                metadata.data?.documents?.single()?.financeDecisionType,
             )
         }
     }
@@ -431,7 +431,7 @@ class VoucherValueDecisionIntegrationTest : FullApplicationTest(resetDbBeforeEac
             )
         assertEquals(
             setOf("Doe John", "Doe Joan"),
-            metadata.data?.primaryDocument?.sfiDeliveries?.map { it.recipientName }?.toSet(),
+            metadata.data?.documents?.single()?.sfiDeliveries?.map { it.recipientName }?.toSet(),
         )
     }
 

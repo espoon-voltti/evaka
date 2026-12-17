@@ -7,6 +7,75 @@ import type { MockVtjDataset } from './model'
 export const defaultDataset: MockVtjDataset = {
   persons: [
     {
+      firstNames: 'Hanna',
+      lastName: 'Tapaus',
+      socialSecurityNumber: '150385-917L',
+      restrictedDetails: {
+        enabled: false,
+        endDate: null
+      },
+      address: {
+        streetAddress: 'Kamreerintie 9',
+        postalCode: '02100',
+        postOffice: 'Espoo',
+        streetAddressSe: null,
+        postOfficeSe: null
+      },
+      nativeLanguage: {
+        languageName: 'suomi',
+        code: 'fi'
+      },
+      dateOfDeath: null,
+      residenceCode: 'tapaus_kamreerintie9',
+      municipalityOfResidence: null
+    },
+    {
+      firstNames: 'Ville',
+      lastName: 'Tapaus',
+      socialSecurityNumber: '120622A9585',
+      restrictedDetails: {
+        enabled: false,
+        endDate: null
+      },
+      address: {
+        streetAddress: 'Kamreerintie 9',
+        postalCode: '02100',
+        postOffice: 'Espoo',
+        streetAddressSe: null,
+        postOfficeSe: null
+      },
+      nativeLanguage: {
+        languageName: 'suomi',
+        code: 'fi'
+      },
+      dateOfDeath: null,
+      residenceCode: 'tapaus_kamreerintie9',
+      municipalityOfResidence: null
+    },
+    {
+      firstNames: 'Emma',
+      lastName: 'Tapaus',
+      socialSecurityNumber: '030320A9461',
+      restrictedDetails: {
+        enabled: false,
+        endDate: null
+      },
+      address: {
+        streetAddress: 'Kamreerintie 9',
+        postalCode: '02100',
+        postOffice: 'Espoo',
+        streetAddressSe: null,
+        postOfficeSe: null
+      },
+      nativeLanguage: {
+        languageName: 'suomi',
+        code: 'fi'
+      },
+      dateOfDeath: null,
+      residenceCode: 'tapaus_kamreerintie9',
+      municipalityOfResidence: null
+    },
+    {
       firstNames: 'Olavi Eino Väinö Valtteri',
       lastName: 'Heinjoki',
       socialSecurityNumber: '070713A931J',
@@ -3251,6 +3320,7 @@ export const defaultDataset: MockVtjDataset = {
     }
   ],
   guardianDependants: {
+    '150385-917L': ['120622A9585', '030320A9461'],
     '070644-937X': ['070714A9126', '160616A978U', '160620A999J'],
     '270372-905L': ['220314A983X', '051116A902A'],
     '271170-917X': ['070713A931J', '210216A911N'],

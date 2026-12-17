@@ -148,7 +148,8 @@ class ChildDocumentsReport(private val accessControl: AccessControl) {
 WITH valid_children AS (
     SELECT dt.id AS template_id, pl.child_id, pl.unit_id, dgp.daycare_group_id AS group_id
     FROM document_template dt
-    JOIN placement pl ON pl.type = ANY(dt.placement_types)
+    LEFT JOIN document_process dp ON dp.id = dt.process_id
+    JOIN placement pl ON pl.type = ANY(coalesce(dp.placement_types, dt.placement_types))
     JOIN daycare d ON pl.unit_id = d.id
     JOIN daycare_group_placement dgp ON pl.id = dgp.daycare_placement_id
       AND daterange(dgp.start_date, dgp.end_date, '[]') @> ${bind(today)}
@@ -158,8 +159,8 @@ WITH valid_children AS (
       AND daterange(pl.start_date, pl.end_date, '[]') @> ${bind(today)}
       -- CITIZEN_BASIC templates are filtered out upstream by getChildDocumentsReportTemplateOptions
       AND (
-          lower(dt.language::text) = lower(d.language::text)
-          OR (lower(d.language::text) = 'en' AND lower(dt.language::text) = 'fi')
+          lower(coalesce(dp.language, dt.language)::text) = lower(d.language::text)
+          OR (lower(d.language::text) = 'en' AND lower(coalesce(dp.language, dt.language)::text) = 'fi')
       )
       AND daterange(dg.start_date, dg.end_date, '[]') @> ${bind(today)}
 )

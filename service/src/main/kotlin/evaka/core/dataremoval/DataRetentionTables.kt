@@ -332,6 +332,41 @@ fun buildDataRetentionSchema(
                     },
             ),
             HandledTable(
+                name = "child_document_attachment",
+                handledBy = CHILD,
+                references =
+                    listOf(
+                        primaryReference("document_id", referencedTable = "child_document"),
+                        secondaryReference(
+                            "attached_document_id",
+                            referencedTable = "child_document",
+                        ),
+                    ),
+                independentRows = true,
+                auditIdType = DatabaseTable.ChildDocumentAttachment::class,
+                expirationRule = Always,
+                deletedWithParent = true,
+            ),
+            HandledTable(
+                name = "child_document_published_version_attachment",
+                handledBy = CHILD,
+                references =
+                    listOf(
+                        primaryReference(
+                            "published_version_id",
+                            referencedTable = "child_document_published_version",
+                        ),
+                        secondaryReference(
+                            "attached_version_id",
+                            referencedTable = "child_document_published_version",
+                        ),
+                    ),
+                independentRows = true,
+                auditIdType = DatabaseTable.ChildDocumentPublishedVersionAttachment::class,
+                expirationRule = Always,
+                deletedWithParent = true,
+            ),
+            HandledTable(
                 name = "guardian",
                 handledBy = CHILD,
                 references =

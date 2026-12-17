@@ -234,25 +234,17 @@ export const Metadatas = React.memo(function Metadatas({
         ]}
       />
       <HorizontalLine $slim />
-      <H3>{i18n.metadata.primaryDocument}</H3>
-      <DocumentMetadataSection document={metadata.primaryDocument} />
-      {metadata.secondaryDocuments.length > 0 && (
-        <>
-          <Gap />
-          <HorizontalLine $slim />
-          <H3>{i18n.metadata.secondaryDocuments}</H3>
-          <Gap />
-          <FixedSpaceColumn>
-            {metadata.secondaryDocuments.map((doc, i) => (
-              <React.Fragment key={i}>
-                {i > 0 && <HorizontalLine $slim />}
-                <DocumentMetadataSection document={doc} />
-              </React.Fragment>
-            ))}
-          </FixedSpaceColumn>
-          <Gap />
-        </>
-      )}
+      <H3>{i18n.metadata.documents}</H3>
+      <Gap />
+      <FixedSpaceColumn>
+        {metadata.documents.map((doc, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && <HorizontalLine $slim />}
+            <DocumentMetadataSection document={doc} />
+          </React.Fragment>
+        ))}
+      </FixedSpaceColumn>
+      <Gap />
       {metadata.process.history.length > 0 && (
         <>
           <HorizontalLine $slim />

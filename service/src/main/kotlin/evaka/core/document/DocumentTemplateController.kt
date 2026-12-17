@@ -59,9 +59,9 @@ class DocumentTemplateController(
                         clock,
                         Action.Global.CREATE_DOCUMENT_TEMPLATE,
                     )
-                    validateLanguage(body.language, body.type)
                     validateDecisionConfig(body.endDecisionWhenUnitChanges, body.type)
-                    tx.insertTemplate(body)
+                    validateCaseHandling(tx, body, existing = null)
+                    tx.insertTemplate(body, body.caseHandling).let { tx.getTemplate(it)!! }
                 }
             }
             .also { Audit.DocumentTemplateCreate.log(targetId = AuditId(it.id)) }
@@ -72,7 +72,7 @@ class DocumentTemplateController(
         db: Database,
         user: AuthenticatedUser.Employee,
         clock: EvakaClock,
-        @RequestBody body: ExportedDocumentTemplate,
+        @RequestBody body: DocumentTemplateImportRequest,
     ): DocumentTemplate {
         return db.connect { dbc ->
                 dbc.transaction { tx ->
@@ -82,9 +82,15 @@ class DocumentTemplateController(
                         clock,
                         Action.Global.CREATE_DOCUMENT_TEMPLATE,
                     )
-                    validateLanguage(body.language, body.type)
-                    validateDecisionConfig(body.endDecisionWhenUnitChanges, body.type)
-                    tx.importTemplate(body)
+                    validateDecisionConfig(
+                        body.basics.endDecisionWhenUnitChanges,
+                        body.basics.type,
+                    )
+                    assertUniqueIds(body.content)
+                    validateCaseHandling(tx, body.basics, existing = null)
+                    tx.insertTemplate(body.basics, body.basics.caseHandling, body.content).let {
+                        tx.getTemplate(it)!!
+                    }
                 }
             }
             .also { Audit.DocumentTemplateCreate.log(targetId = AuditId(it.id)) }
@@ -134,7 +140,8 @@ class DocumentTemplateController(
                         ) ?: return@read emptyList()
 
                     tx.getTemplateSummaries().filter {
-                        it.published &&
+                        it.process == null &&
+                            it.published &&
                             it.validity.includes(clock.today()) &&
                             isTemplateApplicableToPlacement(
                                 it.type,
@@ -261,10 +268,12 @@ class DocumentTemplateController(
                         templateId,
                     )
 
-                    validateLanguage(body.language, body.type)
                     validateDecisionConfig(body.endDecisionWhenUnitChanges, body.type)
-
-                    tx.duplicateTemplate(templateId, body)
+                    val content =
+                        tx.getTemplateContent(templateId)
+                            ?: throw NotFound("Template $templateId not found")
+                    validateCaseHandling(tx, body, existing = null)
+                    tx.insertTemplate(body, body.caseHandling, content).let { tx.getTemplate(it)!! }
                 }
             }
             .also { Audit.DocumentTemplateCopy.log(targetId = AuditId(templateId)) }
@@ -287,14 +296,15 @@ class DocumentTemplateController(
                         Action.DocumentTemplate.UPDATE,
                         templateId,
                     )
-                    validateLanguage(body.language, body.type)
                     validateDecisionConfig(body.endDecisionWhenUnitChanges, body.type)
 
-                    tx.getTemplate(templateId)?.also {
-                        if (it.published) throw BadRequest("Cannot update published template")
-                    } ?: throw NotFound("Template $templateId not found")
+                    val existing =
+                        tx.getTemplate(templateId)?.also {
+                            if (it.published) throw BadRequest("Cannot update published template")
+                        } ?: throw NotFound("Template $templateId not found")
 
-                    tx.updateDraftTemplateBasics(templateId, body)
+                    validateCaseHandling(tx, body, existing)
+                    tx.updateDraftTemplateBasics(templateId, body, body.caseHandling)
                 }
                 .also { Audit.DocumentTemplateUpdateBasics.log(targetId = AuditId(templateId)) }
         }
@@ -428,6 +438,34 @@ class DocumentTemplateController(
                 }
             }
             .also { Audit.DocumentTemplateDelete.log(targetId = AuditId(templateId)) }
+    }
+
+    /**
+     * Validates where the template is placed. A template stays where it was created: a plain
+     * template stays plain, and a process template stays in its process.
+     */
+    private fun validateCaseHandling(
+        tx: Database.Read,
+        body: DocumentTemplateBasicsRequest,
+        existing: DocumentTemplate?,
+    ) {
+        when (val caseHandling = body.caseHandling) {
+            is TemplateCaseHandling.NoCase -> {
+                if (existing?.process != null)
+                    throw BadRequest("A process template can't be made plain")
+                validateLanguage(caseHandling.language, body.type)
+            }
+            is TemplateCaseHandling.InProcess -> {
+                if (existing != null && existing.process?.id != caseHandling.processId)
+                    throw BadRequest("A template can't be moved to another process")
+                val process =
+                    tx.getDocumentProcess(caseHandling.processId)
+                        ?: throw BadRequest("Process ${caseHandling.processId} not found")
+                validateLanguage(process.language, body.type)
+                if (body.confidential && body.confidentiality == null)
+                    throw BadRequest("A confidential process template needs a period and a basis")
+            }
+        }
     }
 
     private fun validateLanguage(lang: UiLanguage, type: ChildDocumentType) {

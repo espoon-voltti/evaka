@@ -58,6 +58,7 @@ class DocumentMetadataUtilsTest {
             pdfAvailable = true,
             content = DocumentContent(answers = listOf()),
             contentVersion = 0,
+            casePrimary = true,
             publishedContent = DocumentContent(answers = listOf()),
             child =
                 ChildBasics(
@@ -73,6 +74,7 @@ class DocumentMetadataUtilsTest {
                     type = documentType,
                     placementTypes = setOf(PlacementType.PRESCHOOL),
                     language = UiLanguage.FI,
+                    confidential = true,
                     confidentiality =
                         DocumentConfidentiality(durationYears = 10, basis = "Laki § 123"),
                     legalBasis = "",

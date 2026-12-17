@@ -2726,6 +2726,8 @@ export default {
       templateValidityEnded:
         'Lomakkeen täyttöaika on päättynyt, eikä sitä voi enää lähettää. Pyydä tarvittaessa henkilökunnalta uusi lomake.',
       decisionNumber: 'Päätösnumero',
+      attachments: 'Liitteet',
+      attachmentPublished: (date: string) => `julkaistu ${date}`,
       sendingConfirmationTitle: 'Haluatko varmasti lähettää dokumentin?',
       sendingConfirmationText:
         'Varmista, että olet täyttänyt kaikki kentät. Vastauksia ei voi enää muuttaa lähetyksen jälkeen.'

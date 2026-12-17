@@ -350,14 +350,12 @@ private fun migrateDocuments(
                             WHERE v.child_document_id = d.id
                             AND v.document_key IS NOT NULL
                         ) AS has_document_key,
-                        t.process_definition_number,
-                        t.archive_duration_months
+                        p.process_definition_number,
+                        p.archive_duration_months
                     FROM child_document d
                     JOIN document_template t ON t.id = d.template_id
-                    WHERE
-                        d.process_id IS NULL AND
-                        t.process_definition_number IS NOT NULL AND
-                        t.archive_duration_months IS NOT NULL
+                    JOIN document_process p ON p.id = t.process_id
+                    WHERE d.process_id IS NULL
                     ORDER BY d.created_at
                     LIMIT ${bind(batchSize)}
                     """,
