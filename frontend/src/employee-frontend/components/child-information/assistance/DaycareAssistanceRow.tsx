@@ -21,6 +21,7 @@ import { DeleteConfirmation } from './DeleteConfirmation'
 
 interface Props {
   daycareAssistance: DaycareAssistanceResponse
+  disabled?: boolean
   onEdit: () => void
 }
 
@@ -29,6 +30,7 @@ export const DaycareAssistanceRow = React.memo(function DaycareAssistanceRow({
     data: { id, childId, validDuring, level, modified, modifiedBy },
     permittedActions
   },
+  disabled,
   onEdit
 }: Props) {
   const { i18n } = useTranslation()
@@ -77,6 +79,7 @@ export const DaycareAssistanceRow = React.memo(function DaycareAssistanceRow({
           editable={permittedActions.includes('UPDATE')}
           onDelete={() => toggleUiMode(`remove-daycare-assistance-${id}`)}
           deletable={permittedActions.includes('DELETE')}
+          disableAll={disabled}
         />
       </Td>
     </Tr>

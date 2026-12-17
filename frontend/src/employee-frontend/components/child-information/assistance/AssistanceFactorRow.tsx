@@ -22,6 +22,7 @@ import { DeleteConfirmation } from './DeleteConfirmation'
 
 interface Props {
   assistanceFactor: AssistanceFactorResponse
+  disabled?: boolean
   onEdit: () => void
 }
 
@@ -30,6 +31,7 @@ export const AssistanceFactorRow = React.memo(function AssistanceFactorRow({
     data: { capacityFactor, childId, id, modifiedAt, modifiedBy, validDuring },
     permittedActions
   },
+  disabled,
   onEdit
 }: Props) {
   const { i18n } = useTranslation()
@@ -76,6 +78,7 @@ export const AssistanceFactorRow = React.memo(function AssistanceFactorRow({
           editable={permittedActions.includes('UPDATE')}
           onDelete={() => toggleUiMode(`remove-assistance-factor-${id}`)}
           deletable={permittedActions.includes('DELETE')}
+          disableAll={disabled}
         />
       </Td>
     </Tr>

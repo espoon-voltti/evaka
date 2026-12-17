@@ -12,11 +12,9 @@ import React, {
 } from 'react'
 
 import type { Result } from 'lib-common/api'
-import { Success } from 'lib-common/api'
 import { useBoolean } from 'lib-common/form/hooks'
 import type { AssistanceFactorResponse } from 'lib-common/generated/api-types/assistance'
 import type { ChildId } from 'lib-common/generated/api-types/shared'
-import { useMutationResult } from 'lib-common/query'
 import type { UUID } from 'lib-common/types'
 import { scrollToRef } from 'lib-common/utils/scrolling'
 import Title from 'lib-components/atoms/Title'
@@ -29,10 +27,6 @@ import {
 
 import { useTranslation } from '../../../state/i18n'
 import { renderResult } from '../../async-rendering'
-import {
-  createAssistanceFactorMutation,
-  updateAssistanceFactorMutation
-} from '../queries'
 import type { ChildState } from '../state'
 import { ChildContext } from '../state'
 
@@ -54,14 +48,12 @@ export const AssistanceFactorSection = React.memo(
     const { permittedActions } = useContext<ChildState>(ChildContext)
     const refSectionTop = useRef(null)
 
-    const { mutateAsync: createAssistanceFactor } = useMutationResult(
-      createAssistanceFactorMutation
-    )
-    const { mutateAsync: updateAssistanceFactor } = useMutationResult(
-      updateAssistanceFactorMutation
-    )
     const [mode, setMode] = useState<Mode | undefined>(undefined)
-    const clearMode = useCallback(() => setMode(undefined), [setMode])
+    const [saving, setSaving] = useState(false)
+    const clearMode = useCallback(() => {
+      setMode(undefined)
+      setSaving(false)
+    }, [])
 
     const [infoOpen, { off: closeInfo, toggle: toggleInfo }] = useBoolean(false)
 
@@ -120,12 +112,10 @@ export const AssistanceFactorSection = React.memo(
             <Tbody>
               {mode?.type === 'new' ? (
                 <AssistanceFactorForm
+                  childId={childId}
                   allRows={rows}
-                  onSubmit={(body) =>
-                    createAssistanceFactor({ child: childId, body }).then(() =>
-                      Success.of()
-                    )
-                  }
+                  saving={saving}
+                  onSavingChange={setSaving}
                   onClose={clearMode}
                 />
               ) : undefined}
@@ -133,21 +123,18 @@ export const AssistanceFactorSection = React.memo(
                 mode?.type === 'edit' && mode.id === row.data.id ? (
                   <AssistanceFactorForm
                     key={row.data.id}
+                    childId={childId}
                     assistanceFactor={row.data}
                     allRows={rows}
-                    onSubmit={(body) =>
-                      updateAssistanceFactor({
-                        childId,
-                        id: row.data.id,
-                        body
-                      })
-                    }
+                    saving={saving}
+                    onSavingChange={setSaving}
                     onClose={clearMode}
                   />
                 ) : (
                   <AssistanceFactorRow
                     key={row.data.id}
                     assistanceFactor={row}
+                    disabled={saving}
                     onEdit={() => {
                       setMode({ type: 'edit', id: row.data.id })
                       scrollToRef(refSectionTop)

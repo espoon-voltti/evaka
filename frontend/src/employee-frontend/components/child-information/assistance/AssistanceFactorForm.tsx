@@ -4,7 +4,6 @@
 
 import React, { useCallback } from 'react'
 
-import type { Result } from 'lib-common/api'
 import { localDateRange, string } from 'lib-common/form/fields'
 import {
   mapped,
@@ -21,8 +20,16 @@ import type {
   AssistanceFactorResponse,
   AssistanceFactorUpdate
 } from 'lib-common/generated/api-types/assistance'
+import type { ChildId } from 'lib-common/generated/api-types/shared'
+import {
+  cancelMutation,
+  first,
+  second,
+  useSelectMutation
+} from 'lib-common/query'
 import type { UUID } from 'lib-common/types'
 import { Button } from 'lib-components/atoms/buttons/Button'
+import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
 import { InputFieldF } from 'lib-components/atoms/form/InputField'
 import { Td, Tr } from 'lib-components/layout/Table'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
@@ -31,6 +38,10 @@ import { DateRangePickerF } from 'lib-components/molecules/date-picker/DateRange
 import { useTranslation } from '../../../state/i18n'
 import { getStatusLabelByDateRange } from '../../../utils/date'
 import StatusLabel from '../../common/StatusLabel'
+import {
+  createAssistanceFactorMutation,
+  updateAssistanceFactorMutation
+} from '../queries'
 
 const assistanceFactorForm = transformed(
   object({
@@ -56,16 +67,22 @@ const assistanceFactorForm = transformed(
 )
 
 interface Props {
+  childId: ChildId
   assistanceFactor?: AssistanceFactor
   allRows: AssistanceFactorResponse[]
+  saving: boolean
+  onSavingChange: (saving: boolean) => void
   onClose: () => void
-  onSubmit: (factor: AssistanceFactorUpdate) => Promise<Result<void>>
 }
 
-export const AssistanceFactorForm = React.memo(function AssistanceFactorForm(
-  props: Props
-) {
-  const initialData = props.assistanceFactor
+export const AssistanceFactorForm = React.memo(function AssistanceFactorForm({
+  childId,
+  assistanceFactor: initialData,
+  allRows,
+  saving,
+  onSavingChange,
+  onClose
+}: Props) {
   const { i18n, lang } = useTranslation()
 
   const form = useForm(
@@ -73,7 +90,7 @@ export const AssistanceFactorForm = React.memo(function AssistanceFactorForm(
     () => ({
       capacityFactor: initialData?.capacityFactor.toString() ?? '',
       validDuring: localDateRange.fromRange(initialData?.validDuring),
-      allRows: props.allRows,
+      allRows,
       ignoredId: initialData?.id
     }),
     {
@@ -83,13 +100,31 @@ export const AssistanceFactorForm = React.memo(function AssistanceFactorForm(
   )
   const { capacityFactor, validDuring } = useFormFields(form)
 
-  const onSubmit = useCallback(
-    () =>
-      props.onSubmit(form.value()).then((result) => {
-        if (result.isSuccess) props.onClose()
-      }),
-    [props, form]
+  const [mutation, selectArgs] = useSelectMutation(
+    () => (initialData ? second(initialData) : first()),
+    [
+      createAssistanceFactorMutation,
+      () => ({ child: childId, body: form.value() })
+    ],
+    [
+      updateAssistanceFactorMutation,
+      (assistanceFactor) => ({
+        childId,
+        id: assistanceFactor.id,
+        body: form.value()
+      })
+    ]
   )
+  const onClick = useCallback(() => {
+    const args = selectArgs()
+    if (args !== cancelMutation) {
+      onSavingChange(true)
+    }
+    return args
+  }, [selectArgs, onSavingChange])
+  const onFailure = useCallback(() => {
+    onSavingChange(false)
+  }, [onSavingChange])
 
   return (
     <Tr data-qa="assistance-factor-form">
@@ -124,13 +159,17 @@ export const AssistanceFactorForm = React.memo(function AssistanceFactorForm(
         <FixedSpaceRow $justifyContent="flex-end" $spacing="m">
           <Button
             appearance="inline"
-            onClick={props.onClose}
+            onClick={onClose}
             text={i18n.common.cancel}
+            disabled={saving}
             data-qa="cancel"
           />
-          <Button
+          <MutateButton
             appearance="inline"
-            onClick={onSubmit}
+            mutation={mutation}
+            onClick={onClick}
+            onSuccess={onClose}
+            onFailure={onFailure}
             text={i18n.common.save}
             disabled={!form.isValid()}
             data-qa="save"

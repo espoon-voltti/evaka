@@ -21,6 +21,7 @@ import { DeleteConfirmation } from './DeleteConfirmation'
 
 interface Props {
   otherAssistanceMeasure: OtherAssistanceMeasureResponse
+  disabled?: boolean
   onEdit: () => void
 }
 
@@ -30,6 +31,7 @@ export const OtherAssistanceMeasureRow = React.memo(
       data: { id, childId, validDuring, type, modifiedBy, modified },
       permittedActions
     },
+    disabled,
     onEdit
   }: Props) {
     const { i18n } = useTranslation()
@@ -80,6 +82,7 @@ export const OtherAssistanceMeasureRow = React.memo(
               toggleUiMode(`remove-other-assistance-measure-${id}`)
             }
             deletable={permittedActions.includes('DELETE')}
+            disableAll={disabled}
           />
         </Td>
       </Tr>

@@ -12,13 +12,11 @@ import React, {
 } from 'react'
 
 import type { Result } from 'lib-common/api'
-import { Success } from 'lib-common/api'
 import type {
   OtherAssistanceMeasureResponse,
   OtherAssistanceMeasureType
 } from 'lib-common/generated/api-types/assistance'
 import type { ChildId } from 'lib-common/generated/api-types/shared'
-import { useMutationResult } from 'lib-common/query'
 import type { UUID } from 'lib-common/types'
 import { scrollToRef } from 'lib-common/utils/scrolling'
 import Title from 'lib-components/atoms/Title'
@@ -33,10 +31,6 @@ import { otherAssistanceMeasureTypes } from 'lib-customizations/employee'
 
 import { useTranslation } from '../../../state/i18n'
 import { renderResult } from '../../async-rendering'
-import {
-  createOtherAssistanceMeasureMutation,
-  updateOtherAssistanceMeasureMutation
-} from '../queries'
 import type { ChildState } from '../state'
 import { ChildContext } from '../state'
 
@@ -58,14 +52,12 @@ export const OtherAssistanceMeasureSection = React.memo(
     const { permittedActions } = useContext<ChildState>(ChildContext)
     const refSectionTop = useRef(null)
 
-    const { mutateAsync: createOtherAssistanceMeasure } = useMutationResult(
-      createOtherAssistanceMeasureMutation
-    )
-    const { mutateAsync: updateOtherAssistanceMeasure } = useMutationResult(
-      updateOtherAssistanceMeasureMutation
-    )
     const [mode, setMode] = useState<Mode | undefined>(undefined)
-    const clearMode = useCallback(() => setMode(undefined), [setMode])
+    const [saving, setSaving] = useState(false)
+    const clearMode = useCallback(() => {
+      setMode(undefined)
+      setSaving(false)
+    }, [])
     const [info, setInfo] = useState<OtherAssistanceMeasureType | undefined>(
       undefined
     )
@@ -147,12 +139,10 @@ export const OtherAssistanceMeasureSection = React.memo(
             <Tbody>
               {mode?.type === 'new' ? (
                 <OtherAssistanceMeasureForm
+                  childId={childId}
                   allRows={rows}
-                  onSubmit={(body) =>
-                    createOtherAssistanceMeasure({ child: childId, body }).then(
-                      () => Success.of()
-                    )
-                  }
+                  saving={saving}
+                  onSavingChange={setSaving}
                   onClose={clearMode}
                 />
               ) : undefined}
@@ -160,21 +150,18 @@ export const OtherAssistanceMeasureSection = React.memo(
                 mode?.type === 'edit' && mode.id === row.data.id ? (
                   <OtherAssistanceMeasureForm
                     key={row.data.id}
+                    childId={childId}
                     otherAssistanceMeasure={row.data}
                     allRows={rows}
-                    onSubmit={(body) =>
-                      updateOtherAssistanceMeasure({
-                        childId,
-                        id: row.data.id,
-                        body
-                      })
-                    }
+                    saving={saving}
+                    onSavingChange={setSaving}
                     onClose={clearMode}
                   />
                 ) : (
                   <OtherAssistanceMeasureRow
                     key={row.data.id}
                     otherAssistanceMeasure={row}
+                    disabled={saving}
                     onEdit={() => {
                       setMode({ type: 'edit', id: row.data.id })
                       scrollToRef(refSectionTop)

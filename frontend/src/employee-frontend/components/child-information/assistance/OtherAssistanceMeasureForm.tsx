@@ -4,7 +4,6 @@
 
 import React, { useCallback } from 'react'
 
-import type { Result } from 'lib-common/api'
 import { localDateRange } from 'lib-common/form/fields'
 import type { OneOfOption } from 'lib-common/form/form'
 import {
@@ -22,8 +21,16 @@ import type {
   OtherAssistanceMeasureType,
   OtherAssistanceMeasureUpdate
 } from 'lib-common/generated/api-types/assistance'
+import type { ChildId } from 'lib-common/generated/api-types/shared'
+import {
+  cancelMutation,
+  first,
+  second,
+  useSelectMutation
+} from 'lib-common/query'
 import type { UUID } from 'lib-common/types'
 import { Button } from 'lib-components/atoms/buttons/Button'
+import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
 import { SelectF } from 'lib-components/atoms/dropdowns/Select'
 import { Td, Tr } from 'lib-components/layout/Table'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
@@ -34,6 +41,10 @@ import type { Translations } from '../../../state/i18n'
 import { useTranslation } from '../../../state/i18n'
 import { getStatusLabelByDateRange } from '../../../utils/date'
 import StatusLabel from '../../common/StatusLabel'
+import {
+  createOtherAssistanceMeasureMutation,
+  updateOtherAssistanceMeasureMutation
+} from '../queries'
 
 const otherAssistanceMeasureForm = transformed(
   object({
@@ -59,10 +70,12 @@ const otherAssistanceMeasureForm = transformed(
 )
 
 interface Props {
+  childId: ChildId
   otherAssistanceMeasure?: OtherAssistanceMeasure
   allRows: OtherAssistanceMeasureResponse[]
+  saving: boolean
+  onSavingChange: (saving: boolean) => void
   onClose: () => void
-  onSubmit: (factor: OtherAssistanceMeasureUpdate) => Promise<Result<void>>
 }
 
 const typeOptions = (
@@ -76,8 +89,14 @@ const typeOptions = (
   }))
 
 export const OtherAssistanceMeasureForm = React.memo(
-  function OtherAssistanceMeasureForm(props: Props) {
-    const initialData = props.otherAssistanceMeasure
+  function OtherAssistanceMeasureForm({
+    childId,
+    otherAssistanceMeasure: initialData,
+    allRows,
+    saving,
+    onSavingChange,
+    onClose
+  }: Props) {
     const { i18n, lang } = useTranslation()
 
     const form = useForm(
@@ -88,7 +107,7 @@ export const OtherAssistanceMeasureForm = React.memo(
           options: typeOptions(i18n)
         },
         validDuring: localDateRange.fromRange(initialData?.validDuring),
-        allRows: props.allRows,
+        allRows,
         ignoredId: initialData?.id
       }),
       {
@@ -98,13 +117,31 @@ export const OtherAssistanceMeasureForm = React.memo(
     )
     const { type, validDuring } = useFormFields(form)
 
-    const onSubmit = useCallback(
-      () =>
-        props.onSubmit(form.value()).then((result) => {
-          if (result.isSuccess) props.onClose()
-        }),
-      [props, form]
+    const [mutation, selectArgs] = useSelectMutation(
+      () => (initialData ? second(initialData) : first()),
+      [
+        createOtherAssistanceMeasureMutation,
+        () => ({ child: childId, body: form.value() })
+      ],
+      [
+        updateOtherAssistanceMeasureMutation,
+        (otherAssistanceMeasure) => ({
+          childId,
+          id: otherAssistanceMeasure.id,
+          body: form.value()
+        })
+      ]
     )
+    const onClick = useCallback(() => {
+      const args = selectArgs()
+      if (args !== cancelMutation) {
+        onSavingChange(true)
+      }
+      return args
+    }, [selectArgs, onSavingChange])
+    const onFailure = useCallback(() => {
+      onSavingChange(false)
+    }, [onSavingChange])
 
     return (
       <Tr data-qa="other-assistance-measure-form">
@@ -134,13 +171,17 @@ export const OtherAssistanceMeasureForm = React.memo(
           <FixedSpaceRow $justifyContent="flex-end" $spacing="m">
             <Button
               appearance="inline"
-              onClick={props.onClose}
+              onClick={onClose}
               text={i18n.common.cancel}
+              disabled={saving}
               data-qa="cancel"
             />
-            <Button
+            <MutateButton
               appearance="inline"
-              onClick={onSubmit}
+              mutation={mutation}
+              onClick={onClick}
+              onSuccess={onClose}
+              onFailure={onFailure}
               text={i18n.common.save}
               disabled={!form.isValid()}
               data-qa="save"

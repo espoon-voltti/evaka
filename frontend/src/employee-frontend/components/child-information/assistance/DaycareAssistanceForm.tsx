@@ -4,7 +4,6 @@
 
 import React, { useCallback } from 'react'
 
-import type { Result } from 'lib-common/api'
 import { localDateRange } from 'lib-common/form/fields'
 import type { OneOfOption } from 'lib-common/form/form'
 import {
@@ -22,8 +21,16 @@ import type {
   DaycareAssistanceResponse,
   DaycareAssistanceUpdate
 } from 'lib-common/generated/api-types/assistance'
+import type { ChildId } from 'lib-common/generated/api-types/shared'
+import {
+  cancelMutation,
+  first,
+  second,
+  useSelectMutation
+} from 'lib-common/query'
 import type { UUID } from 'lib-common/types'
 import { Button } from 'lib-components/atoms/buttons/Button'
+import { MutateButton } from 'lib-components/atoms/buttons/MutateButton'
 import { SelectF } from 'lib-components/atoms/dropdowns/Select'
 import { Td, Tr } from 'lib-components/layout/Table'
 import { FixedSpaceRow } from 'lib-components/layout/flex-helpers'
@@ -34,6 +41,10 @@ import type { Translations } from '../../../state/i18n'
 import { useTranslation } from '../../../state/i18n'
 import { getStatusLabelByDateRange } from '../../../utils/date'
 import StatusLabel from '../../common/StatusLabel'
+import {
+  createDaycareAssistanceMutation,
+  updateDaycareAssistanceMutation
+} from '../queries'
 
 const daycareAssistanceForm = transformed(
   object({
@@ -57,10 +68,12 @@ const daycareAssistanceForm = transformed(
 )
 
 interface Props {
+  childId: ChildId
   daycareAssistance?: DaycareAssistance
   allRows: DaycareAssistanceResponse[]
+  saving: boolean
+  onSavingChange: (saving: boolean) => void
   onClose: () => void
-  onSubmit: (factor: DaycareAssistanceUpdate) => Promise<Result<void>>
 }
 
 const levelOptions = (
@@ -72,10 +85,14 @@ const levelOptions = (
     label: i18n.childInformation.assistance.types.daycareAssistanceLevel[level]
   }))
 
-export const DaycareAssistanceForm = React.memo(function DaycareAssistanceForm(
-  props: Props
-) {
-  const initialData = props.daycareAssistance
+export const DaycareAssistanceForm = React.memo(function DaycareAssistanceForm({
+  childId,
+  daycareAssistance: initialData,
+  allRows,
+  saving,
+  onSavingChange,
+  onClose
+}: Props) {
   const { i18n, lang } = useTranslation()
 
   const form = useForm(
@@ -86,7 +103,7 @@ export const DaycareAssistanceForm = React.memo(function DaycareAssistanceForm(
         options: levelOptions(i18n)
       },
       validDuring: localDateRange.fromRange(initialData?.validDuring),
-      allRows: props.allRows,
+      allRows,
       ignoredId: initialData?.id
     }),
     {
@@ -96,13 +113,31 @@ export const DaycareAssistanceForm = React.memo(function DaycareAssistanceForm(
   )
   const { level, validDuring } = useFormFields(form)
 
-  const onSubmit = useCallback(
-    () =>
-      props.onSubmit(form.value()).then((result) => {
-        if (result.isSuccess) props.onClose()
-      }),
-    [props, form]
+  const [mutation, selectArgs] = useSelectMutation(
+    () => (initialData ? second(initialData) : first()),
+    [
+      createDaycareAssistanceMutation,
+      () => ({ child: childId, body: form.value() })
+    ],
+    [
+      updateDaycareAssistanceMutation,
+      (daycareAssistance) => ({
+        childId,
+        id: daycareAssistance.id,
+        body: form.value()
+      })
+    ]
   )
+  const onClick = useCallback(() => {
+    const args = selectArgs()
+    if (args !== cancelMutation) {
+      onSavingChange(true)
+    }
+    return args
+  }, [selectArgs, onSavingChange])
+  const onFailure = useCallback(() => {
+    onSavingChange(false)
+  }, [onSavingChange])
 
   return (
     <Tr data-qa="daycare-assistance-form">
@@ -132,13 +167,17 @@ export const DaycareAssistanceForm = React.memo(function DaycareAssistanceForm(
         <FixedSpaceRow $justifyContent="flex-end" $spacing="m">
           <Button
             appearance="inline"
-            onClick={props.onClose}
+            onClick={onClose}
             text={i18n.common.cancel}
+            disabled={saving}
             data-qa="cancel"
           />
-          <Button
+          <MutateButton
             appearance="inline"
-            onClick={onSubmit}
+            mutation={mutation}
+            onClick={onClick}
+            onSuccess={onClose}
+            onFailure={onFailure}
             text={i18n.common.save}
             disabled={!form.isValid()}
             data-qa="save"
