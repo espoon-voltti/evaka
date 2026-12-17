@@ -12,7 +12,9 @@ import java.time.format.DateTimeParseException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.springframework.core.env.SystemEnvironmentPropertySource
 import org.springframework.mock.env.MockEnvironment
 
@@ -170,5 +172,14 @@ class EvakaEnvTest {
                 "EVAKA_INTEGRATION_NEKKU_ORDER_FREEZE_DELIVERY_DATES_BEFORE" to "2027-01-01",
             )
         assertFailsWith<DateTimeParseException> { NekkuEnv.fromEnvironment(e) }
+    }
+
+    @Test
+    fun `the nightly data retention runs are dry runs unless the dry run is turned off`() {
+        assertTrue(DataRetentionEnv.fromEnvironment(envVars()).dryRun)
+        assertFalse(
+            DataRetentionEnv.fromEnvironment(envVars("EVAKA_DATA_RETENTION_DRY_RUN" to "false"))
+                .dryRun,
+        )
     }
 }
