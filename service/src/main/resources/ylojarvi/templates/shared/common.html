@@ -324,8 +324,8 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 <div th:fragment="child-and-unit-details">
     <div class="child-details">
-        <p>
-            <span th:utext="#{decision.details.child(${child.firstName}, ${child.lastName}, ${#temporals.format(child.dateOfBirth, 'd.M.yyyy')})}">Lapsellenne</span>
+        <p th:with="childDateOfBirthStr=${#temporals.format(child.dateOfBirth, 'd.M.yyyy')}">
+            <span th:utext="${#messages.msgOrNull('decision.details.child.' + decision.type, child.firstName, child.lastName, childDateOfBirthStr)} ?: #{decision.details.child(${child.firstName}, ${child.lastName}, ${childDateOfBirthStr})}">Lapsellenne</span>
             <br/>
             <span th:utext="${#messages.msgOrNull('decision.details.date.' + decision.type)} ?: #{decision.details.date}">on myönnetty varhaiskasvatuspaikka ajalle</span>
             <span th:replace="~{shared/common :: placement-dates}"></span>
@@ -335,10 +335,6 @@ SPDX-License-Identifier: LGPL-2.1-or-later
     <div th:if="${decision.type.name() != 'PRESCHOOL' && serviceNeed != null && serviceNeed.serviceNeedOption != null}">
         <span class="strong" th:text="#{decision.serviceNeed} + ': '"></span>
         <span th:text="${serviceNeed.serviceNeedOption.nameFi}"></span>
-    </div>
-
-    <div th:if="${decision.type.name() == 'PRESCHOOL'}" th:utext="#{decision.details.preschool}">
-        Maksuton esiopetus 4 tuntia päivässä...
     </div>
 
     <div class="decision-details-container">
@@ -352,6 +348,10 @@ SPDX-License-Identifier: LGPL-2.1-or-later
                      th:text="|#{decision.phone.prefix} ${decision.unit.phone}|">
                 </div>
             </div>
+        </div>
+
+        <div th:if="${decision.type.name() == 'PRESCHOOL'}" th:utext="#{decision.details.preschool}">
+            Päätös on ehdollinen...
         </div>
 
         <div class="decision-details">
@@ -371,12 +371,13 @@ SPDX-License-Identifier: LGPL-2.1-or-later
     <div class="decision-details-container">
         <p>
             <strong th:if="${type == 'notice'}" th:text="#{notice.sentDate}">Ilmoituspäivä</strong>
-            <strong th:unless="${type == 'notice'}" th:text="#{decision.sentDate}">Päätöspäivä</strong>
+            <strong th:unless="${type == 'notice'}" th:text="${#messages.msgOrNull('decision.sentDate.' + decision.type)} ?: #{decision.sentDate}">Päätöspäivä</strong>
             <span th:replace="~{shared/common :: format-date(${decision.sentDate})}"></span>
         </p>
+        <p th:if="${decision.type.name() == 'PRESCHOOL'}" th:utext="#{decision.inform.PRESCHOOL}">Tiedoksi: Huoltajat</p>
         <p>
             <strong th:text="#{notice.noticeMethodTitle}">Tiedoksiantotapa:</strong>
-            <span th:text="#{notice.noticeMethod.sent}">Lähetetty</span>
+            <span th:text="${#messages.msgOrNull('notice.noticeMethod.sent.' + decision.type)} ?: #{notice.noticeMethod.sent}">Lähetetty</span>
         </p>
         <p>
             <strong th:text="${#messages.msgOrNull('decision.approver.prefix.' + decision.type)} ?: #{decision.approver.prefix}">Päätöksentekijä</strong>
@@ -394,8 +395,10 @@ SPDX-License-Identifier: LGPL-2.1-or-later
         </th:block>
     </div>
 
-    <p th:if="${hasPartner}" th:text="#{decision.inform.guardians}">Tiedoksi: Huoltajat</p>
-    <p th:if="${!hasPartner}" th:text="#{decision.inform.guardian}">Tiedoksi: Huoltaja</p>
+    <th:block th:unless="${decision.type.name() == 'PRESCHOOL'}">
+        <p th:if="${hasPartner}" th:text="#{decision.inform.guardians}">Tiedoksi: Huoltajat</p>
+        <p th:if="${!hasPartner}" th:text="#{decision.inform.guardian}">Tiedoksi: Huoltaja</p>
+    </th:block>
 </div>
 
 <span th:fragment="placement-dates">
