@@ -15,6 +15,11 @@ const customizations: EmployeeMobileCustomizations = {
   appConfig: {},
   translations: {
     fi: {
+      components: {
+        metadata: {
+          organizationName: 'Oulun kaupungin varhaiskasvatus'
+        }
+      },
       mobile: {
         landerText1: 'Tervetuloa käyttämään eVaka Oulu -mobiilisovellusta!'
       },

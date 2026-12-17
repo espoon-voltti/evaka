@@ -531,7 +531,7 @@ export const fi = {
   },
   mobile: {
     landerText1:
-      'Tervetuloa käyttämään Espoon varhaiskasvatuksen mobiilisovellusta!',
+      'Tervetuloa käyttämään eVaka [kunnan nimi] -mobiilisovellusta!',
     landerText2:
       'Ottaaksesi sovelluksen käyttöön valitse alta ‘Lisää laite’ ja rekisteröi mobiililaite eVakassa oman yksikkösi sivulla.',
     actions: {

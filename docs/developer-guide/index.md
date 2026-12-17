@@ -26,6 +26,7 @@ The feature documents explain how a feature works across the frontend, the servi
 - **[Query Framework](frontend/queries.md)** - Data fetching and caching patterns
 - **[Result Type & Async State](frontend/api-result.md)** - Handling Loading/Failure/Success states
 - **[E2E Testing](frontend/e2e-testing.md)** - End-to-end testing conventions
+- **[Customizations](frontend/customizations.md)** - Municipality texts and placeholders in the default texts
 
 ## Service (Backend)
 

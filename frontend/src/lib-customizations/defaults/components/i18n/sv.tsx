@@ -197,7 +197,7 @@ const components: Translations = {
     caseIdentifier: 'Ärendekod',
     processName: 'Ärendeprocess',
     organization: 'Organisation',
-    organizationName: 'Esbo stads förskoleundervisning och småbarnspedagogik',
+    organizationName: '[organisationens namn]',
     archiveDurationMonths: 'Arkiveringstid',
     primaryDocument: 'Primärt dokument',
     secondaryDocuments: 'Övriga dokument',

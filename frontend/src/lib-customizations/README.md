@@ -56,6 +56,16 @@ myfork/
 
    - Applies to all Vite actions
 
+1. Override every default text that shows a placeholder. The default texts don't
+   name any municipality, so texts that need your own details, such as your
+   municipality's name, links and contact details, show placeholders like
+   `[kunnan nimi]` or `https://kunta.placeholder/...`. To list the placeholders
+   that your customizations still show, run:
+
+   ```sh
+   yarn test --project lib-customizations
+   ```
+
 1. Customizations can freely be split into multiple files but everything must be
    reachable by following the import chain from the main files:
    - [`citizen.tsx`](./citizen.tsx)

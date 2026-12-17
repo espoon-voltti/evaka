@@ -16,6 +16,11 @@ const customizations: EmployeeMobileCustomizations = {
   featureFlags,
   translations: {
     fi: {
+      components: {
+        metadata: {
+          organizationName: 'Tampereen kaupunki, varhaiskasvatus ja esiopetus'
+        }
+      },
       mobile: {
         landerText1: 'Tervetuloa käyttämään eVaka Tampere -mobiilisovellusta!'
       },

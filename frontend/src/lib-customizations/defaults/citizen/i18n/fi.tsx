@@ -185,10 +185,10 @@ export default {
     requiresStrongAuth: 'vaatii vahvan tunnistautumisen'
   },
   footer: {
-    cityLabel: '© Espoon kaupunki',
+    cityLabel: '© [kunnan nimi]',
     privacyPolicyLink: (
       <a
-        href="https://www.espoo.fi/fi/kaupunki-ja-paatoksenteko/tietosuoja/tietosuojaselosteet#varhaiskasvatus-ja-esiopetus-91379"
+        href="https://kunta.placeholder/tietosuojaselosteet"
         data-qa="footer-policy-link"
         style={{ color: colors.main.m2 }}
       >
@@ -198,7 +198,7 @@ export default {
     accessibilityStatement: 'Saavutettavuusseloste',
     sendFeedbackLink: (
       <a
-        href="https://easiointi.espoo.fi/eFeedback/fi/Feedback/20-S%C3%A4hk%C3%B6iset%20asiointipalvelut"
+        href="https://kunta.placeholder/palaute"
         data-qa="footer-feedback-link"
         style={{ color: colors.main.m2 }}
       >
@@ -208,11 +208,11 @@ export default {
   },
   loginPage: {
     welcomeTitle: 'Tervetuloa eVakaan',
-    title: 'Espoon kaupungin varhaiskasvatus',
+    title: '[Kunnan] varhaiskasvatus',
     systemNotification: 'Tärkeä tiedote',
     helpLink: 'Ohjeet',
     // Municipalities without a guide page set this to null, which hides the link
-    helpUrl: 'https://www.espoo.fi/fi/palvelut/evaka' as string | null,
+    helpUrl: 'https://kunta.placeholder/evaka' as string | null,
     login: {
       title: 'Kirjaudu sisään',
       formTitle: 'Kirjaudu sähköpostiosoitteella',
@@ -225,11 +225,11 @@ export default {
           <P>
             Mikäli kirjautuminen tästä ei onnistu, katso ohjeet{' '}
             <a
-              href="https://www.espoo.fi/fi/palvelut/evaka"
+              href="https://kunta.placeholder/evaka"
               target="_blank"
               rel="noreferrer"
             >
-              eVaka | Espoon kaupunki
+              eVaka | [kunnan nimi]
             </a>
             . Voit kirjautua myös käyttämällä vahvaa tunnistautumista.
           </P>
@@ -387,19 +387,19 @@ export default {
   map: {
     title: 'Yksiköt kartalla',
     mainInfo:
-      'Tässä näkymässä voit hakea kartalta Espoon varhaiskasvatus-, esiopetus- ja kerhopaikkoja.',
+      'Tässä näkymässä voit hakea kartalta [kunnan] varhaiskasvatus-, esiopetus- ja kerhopaikkoja.',
     privateUnitInfo: (
       <span>
         Tietoa yksityisistä päiväkodeista löydät{' '}
         <ExternalLink
           text="täältä."
-          href="https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/yksityiseen-varhaiskasvatukseen-hakeminen"
+          href="https://kunta.placeholder/yksityinen-varhaiskasvatus"
           newTab
         />
       </span>
     ),
     searchLabel: 'Hae osoitteella tai yksikön nimellä',
-    searchPlaceholder: 'Esim. Purolan päiväkoti',
+    searchPlaceholder: 'Esim. [yksikön nimi]',
     address: 'Osoite',
     noResults: 'Ei hakutuloksia',
     keywordRequired: 'Kirjoita hakusana',
@@ -439,8 +439,7 @@ export default {
       map: 'Kartta',
       list: 'Yksiköt'
     },
-    serviceVoucherLink:
-      'https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/yksityiseen-varhaiskasvatukseen-hakeminen#section-55369',
+    serviceVoucherLink: 'https://kunta.placeholder/palveluseteli',
     noApplying: 'Ei hakua eVakan kautta, ota yhteys yksikköön',
     backToSearch: 'Takaisin hakuun',
     zoomIn: 'Lähennä',
@@ -778,7 +777,7 @@ export default {
         'Lapsella on jo samantyyppinen, keskeneräinen hakemus. Palaa Hakemukset-näkymään ja muokkaa olemassa olevaa hakemusta tai ota yhteyttä palveluohjaukseen.',
       transferApplicationInfo: {
         DAYCARE:
-          'Lapsella on jo paikka Espoon varhaiskasvatuksessa. Tällä hakemuksella voit hakea siirtoa toiseen varhaiskasvatusta tarjoavaan yksikköön Espoossa.',
+          'Lapsella on jo paikka [kunnan] varhaiskasvatuksessa. Tällä hakemuksella voit hakea siirtoa toiseen varhaiskasvatusta tarjoavaan yksikköön [kunnassa].',
         PRESCHOOL: (
           <span>
             Lapsella on jo esiopetuspaikka. Tällä hakemuksella voit hakea{' '}
@@ -793,11 +792,11 @@ export default {
         <P>
           Hakemukseen voi tehdä muutoksia niin kauan kuin hakemusta ei ole
           otettu käsittelyyn. Tämän jälkeen muutokset hakemukseen tehdään
-          ottamalla yhteyttä varhaiskasvatuksen palveluohjaukseen (puh. 09 816
-          31000). Voit perua jo tehdyn hakemuksen ilmoittamalla siitä
+          ottamalla yhteyttä varhaiskasvatuksen palveluohjaukseen (puh.
+          [puhelinnumero]). Voit perua jo tehdyn hakemuksen ilmoittamalla siitä
           sähköpostilla varhaiskasvatuksen palveluohjaukseen{' '}
-          <a href="mailto:vaka.palveluohjaus@espoo.fi">
-            vaka.palveluohjaus@espoo.fi
+          <a href="mailto:palveluohjaus@kunta.placeholder">
+            palveluohjaus@kunta.placeholder
           </a>
           .
         </P>
@@ -845,7 +844,7 @@ export default {
                 Lisätietoa varhaiskasvatuksen maksuista, tuloselvityksen
                 toimittamisesta ja palvelusetelin lisämaksusta löydät täältä:{' '}
                 <a
-                  href="https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/maksut-varhaiskasvatuksessa"
+                  href="https://kunta.placeholder/varhaiskasvatuksen-maksut"
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -860,9 +859,9 @@ export default {
             <>
               <P>
                 Esiopetukseen osallistutaan oppivelvollisuuden alkamista
-                edeltävänä vuonna. Esiopetus on maksutonta. Lukuvuoden 2027–2028
-                esiopetukseen ilmoittaudutaan 8.–19.1.2027. Suomen- ja
-                ruotsinkielinen esiopetus alkaa 11.8.2027.
+                edeltävänä vuonna. Esiopetus on maksutonta. Lukuvuoden
+                [lukuvuosi] esiopetukseen ilmoittaudutaan [ilmoittautumisaika].
+                Esiopetus alkaa [alkamispäivä].
               </P>
               <P>
                 Päätökset tulevat{' '}
@@ -881,10 +880,10 @@ export default {
           CLUB: (
             <>
               <P>
-                Hakuaika syksyllä käynnistyviin kerhoihin on maaliskuussa. Jos
-                lapsenne saa kerhopaikan, saatte päätöksen siitä huhti-toukokuun
-                aikana. Päätös tehdään yhden toimintakauden ajaksi (elokuusta
-                toukokuun loppuun). Päätös kerhopaikasta tulee
+                Hakuaika syksyllä käynnistyviin kerhoihin on [hakuaika]. Jos
+                lapsenne saa kerhopaikan, saatte päätöksen siitä [päätöksen
+                ajankohta]. Päätös tehdään yhden toimintakauden ajaksi
+                (elokuusta toukokuun loppuun). Päätös kerhopaikasta tulee
                 Suomi.fi-palveluun tai postitse, mikäli ette ole ottanut
                 palvelua käyttöön.
               </P>
@@ -924,7 +923,7 @@ export default {
             huoltajalle. Jos tieto ei saa mennä toiselle huoltajalle, ole
             yhteydessä palveluohjaukseen. Palveluohjauksen yhteystiedot löydät{' '}
             <a
-              href="https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/varhaiskasvatukseen-hakeminen-ja-palveluohjaus#section-38795"
+              href="https://kunta.placeholder/palveluohjaus"
               target="_blank"
               rel="noreferrer"
             >
@@ -1122,7 +1121,7 @@ export default {
           info: {
             DAYCARE: [] as React.ReactNode[],
             PRESCHOOL: [
-              'Suomen- ja ruotsinkielinen esiopetus alkaa 11.8.2027. Jos tarvitsette varhaiskasvatusta elokuussa ennen esiopetuksen alkua, voitte hakea sitä tällä hakemuksella valitsemalla ”Haen myös esiopetukseen liittyvää varhaiskasvatusta”.'
+              'Esiopetus alkaa [alkamispäivä]. Jos tarvitsette varhaiskasvatusta elokuussa ennen esiopetuksen alkua, voitte hakea sitä tällä hakemuksella valitsemalla ”Haen myös esiopetukseen liittyvää varhaiskasvatusta”.'
             ],
             CLUB: [
               'Kerhot noudattavat esiopetuksen työ- ja loma-aikoja. Kerhon toimintakausi on elokuusta toukokuun loppuun, ja kullekin toimintakaudelle haetaan erikseen. Eri kerhot kokoontuvat eri viikonpäivinä.'
@@ -1144,7 +1143,7 @@ export default {
                 Toivottua aloituspäivää on mahdollista muuttaa myöhemmäksi niin
                 kauan kuin hakemusta ei ole otettu käsittelyyn. Tämän jälkeen
                 toivotun aloituspäivän muutokset tehdään ottamalla yhteyttä
-                varhaiskasvatuksen palveluohjaukseen (puh. 09 816 31000).
+                varhaiskasvatuksen palveluohjaukseen (puh. [puhelinnumero]).
               </>
             ),
             PRESCHOOL: (
@@ -1152,7 +1151,7 @@ export default {
                 Toivottua aloituspäivää on mahdollista muuttaa myöhemmäksi niin
                 kauan kuin hakemusta ei ole otettu käsittelyyn. Tämän jälkeen
                 toivotun aloituspäivän muutokset tehdään ottamalla yhteyttä
-                varhaiskasvatuksen palveluohjaukseen (puh. 09 816 31000).
+                varhaiskasvatuksen palveluohjaukseen (puh. [puhelinnumero]).
               </>
             ),
             CLUB: null
@@ -1189,8 +1188,7 @@ export default {
                 kahden viikon käsittelyaika alkaa siitä, kun olemme
                 vastaanottaneet hakemuksen tarvittavine liitteineen. Jos et voi
                 lisätä liitteitä hakemukselle sähköisesti, lähetä ne postilla
-                osoitteeseen Varhaiskasvatuksen palveluohjaus, PL 3125, 02070
-                Espoon kaupunki.
+                osoitteeseen [postiosoite].
               </P>
             ),
             subtitle:
@@ -1220,8 +1218,8 @@ export default {
                 aukioloaikojen mukaisesti.
               </P>
               <P>
-                Jos tarvitset varhaiskasvatusta 1.8.2024 lähtien ennen
-                esiopetuksen alkua huomioi tämä toivotun aloituspäivämäärän
+                Jos tarvitset varhaiskasvatusta [päivämäärä] lähtien ennen
+                esiopetuksen alkua, huomioi tämä toivotun aloituspäivämäärän
                 valinnassa.
               </P>
               <P>
@@ -1280,8 +1278,7 @@ export default {
                 toimitetaan molempien vanhempien osalta työnantajan todistus
                 vuorotyöstä tai opiskelusta johtuvasta ilta- tai vuorohoidon
                 tarpeesta. Jos et voi lisätä liitteitä hakemukselle sähköisesti,
-                lähetä ne postilla osoitteeseen Varhaiskasvatuksen
-                palveluohjaus, PL 3125, 02070 Espoon kaupunki.
+                lähetä ne postilla osoitteeseen [postiosoite].
               </P>
             ),
             PRESCHOOL: (
@@ -1300,9 +1297,7 @@ export default {
                   toimitetaan molempien vanhempien osalta työnantajan todistus
                   vuorotyöstä tai opiskelusta johtuvasta ilta- tai vuorohoidon
                   tarpeesta. Jos et voi lisätä liitteitä hakemukselle
-                  sähköisesti, lähetä ne postilla osoitteeseen
-                  Varhaiskasvatuksen palveluohjaus, PL 3125, 02070 Espoon
-                  kaupunki.
+                  sähköisesti, lähetä ne postilla osoitteeseen [postiosoite].
                 </P>
               </>
             )
@@ -1485,8 +1480,7 @@ export default {
             )
           },
           mapLink: 'Yksiköt kartalla',
-          serviceVoucherLink:
-            'https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/yksityiseen-varhaiskasvatukseen-hakeminen#section-55369',
+          serviceVoucherLink: 'https://kunta.placeholder/palveluseteli',
           languageFilter: {
             label: 'Yksikön kieli',
             fi: 'suomi',
@@ -1636,7 +1630,7 @@ export default {
         hasFutureAddress:
           'Väestörekisterissä oleva osoite on muuttunut tai muuttumassa',
         futureAddressInfo:
-          'Espoon varhaiskasvatuksessa virallisena osoitteena pidetään väestötiedoista saatavaa osoitetta. Osoite väestötiedoissa muuttuu hakijan tehdessä muuttoilmoituksen postiin tai maistraattiin.',
+          '[Kunnan] varhaiskasvatuksessa virallisena osoitteena pidetään väestötiedoista saatavaa osoitetta. Osoite väestötiedoissa muuttuu hakijan tehdessä muuttoilmoituksen postiin tai maistraattiin.',
         guardianFutureAddressEqualsChildFutureAddress:
           'Muutan samaan osoitteeseen kuin lapsi',
         firstNamePlaceholder: 'Etunimet',
@@ -1874,7 +1868,10 @@ export default {
           Samassa taloudessa asuvien aikuisten ja lasten määrä vaikuttaa
           asiakasmaksuihin. Jos perheen tiedoissa on tapahtunut muutos, ole
           yhteydessä asiakasmaksutiimiin, sähköposti{' '}
-          <a href="mailto:vaka.maksut@espoo.fi">vaka.maksut@espoo.fi</a>.
+          <a href="mailto:asiakasmaksut@kunta.placeholder">
+            asiakasmaksut@kunta.placeholder
+          </a>
+          .
         </P>
       ),
       summary: (adults: number, children: number) =>
@@ -2061,7 +2058,7 @@ export default {
           <a
             target="_blank"
             rel="noreferrer"
-            href="https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/maksut-varhaiskasvatuksessa"
+            href="https://kunta.placeholder/varhaiskasvatuksen-maksut"
           >
             täältä
           </a>
@@ -2070,7 +2067,7 @@ export default {
         </P>
         <P>
           Lisätietoja maksuista:{' '}
-          <a href="https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/maksut-varhaiskasvatuksessa">
+          <a href="https://kunta.placeholder/varhaiskasvatuksen-maksut">
             Maksut varhaiskasvatuksessa
           </a>
         </P>
@@ -2125,7 +2122,7 @@ export default {
           <a
             target="_blank"
             rel="noreferrer"
-            href="https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus/varhaiskasvatuksen-asiakasmaksut#section-59617"
+            href="https://kunta.placeholder/tulorajat"
           >
             tästä
           </a>
@@ -2735,11 +2732,11 @@ export default {
     <>
       <H1>Saavutettavuusseloste</H1>
       <P>
-        Tämä saavutettavuusseloste koskee Espoon kaupungin varhaiskasvatuksen
+        Tämä saavutettavuusseloste koskee [kunnan] varhaiskasvatuksen
         eVaka-verkkopalvelua osoitteessa{' '}
-        <a href="https://espoonvarhaiskasvatus.fi">espoonvarhaiskasvatus.fi</a>.
-        Espoon kaupunki pyrkii takaamaan verkkopalvelun saavutettavuuden,
-        parantamaan käyttäjäkokemusta jatkuvasti ja soveltamaan asianmukaisia
+        <a href="https://kunta.placeholder">[palvelun osoite]</a>. [Kunnan nimi]
+        pyrkii takaamaan verkkopalvelun saavutettavuuden, parantamaan
+        käyttäjäkokemusta jatkuvasti ja soveltamaan asianmukaisia
         saavutettavuusvaatimuksia.
       </P>
       <H2>Palvelun vaatimustenmukaisuus</H2>
@@ -2800,8 +2797,8 @@ export default {
       <P>
         Saat apua sähköiseen asiointiin{' '}
         <ExternalLink
-          href="https://www.espoo.fi/fi/espoon-kaupunki/asiakaspalvelu/asiointipisteet-ja-espoo-info/asiointipisteet"
-          text="Espoon kaupungin asiointipisteistä"
+          href="https://kunta.placeholder/asiointipisteet"
+          text="[kunnan] asiointipisteistä"
         />
         . Asiointipisteiden palveluneuvojat auttavat käyttäjiä, joille
         digipalvelut eivät ole saavutettavissa.
@@ -2819,12 +2816,12 @@ export default {
         meille ylläpitäjille. Voit kertoa saavutettavuusongelmasta tai antaa
         meille palautetta{' '}
         <ExternalLink
-          href="https://easiointi.espoo.fi/eFeedback/fi/Feedback/20-S%C3%A4hk%C3%B6iset%20asiointipalvelut"
+          href="https://kunta.placeholder/palaute"
           text="verkkolomakkeella"
         />{' '}
         tai sähköpostitse{' '}
-        <a href="mailto:evakatuki@espoo.fi">evakatuki@espoo.fi</a>. Vastauksen
-        saamisessa voi kestää 14 päivää.
+        <a href="mailto:tuki@kunta.placeholder">tuki@kunta.placeholder</a>.
+        Vastauksen saamisessa voi kestää 14 päivää.
       </P>
       <H2>Täytäntöönpanomenettely</H2>
       <P>

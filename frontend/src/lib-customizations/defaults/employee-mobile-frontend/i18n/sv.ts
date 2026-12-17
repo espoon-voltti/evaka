@@ -540,7 +540,7 @@ export const sv: typeof fi = {
   },
   mobile: {
     landerText1:
-      'Välkommen att använda Esbo stads mobilapp för småbarnspedagogik!',
+      'Välkommen att använda [kommunens] mobilapp för småbarnspedagogik!',
     landerText2:
       'För att aktivera appen, välj ”Lägg till apparat” nedan och registrera mobiltelefonen i eVaka på din enhets sida.',
     actions: {

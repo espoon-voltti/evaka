@@ -17,6 +17,47 @@ const customizations: EmployeeCustomizations = {
   appConfig,
   translations: {
     fi: {
+      footer: {
+        cityLabel: 'Espoon kaupunki',
+        linkLabel: 'Espoon varhaiskasvatus',
+        linkHref: 'https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus'
+      },
+      login: {
+        loginAD: 'Espoo AD'
+      },
+      unitEditor: {
+        field: {
+          decisionCustomization: {
+            handler: [
+              'Palveluohjaus',
+              'Varhaiskasvatusyksikön johtaja',
+              'Ledare inom småbarnspedagogik',
+              'Svenska bildningstjänster / Småbarnspedagogik'
+            ]
+          }
+        },
+        placeholder: {
+          email: 'etunimi.sukunimi@espoo.fi',
+          url: 'esim. https://www.espoo.fi/fi/toimipisteet/15585',
+          streetAddress: 'Kadunnimi esim. Koivu-Mankkaan tie 22 B 24',
+          location: 'esim. 60.223038, 24.692637',
+          decisionCustomization: {
+            name: 'esim. Aamunkoiton päiväkoti'
+          }
+        }
+      },
+      welcomePage: {
+        text: 'Olet kirjautunut sisään Espoon kaupungin eVaka-palveluun. Käyttäjätunnuksellesi ei ole vielä annettu oikeuksia, jotka mahdollistavat palvelun käytön. Tarvittavat käyttöoikeudet saat omalta esimieheltäsi.'
+      },
+      preferredFirstName: {
+        description:
+          'Voit määritellä eVakassa käytössä olevan kutsumanimesi. Kutsumanimen tulee olla jokin etunimistäsi. Jos nimesi on vaihtunut ja sinulla on tarve päivittää eVakaan uusi nimesi, ole yhteydessä Espoon HelpDeskiin.'
+      },
+      components: {
+        metadata: {
+          organizationName: 'Espoon kaupungin esiopetus ja varhaiskasvatus'
+        }
+      },
       common: {
         retroactiveConfirmation: {
           checkboxLabel:
@@ -41,7 +82,51 @@ const customizations: EmployeeCustomizations = {
         }
       }
     },
-    sv: {}
+    sv: {
+      footer: {
+        cityLabel: 'Esbo stad',
+        linkLabel: 'Esbo småbarnspedagogik',
+        linkHref:
+          'https://www.espoo.fi/sv/fostran-och-utbildning/smabarnspedagogik'
+      },
+      login: {
+        loginAD: 'Esbo AD'
+      },
+      unitEditor: {
+        field: {
+          decisionCustomization: {
+            handler: [
+              'Palveluohjaus',
+              'Varhaiskasvatusyksikön johtaja',
+              'Ledare inom småbarnspedagogik',
+              'Svenska bildningstjänster / Småbarnspedagogik'
+            ]
+          }
+        },
+        placeholder: {
+          email: 'fornamn.efternamn@esbo.fi',
+          url: 't.ex. https://www.esbo.fi/sv/verksamhetsställen/15585',
+          streetAddress: 'Gatunamn t.ex. Björk-Mankans väg 22 B 24',
+          location: 't.ex. 60.223038, 24.692637',
+          decisionCustomization: {
+            name: 't.ex. Morgonrodnans daghem'
+          }
+        }
+      },
+      welcomePage: {
+        text: 'Du är inloggad på Esbo stads eVaka-tjänst. Ditt användarkonto har ännu inte beviljats rättigheter som möjliggör användning av tjänsten. Du får nödvändiga behörigheter av din egen ledare.'
+      },
+      preferredFirstName: {
+        description:
+          'Du kan definiera ditt tilltalsnamn som används i eVaka. Tilltalsnamnet ska vara ett av dina förnamn. Om ditt namn har ändrats och du behöver uppdatera ditt nya namn i eVaka, kontakta Esbo HelpDesk.'
+      },
+      components: {
+        metadata: {
+          organizationName:
+            'Esbo stads förskoleundervisning och småbarnspedagogik'
+        }
+      }
+    }
   },
   cityLogo: <img src={Logo} alt="Espoo Logo" data-qa="footer-city-logo" />,
   featureFlags,

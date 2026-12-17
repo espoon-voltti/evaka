@@ -16,7 +16,7 @@ This guide tells a code reviewer what is easy to miss in eVaka, and which docume
 
 - Date ranges are inclusive at both ends, and SQL writes them as `daterange(x, y, '[]')`. When the diff works with dates or date ranges, read `docs/developer-guide/date-time-utilities.md` and `docs/developer-guide/range-based-collections.md`.
 - An async job can run more than once, so its handler must be idempotent. One job sends at most one email. When the diff plans or handles an `AsyncJob`, read `docs/developer-guide/service/async-jobs.md`.
-- Municipalities configure eVaka differently, through `FeatureConfig` in the service and `frontend/src/lib-customizations/` in the frontend. A change can be right for one municipality and wrong for another. Migrations are shared by all municipalities, so they must not insert municipality-specific data.
+- Municipalities configure eVaka differently, through `FeatureConfig` in the service and `frontend/src/lib-customizations/` in the frontend. A change can be right for one municipality and wrong for another. Migrations are shared by all municipalities, so they must not insert municipality-specific data. Default texts must not name a municipality or give its details. When the diff changes them, read `docs/developer-guide/frontend/customizations.md`.
 - When the diff changes a feature that has a document in `docs/developer-guide/features/`, read that document. List the directory to find out.
 
 ## Tests & Verification

@@ -291,9 +291,9 @@ export const fi = {
     logout: 'Kirjaudu ulos'
   },
   footer: {
-    cityLabel: 'Espoon kaupunki',
-    linkLabel: 'Espoon varhaiskasvatus',
-    linkHref: 'https://www.espoo.fi/fi/kasvatus-ja-opetus/varhaiskasvatus'
+    cityLabel: '[Kunnan nimi]',
+    linkLabel: '[Kunnan] varhaiskasvatus',
+    linkHref: 'https://kunta.placeholder/varhaiskasvatus'
   },
   language: {
     title: 'Kieli',
@@ -329,7 +329,7 @@ export const fi = {
     subtitle: 'Asiakastiedot ja yksiköt',
     systemNotification: 'Tärkeä tiedote',
     login: 'Kirjaudu sisään',
-    loginAD: 'Espoo AD',
+    loginAD: '[Kunnan nimi] AD',
     loginEvaka: 'Palveluntuottaja',
     error: {
       noRole: 'Sinulla ei ole tarvittavaa roolia',
@@ -4615,12 +4615,7 @@ export const fi = {
       invoicedByMunicipality: 'Laskutetaan eVakasta',
       invoicingByEvaka: 'Yksikön laskutus tapahtuu eVakasta',
       decisionCustomization: {
-        handler: [
-          'Palveluohjaus',
-          'Varhaiskasvatusyksikön johtaja',
-          'Ledare inom småbarnspedagogik',
-          'Svenska bildningstjänster / Småbarnspedagogik'
-        ]
+        handler: ['Palveluohjaus', 'Varhaiskasvatusyksikön johtaja']
       },
       nekkuNoWeekendMealOrders: 'Nekku-tilauksia ei tehdä viikonlopuille'
     },
@@ -4634,17 +4629,17 @@ export const fi = {
       additionalInfo:
         'Voit kirjoittaa lisätietoja yksiköstä (ei näy kuntalaiselle)',
       phone: 'esim. +358 40 555 5555',
-      email: 'etunimi.sukunimi@espoo.fi',
-      url: 'esim. https://www.espoo.fi/fi/toimipisteet/15585',
-      streetAddress: 'Kadunnimi esim. Koivu-Mankkaan tie 22 B 24',
+      email: 'etunimi.sukunimi@kunta.placeholder',
+      url: 'esim. https://kunta.placeholder/toimipisteet/123',
+      streetAddress: 'Kadunnimi esim. [katuosoite]',
       postalCode: 'Postinumero',
       postOffice: 'Toimipaikka',
-      location: 'esim. 60.223038, 24.692637',
+      location: 'esim. 60.123456, 24.123456',
       manager: {
         name: 'Etunimi Sukunimi'
       },
       decisionCustomization: {
-        name: 'esim. Aamunkoiton päiväkoti'
+        name: 'esim. [yksikön nimi]'
       }
     },
     error: {
@@ -5230,7 +5225,7 @@ export const fi = {
     }
   },
   welcomePage: {
-    text: 'Olet kirjautunut sisään Espoon kaupungin eVaka-palveluun. Käyttäjätunnuksellesi ei ole vielä annettu oikeuksia, jotka mahdollistavat palvelun käytön. Tarvittavat käyttöoikeudet saat omalta esimieheltäsi.'
+    text: 'Olet kirjautunut sisään eVaka [kunnan nimi] -palveluun. Käyttäjätunnuksellesi ei ole vielä annettu oikeuksia, jotka mahdollistavat palvelun käytön. Tarvittavat käyttöoikeudet saat omalta esimieheltäsi.'
   },
   validationErrors: {
     ...components.validationErrors,
@@ -5329,7 +5324,7 @@ export const fi = {
     popupLink: 'Kutsumanimi',
     title: 'Kutsumanimi',
     description:
-      'Voit määritellä eVakassa käytössä olevan kutsumanimesi. Kutsumanimen tulee olla jokin etunimistäsi. Jos nimesi on vaihtunut ja sinulla on tarve päivittää eVakaan uusi nimesi, ole yhteydessä Espoon HelpDeskiin.',
+      'Voit määritellä eVakassa käytössä olevan kutsumanimesi. Kutsumanimen tulee olla jokin etunimistäsi.',
     select: 'Valitse kutsumanimi',
     confirm: 'Vahvista'
   },
