@@ -89,12 +89,6 @@ enum class ScheduledJob(
         ScheduledJobs::completeChildDocumentsWithExpiredTemplate,
         ScheduledJobSettings(enabled = true, schedule = JobSchedule.nightly()),
     ),
-    // DvvUpdate is the earlier name of MutpaUpdate. Municipalities still enable it with
-    // EVAKA_JOB_DVV_UPDATE_*. Enable only one of the two, because both start the same batch.
-    DvvUpdate(
-        ScheduledJobs::mutpaUpdate,
-        ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),
-    ),
     MutpaUpdate(
         ScheduledJobs::mutpaUpdate,
         ScheduledJobSettings(enabled = false, schedule = JobSchedule.nightly()),

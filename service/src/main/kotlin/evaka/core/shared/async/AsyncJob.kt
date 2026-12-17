@@ -45,18 +45,6 @@ interface AsyncJobPayload {
 }
 
 sealed interface AsyncJob : AsyncJobPayload {
-    /**
-     * The earlier name of [MutpaModificationsRefresh]. The class name is stored in
-     * `async_job.type`, so this class is kept to run the jobs that older versions planned.
-     */
-    data class DvvModificationsRefresh(
-        @Deprecated("Ignored. Present only in jobs planned by older versions")
-        val ssns: List<String>? = null,
-        val requestingUserId: UUID,
-    ) : AsyncJob {
-        override val user: AuthenticatedUser? = null
-    }
-
     data object MutpaModificationsRefresh : AsyncJob {
         override val user: AuthenticatedUser? = null
     }
@@ -602,7 +590,6 @@ sealed interface AsyncJob : AsyncJobPayload {
                     DeleteFeeDecisionPdf::class,
                     DeletePersonalDevicesIfNeeded::class,
                     DeleteVoucherValueDecisionPdf::class,
-                    DvvModificationsRefresh::class,
                     GarbageCollectPairing::class,
                     GenerateFinanceDecisions::class,
                     InitializeFamilyFromApplication::class,

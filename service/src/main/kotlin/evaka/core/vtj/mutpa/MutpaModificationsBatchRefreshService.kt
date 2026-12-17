@@ -22,9 +22,6 @@ class MutpaModificationsBatchRefreshService(
 ) {
     init {
         asyncJobRunner.registerHandler(::doMutpaModificationsRefresh)
-        asyncJobRunner.registerHandler { db, clock, _: AsyncJob.DvvModificationsRefresh ->
-            doMutpaModificationsRefresh(db, clock, AsyncJob.MutpaModificationsRefresh)
-        }
     }
 
     fun doMutpaModificationsRefresh(
@@ -33,21 +30,16 @@ class MutpaModificationsBatchRefreshService(
         msg: AsyncJob.MutpaModificationsRefresh,
     ) {
         val ssns = db.read { it.getPersonSsnsToUpdate() }
-        logger.info { "DvvModificationsRefresh: starting to process ${ssns.size} ssns" }
+        logger.info { "MutpaModificationsRefresh: starting to process ${ssns.size} ssns" }
         val modificationCount = mutpaModificationsService.updatePersonsFromMutpa(db, clock, ssns)
         logger.info {
-            "DvvModificationsRefresh: finished processing $modificationCount DVV person modifications for ${ssns.size} ssns"
+            "MutpaModificationsRefresh: finished processing $modificationCount DVV person modifications for ${ssns.size} ssns"
         }
     }
 
     fun scheduleBatch(db: Database.Connection, clock: EvakaClock) {
         db.transaction { tx ->
-            tx.removeUnclaimedJobs(
-                setOf(
-                    AsyncJobType(AsyncJob.DvvModificationsRefresh::class),
-                    AsyncJobType(AsyncJob.MutpaModificationsRefresh::class),
-                ),
-            )
+            tx.removeUnclaimedJobs(setOf(AsyncJobType(AsyncJob.MutpaModificationsRefresh::class)))
             asyncJobRunner.plan(
                 tx,
                 payloads = listOf(AsyncJob.MutpaModificationsRefresh),
