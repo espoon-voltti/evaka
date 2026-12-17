@@ -531,7 +531,6 @@ export default React.memo(function PlacementPlanDraft() {
                       i18n.childInformation.placements.createPlacement
                         .preschoolTermNotOpen
                     }
-                    iconPosition="after"
                   />
                 </WarningContainer>
               </div>

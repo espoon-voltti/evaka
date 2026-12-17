@@ -55,7 +55,6 @@ const features: Features = {
     showCitizenApplicationPreschoolTerms: true,
     showMetadataToCitizen: true,
     placementDesktop: true,
-    sharedApplicationEditor: true,
     citizenPwa: true
   },
   staging: {
@@ -97,7 +96,6 @@ const features: Features = {
     showCitizenApplicationPreschoolTerms: true,
     showMetadataToCitizen: true,
     placementDesktop: true,
-    sharedApplicationEditor: true,
     citizenPwa: true
   },
   prod: {
@@ -139,7 +137,6 @@ const features: Features = {
     showCitizenApplicationPreschoolTerms: true,
     showMetadataToCitizen: true,
     placementDesktop: true,
-    sharedApplicationEditor: true,
     citizenPwa: true
   }
 }

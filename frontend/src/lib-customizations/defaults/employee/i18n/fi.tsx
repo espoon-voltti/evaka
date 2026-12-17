@@ -318,11 +318,8 @@ export const fi = {
       'Päivämääräväli ei saa peittää jo olemassaolevaa kokonaan',
     email: 'Sähköposti on väärässä muodossa',
     phone: 'Puhelinnumero on väärässä muodossa',
-    ssn: 'Henkilötunnus on väärässä muodossa',
-    time: 'Aika on väärässä muodossa',
     cents: 'Euromäärä on väärässä muodossa',
-    decimal: 'Desimaaliluku on väärässä muodossa',
-    startDateNotOnTerm: 'Aloituspäivän pitää kohdistua jollekin kaudelle'
+    decimal: 'Desimaaliluku on väärässä muodossa'
   },
   login: {
     title: 'Varhaiskasvatus',
@@ -525,8 +522,6 @@ export const fi = {
       dob: 'Syntymäaika',
       address: 'Osoite',
       restricted: 'Turvakielto voimassa',
-      hasFutureAddress:
-        'Väestorekisterissä oleva osoite on muuttunut / muuttumassa',
       futureAddress: 'Tuleva osoite',
       movingDate: 'Muuttopäivä',
       language: 'Kieli',
@@ -552,8 +547,6 @@ export const fi = {
         'Liittyvän varhaiskasvatuksen toivottu aloituspäivä',
       connectedDaycareServiceNeedOptionLabel: 'Täydentävän palveluntarve',
       dailyTime: 'Päivittäinen läsnäoloaika',
-      startTimePlaceholder: '08:00',
-      endTimePlaceholder: '16:00',
       shiftCareLabel: 'Ilta- ja vuorohoito',
       shiftCareNeeded: 'Tarvitaan ilta- ja vuorohoitoa',
       shiftCareWithAttachments: 'Tarvitaan ilta- ja vuorohoitoa, liitteet:',
@@ -585,10 +578,6 @@ export const fi = {
     preferences: {
       title: 'Hakutoive',
       preferredUnits: 'Hakutoiveet',
-      moveUp: 'Siirrä ylös',
-      moveDown: 'Siirrä alas',
-      missingPreferredUnits: 'Valitse vähintään yksi hakutoive',
-      unitMismatch: 'Hakutoiveet eivät vastaa haettavia yksiköitä',
       unitsOnMap: 'Yksiköt kartalla',
       siblingBasisLabel: 'Sisarusperuste',
       siblingBasisValue: 'Haen paikkaa sisarusperusteella',
@@ -618,8 +607,7 @@ export const fi = {
       title: 'Muut henkilöt',
       adult: 'Muu aikuinen',
       spouse: 'Hakija asuu yhdessä muun avio- tai avopuolison kanssa',
-      children: 'Muut samassa taloudessa asuvat lapset',
-      addChild: 'Lisää lapsi'
+      children: 'Muut samassa taloudessa asuvat lapset'
     },
     additionalInfo: {
       title: 'Lisätiedot',

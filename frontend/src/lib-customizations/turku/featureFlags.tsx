@@ -54,7 +54,6 @@ const features: Features = {
     showMetadataToCitizen: true,
     placementDesktop: false,
     employeeLanguageSelection: true,
-    sharedApplicationEditor: true,
     citizenPwa: true
   },
   staging: {
@@ -95,7 +94,6 @@ const features: Features = {
     showMetadataToCitizen: true,
     placementDesktop: true,
     employeeLanguageSelection: true,
-    sharedApplicationEditor: true,
     citizenPwa: true,
     aromiIntegration: true
   },
@@ -137,7 +135,6 @@ const features: Features = {
     showMetadataToCitizen: true,
     placementDesktop: true,
     employeeLanguageSelection: true,
-    sharedApplicationEditor: true,
     citizenPwa: true
   }
 }
