@@ -12,18 +12,31 @@ import evaka.core.pdfgen.AbstractDecisionPdfGeneratorTest
 import evaka.core.pdfgen.DecisionScenario
 import evaka.core.pdfgen.FeeDecisionScenario
 import evaka.core.pdfgen.VoucherValueDecisionScenario
+import evaka.core.setting.SettingType
 import evaka.core.shared.template.ITemplateProvider
 import evaka.instance.hameenkyro.template.config.HameenkyroTemplateProvider
+import kotlin.test.assertContains
 
 class HameenkyroDecisionPdfGeneratorTest : AbstractDecisionPdfGeneratorTest() {
     override val municipality = "hameenkyro"
     override val templateProvider: ITemplateProvider = HameenkyroTemplateProvider()
+    override val settings = populatedSettings
 
     override fun reasoningVariants() = listOf(null, reasoning)
 
     override fun decisionScenarios() =
         listOf(
-            DecisionScenario("vaka", DecisionType.DAYCARE, serviceNeed = standardServiceNeed),
+            DecisionScenario(
+                "vaka",
+                DecisionType.DAYCARE,
+                serviceNeed = standardServiceNeed,
+                checkText = { _, text ->
+                    assertContains(
+                        text,
+                        "Päätöksentekijä ${manager.name} (allekirjoitettu koneellisesti)",
+                    )
+                },
+            ),
             DecisionScenario(
                 "esiopetus",
                 DecisionType.PRESCHOOL,
@@ -50,6 +63,14 @@ class HameenkyroDecisionPdfGeneratorTest : AbstractDecisionPdfGeneratorTest() {
                 DecisionType.DAYCARE,
                 providerType = ProviderType.PRIVATE_SERVICE_VOUCHER,
                 serviceNeed = standardServiceNeed,
+                checkText = { _, text ->
+                    assertContains(
+                        text,
+                        "Päätöksentekijä ${settings[SettingType.DECISION_MAKER_NAME]} " +
+                            "${settings[SettingType.DECISION_MAKER_TITLE]} " +
+                            "(allekirjoitettu koneellisesti)",
+                    )
+                },
             ),
             DecisionScenario(
                 "vaka_osa-aika",
