@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+import type { Response } from '@playwright/test'
+
 import type { DecisionType } from 'lib-common/generated/api-types/decision'
 import type { UUID } from 'lib-common/types'
 
@@ -48,6 +50,26 @@ export class DecisionDraftPage {
 
   async cancelUnitChange() {
     await this.page.findByDataQa('modal-cancelBtn').click()
+  }
+
+  get unsavedChangesWarning(): Element {
+    return this.page.findByDataQa('unsaved-changes-warning')
+  }
+
+  async openPreviewPdf(type: DecisionType): Promise<Response> {
+    const [response] = await Promise.all([
+      this.page.page
+        .context()
+        .waitForEvent('response', (response) =>
+          /\/decision-drafts\/[^/]+\/preview\?/.test(response.url())
+        ),
+      this.page.findByDataQa(`preview-pdf-${type}`).click()
+    ])
+    return response
+  }
+
+  async assertPreviewPdfDisabled(type: DecisionType) {
+    await expect(this.page.findByDataQa(`preview-pdf-${type}`)).toBeDisabled()
   }
 
   async save() {

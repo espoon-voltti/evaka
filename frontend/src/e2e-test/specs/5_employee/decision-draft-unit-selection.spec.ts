@@ -116,7 +116,27 @@ test.describe('Decision draft unit selection', () => {
       .primaryActionEditDecisionsRedesign()
     await decisionDraftPage.waitUntilLoaded()
 
+    await expect(decisionDraftPage.unsavedChangesWarning).toBeHidden()
+
     await decisionDraftPage.selectSharedUnit(testDaycare.id)
+    await expect(decisionDraftPage.unsavedChangesWarning).toBeVisible()
+
+    const preview = await decisionDraftPage.openPreviewPdf('PRESCHOOL')
+    expect(preview.status()).toBe(200)
+    expect(preview.headers()['content-type']).toBe('application/pdf')
+    expect(preview.url()).toContain(`unitId=${testDaycare.id}`)
+
+    let dialogMessage: string | undefined
+    page.page.once('dialog', (dialog) => {
+      dialogMessage = dialog.message()
+      void dialog.dismiss()
+    })
+    await decisionDraftPage.cancel()
+    await expect
+      .poll(() => dialogMessage)
+      .toBe('Kaikkia muutoksia ei ole tallennettu. Haluatko varmasti poistua?')
+    await expect(page.page).toHaveURL(/\/applications\/[^/]+\/decisions$/)
+
     await decisionDraftPage.save()
     await applicationListView.searchButton.click()
 

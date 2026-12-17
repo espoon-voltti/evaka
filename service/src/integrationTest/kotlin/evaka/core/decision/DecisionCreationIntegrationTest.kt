@@ -43,6 +43,7 @@ import evaka.core.shared.ApplicationId
 import evaka.core.shared.DaycareId
 import evaka.core.shared.DecisionGenericReasoningId
 import evaka.core.shared.DecisionId
+import evaka.core.shared.DecisionIndividualReasoningId
 import evaka.core.shared.async.AsyncJob
 import evaka.core.shared.async.AsyncJobRunner
 import evaka.core.shared.auth.AuthenticatedUser
@@ -75,15 +76,20 @@ import evaka.core.toDaycareFormAdult
 import evaka.core.toDaycareFormChild
 import java.time.LocalDate
 import java.util.UUID
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.openpdf.text.pdf.PdfReader
+import org.openpdf.text.pdf.parser.PdfTextExtractor
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
 
 class DecisionCreationIntegrationTest : FullApplicationTest(resetDbBeforeEach = true) {
     private val clock = MockEvakaClock(2024, 12, 16, 13, 32, 25)
@@ -1273,6 +1279,132 @@ class DecisionCreationIntegrationTest : FullApplicationTest(resetDbBeforeEach = 
 
         val withIndividual = getDecisionDrafts(applicationId).first { it.id == draft.id }
         assertEquals(listOf(individualId), withIndividual.individualReasoningIds)
+    }
+
+    @Test
+    fun `previewDecisionDraftPdf renders the given unsaved values as if sent today, with a placeholder for the sender, without storing them`() {
+        val applicationId = daycareDraftApplication("070644-937X", "070714A9126")
+        val draft = getDecisionDrafts(applicationId).first { it.type == DecisionType.DAYCARE }
+        val individualId = db.transaction { tx ->
+            tx.insertIndividualReasoning(
+                DecisionIndividualReasoningRequest(
+                    collectionType = DecisionReasoningCollectionType.DAYCARE,
+                    language = OfficialLanguage.FI,
+                    title = "title-fi",
+                    text = "Individual reasoning text",
+                ),
+                clock.now(),
+            )
+        }
+
+        val response =
+            previewDecisionDraftPdf(
+                applicationId,
+                draft,
+                unitId = testDaycare2.id,
+                startDate = LocalDate.of(2024, 10, 15),
+                individualReasoningIds = setOf(individualId),
+            )
+
+        assertEquals(MediaType.APPLICATION_PDF, response.headers.contentType)
+        assertTrue(response.headers.contentDisposition.filename!!.startsWith("LUONNOS_"))
+        val text = extractPdfText(response.body!!.byteArray)
+        listOf(
+                "LUONNOS",
+                "16.12.2024",
+                "15.10.2024",
+                "<Päätöksen lähettäjän nimi>",
+                testDaycare2.name,
+                defaultDaycareDecisionReasoningGeneric.textFi,
+                "Individual reasoning text",
+            )
+            .forEach { assertContains(text, it) }
+        val storedDecision = db.read { it.getDecision(draft.id)!! }
+        assertEquals(testDaycare.id, storedDecision.unit.id)
+        assertEquals(draft.startDate, storedDecision.startDate)
+        assertNull(storedDecision.sentDate)
+        assertNull(storedDecision.documentKey)
+        val storedDraft = getDecisionDrafts(applicationId).first { it.id == draft.id }
+        assertEquals(emptyList(), storedDraft.individualReasoningIds)
+    }
+
+    @Test
+    fun `previewDecisionDraftPdf renders in the language of the given unit`() {
+        val swedishArea = DevCareArea(name = "Swedish area", shortName = "swedish_area")
+        val swedishDaycare =
+            DevDaycare(areaId = swedishArea.id, name = "Svenska daghemmet", language = Language.sv)
+        db.transaction { tx ->
+            tx.insert(swedishArea)
+            tx.insert(swedishDaycare)
+        }
+        val applicationId = daycareDraftApplication("070644-937X", "070714A9126")
+        val draft = getDecisionDrafts(applicationId).first { it.type == DecisionType.DAYCARE }
+        val individualId = db.transaction { tx ->
+            tx.insertIndividualReasoning(
+                DecisionIndividualReasoningRequest(
+                    collectionType = DecisionReasoningCollectionType.DAYCARE,
+                    language = OfficialLanguage.SV,
+                    title = "title-sv",
+                    text = "Individuell motivering",
+                ),
+                clock.now(),
+            )
+        }
+
+        val response =
+            previewDecisionDraftPdf(
+                applicationId,
+                draft,
+                unitId = swedishDaycare.id,
+                individualReasoningIds = setOf(individualId),
+            )
+
+        assertTrue(response.headers.contentDisposition.filename!!.startsWith("UTKAST_"))
+        val text = extractPdfText(response.body!!.byteArray)
+        listOf(
+                "UTKAST",
+                "<Namnet på beslutets avsändare>",
+                defaultDaycareDecisionReasoningGeneric.textSv,
+                "Individuell motivering",
+            )
+            .forEach { assertContains(text, it) }
+    }
+
+    @Test
+    fun `previewDecisionDraftPdf renders a generic reasoning that is not ready yet`() {
+        insertDaycareGeneric(LocalDate.of(2024, 1, 1), ready = false)
+        val applicationId = daycareDraftApplication("070644-937X", "070714A9126")
+        val draft = getDecisionDrafts(applicationId).first { it.type == DecisionType.DAYCARE }
+
+        val response = previewDecisionDraftPdf(applicationId, draft)
+
+        assertContains(extractPdfText(response.body!!.byteArray), "fi-2024-01-01")
+    }
+
+    private fun previewDecisionDraftPdf(
+        applicationId: ApplicationId,
+        draft: DecisionDraft,
+        unitId: DaycareId = draft.unitId,
+        startDate: LocalDate = draft.startDate,
+        individualReasoningIds: Set<DecisionIndividualReasoningId> = emptySet(),
+    ) =
+        applicationController.previewDecisionDraftPdf(
+            dbInstance(),
+            employee.user,
+            clock,
+            applicationId,
+            draft.id,
+            unitId = unitId,
+            startDate = startDate,
+            endDate = draft.endDate,
+            individualReasoningIds = individualReasoningIds,
+        )
+
+    private fun extractPdfText(pdf: ByteArray): String {
+        val reader = PdfReader(pdf)
+        return (1..reader.numberOfPages)
+            .joinToString(" ") { PdfTextExtractor(reader).getTextFromPage(it) }
+            .replace(Regex("\\s+"), " ")
     }
 
     private fun insertDaycareGeneric(
