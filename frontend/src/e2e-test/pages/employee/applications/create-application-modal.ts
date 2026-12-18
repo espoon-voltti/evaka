@@ -26,9 +26,9 @@ export default class CreateApplicationModal extends Element {
 
   #submit = this.findByDataQa('modal-okBtn')
 
-  async submit(legacyEditor = false) {
+  async submit() {
     await this.#submit.click()
-    return new ApplicationEditView(this.page, legacyEditor)
+    return new ApplicationEditView(this.page)
   }
 
   #guardianRadio = new Radio(this.findByDataQa('select-guardian-radio'))

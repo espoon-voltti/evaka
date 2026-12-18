@@ -203,9 +203,9 @@ export default class ApplicationReadView {
     )
   }
 
-  async startEditing(legacyEditor = false): Promise<ApplicationEditView> {
+  async startEditing(): Promise<ApplicationEditView> {
     await this.#editButton.click()
-    return new ApplicationEditView(this.page, legacyEditor)
+    return new ApplicationEditView(this.page)
   }
 
   async openMessagesPage(): Promise<MessagesPage> {
