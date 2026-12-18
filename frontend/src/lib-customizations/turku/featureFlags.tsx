@@ -96,7 +96,8 @@ const features: Features = {
     placementDesktop: true,
     employeeLanguageSelection: true,
     sharedApplicationEditor: true,
-    citizenPwa: true
+    citizenPwa: true,
+    aromiIntegration: true
   },
   prod: {
     environmentLabel: null,
