@@ -4,6 +4,7 @@
 
 package evaka.core.document.archival
 
+import evaka.core.document.ChildDocumentType
 import evaka.core.document.childdocument.getChildDocumentsEligibleForArchival
 import evaka.core.shared.async.AsyncJob
 import evaka.core.shared.async.AsyncJobRunner
@@ -13,6 +14,18 @@ import fi.espoo.voltti.logging.loggers.info
 import io.github.oshai.kotlinlogging.KotlinLogging
 
 private val logger = KotlinLogging.logger {}
+
+// The Särmä metadata has a document type only for these
+private val scheduledArchivalDocumentTypes =
+    setOf(
+        ChildDocumentType.VASU,
+        ChildDocumentType.MIGRATED_VASU,
+        ChildDocumentType.LEOPS,
+        ChildDocumentType.MIGRATED_LEOPS,
+        ChildDocumentType.HOJKS,
+        ChildDocumentType.PEDAGOGICAL_ASSESSMENT,
+        ChildDocumentType.PEDAGOGICAL_REPORT,
+    )
 
 fun planChildDocumentArchival(
     db: Database.Connection,
@@ -26,7 +39,9 @@ fun planChildDocumentArchival(
     }
 
     val eligibleDate = clock.today().minusDays(delayDays.toLong())
-    val allDocumentIds = db.read { it.getChildDocumentsEligibleForArchival(eligibleDate) }
+    val allDocumentIds = db.read {
+        it.getChildDocumentsEligibleForArchival(eligibleDate, scheduledArchivalDocumentTypes)
+    }
 
     if (allDocumentIds.isEmpty()) {
         logger.info(mapOf("eventCode" to "CHILD_DOCUMENT_ARCHIVAL_NO_DOCUMENTS")) {
