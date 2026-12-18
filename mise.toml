@@ -317,8 +317,9 @@ if ! grep -q "$MARKER_START" "$RC_FILE" 2>/dev/null; then
   exit 0
 fi
 
-sed -i.bak "/$MARKER_START/,/$MARKER_END/d" "$RC_FILE"
-rm -f "$RC_FILE.bak"
+# Not sed -i: it replaces a symlinked rc file with a regular file, or fails on macOS.
+RC_WITHOUT_SNIPPET=$(sed "/$MARKER_START/,/$MARKER_END/d" "$RC_FILE")
+printf '%s\\n' "$RC_WITHOUT_SNIPPET" > "$RC_FILE"
 
 echo "Removed eVaka prompt support from $RC_FILE"
 echo "Restart your shell or run: source $RC_FILE"
