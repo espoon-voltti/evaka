@@ -247,39 +247,30 @@ case "$SHELL_NAME" in
     ;;
 esac
 
-if grep -q "$MARKER_START" "$RC_FILE" 2>/dev/null; then
-  echo "Prompt support is already installed in $RC_FILE"
-  exit 0
-fi
+mise run -q uninstall-prompt > /dev/null
 
+# The prompt hooks must not change PS1 or PROMPT. Terminal shell integrations
+# such as Ghostty's add escape codes to the prompt, and when a hook changes the
+# prompt, these codes and the instance tag accumulate.
 BASH_SNIPPET='
 _evaka_prompt_cmd() {
-  local clean="${PS1#\\[evaka:*\\] }"
-  local parts=""
-  [ -n "$EVAKA_INSTANCE" ] && parts="$EVAKA_INSTANCE"
+  local parts="$EVAKA_INSTANCE"
   [ -n "$EVAKA_MUNICIPALITY" ] && parts="${parts:+$parts:}$EVAKA_MUNICIPALITY"
-  if [ -n "$parts" ]; then
-    PS1="[evaka:$parts] $clean"
-  else
-    PS1="$clean"
-  fi
+  _evaka_prompt_tag="${parts:+[evaka:$parts] }"
 }
 PROMPT_COMMAND="_evaka_prompt_cmd${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+PS1="\\${_evaka_prompt_tag}$PS1"
 '
 
 ZSH_SNIPPET='
 _evaka_update_prompt() {
-  local clean="${PROMPT#\\[evaka:*\\] }"
-  local parts=""
-  [[ -n "$EVAKA_INSTANCE" ]] && parts="$EVAKA_INSTANCE"
+  local parts="$EVAKA_INSTANCE"
   [[ -n "$EVAKA_MUNICIPALITY" ]] && parts="${parts:+$parts:}$EVAKA_MUNICIPALITY"
-  if [[ -n "$parts" ]]; then
-    PROMPT="[evaka:$parts] $clean"
-  else
-    PROMPT="$clean"
-  fi
+  _evaka_prompt_tag="${parts:+[evaka:$parts] }"
 }
 precmd_functions+=(_evaka_update_prompt)
+setopt prompt_subst
+PROMPT="\\${_evaka_prompt_tag}$PROMPT"
 '
 
 case "$SHELL_NAME" in
@@ -317,8 +308,9 @@ if ! grep -q "$MARKER_START" "$RC_FILE" 2>/dev/null; then
   exit 0
 fi
 
-sed -i.bak "/$MARKER_START/,/$MARKER_END/d" "$RC_FILE"
-rm -f "$RC_FILE.bak"
+# Not sed -i: it replaces a symlinked rc file with a regular file, or fails on macOS.
+RC_WITHOUT_SNIPPET=$(sed "/$MARKER_START/,/$MARKER_END/d" "$RC_FILE")
+printf '%s\\n' "$RC_WITHOUT_SNIPPET" > "$RC_FILE"
 
 echo "Removed eVaka prompt support from $RC_FILE"
 echo "Restart your shell or run: source $RC_FILE"
