@@ -8,7 +8,7 @@
     "lint:fix": "oxfmt -c ../.oxfmtrc.json && oxlint --fix",
     "type-check": "tsc --noEmit",
     "build": "npm run clean && npm install && tsc --build src",
-    "dev": "tsc --build src && concurrently --prefix '[{name}]' --names 'tsc,nodemon' 'tsc --build --preserveWatchOutput -w src' 'NODE_ENV=local nodemon --enable-source-maps dist/index.js'",
+    "dev": "tsc --build src && concurrently --prefix '[{name}]' --names 'tsc,node' 'tsc --build --preserveWatchOutput -w src' 'NODE_ENV=local node --watch --enable-source-maps dist/index.js'",
     "test": "node --import tsx --test src/**/*.test.ts"
   },
   "dependencies": {
@@ -23,7 +23,6 @@
     "@types/express-session": "1.19.0",
     "@types/samlp": "1.0.11",
     "concurrently": "10.1.0",
-    "nodemon": "3.1.14",
     "oxfmt": "0.82.0",
     "oxlint": "1.96.0",
     "prettier": "3.10.2",
