@@ -27,7 +27,7 @@
     "oxlint": "1.96.0",
     "prettier": "3.10.2",
     "tsrs": "7.1.0-rc.2",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "typescript": "7.0.2"
   },
   "overrides": {
