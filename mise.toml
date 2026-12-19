@@ -4,7 +4,7 @@
 
 [tools]
 java = "zulu-25"
-lefthook = "2.3.2"
+lefthook = "2.3.3"
 node = "26.15.1"
 "npm:pm2" = "7.1.4"
 uv = "0.13.15"
