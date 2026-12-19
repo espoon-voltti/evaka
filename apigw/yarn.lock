@@ -2054,7 +2054,7 @@ __metadata:
     pino-http: "npm:11.0.0"
     pino-pretty: "npm:13.2.0"
     pump: "npm:3.0.4"
-    query-string: "npm:10.0.0"
+    query-string: "npm:10.0.1"
     redis: "npm:6.4.0"
     split2: "npm:4.2.0"
     tough-cookie: "npm:6.1.0"
@@ -3709,13 +3709,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"query-string@npm:10.0.0":
-  version: 10.0.0
-  resolution: "query-string@npm:10.0.0"
+"query-string@npm:10.0.1":
+  version: 10.0.1
+  resolution: "query-string@npm:10.0.1"
   dependencies:
     filter-obj: "npm:^6.1.0"
     split-on-first: "npm:^4.0.0"
-  checksum: 10/a6737d03f27233a67024a373a7602feefafebff0485d9b76485bbc535f3b9e9ec2bd7e2ea953156546da091d3adc67ddce29c30d02ac7338760fa19fa851930b
+  checksum: 10/9b941afad19e909f7d620b0e70e1b39dffbdd9387e732de67838e4edea48caa781db7e3c0570fca7c78f8c48311edf8b2bc40fe7b2e29a14e542df15d7cf3999
   languageName: node
   linkType: hard
 
