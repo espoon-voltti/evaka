@@ -1882,10 +1882,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@date-fns/tz@npm:^1.4.1":
-  version: 1.4.1
-  resolution: "@date-fns/tz@npm:1.4.1"
-  checksum: 10/062097590005cce3da4c7d9880f9c77d386cff5b4dd58fa3dde3c346a8b2e4f4a8025a613306351a7cad8eb71178a0f67b4840d5884f73aa4c759085fac92063
+"@date-fns/tz@npm:^1.5.0":
+  version: 1.5.0
+  resolution: "@date-fns/tz@npm:1.5.0"
+  checksum: 10/a629879b1f307429e0a00a92dea71e19f63398ba304ee0f58f4d141d50c3058d678c4095b25962f7e5fda508c70502811dd565e58df99e5632dc16097da184a8
   languageName: node
   linkType: hard
 
@@ -4885,7 +4885,7 @@ __metadata:
     punycode: "npm:2.3.1"
     react: "npm:19.3.1"
     react-chartjs-2: "npm:6.0.0"
-    react-day-picker: "npm:10.0.2"
+    react-day-picker: "npm:10.0.3"
     react-dom: "npm:19.3.1"
     react-focus-lock: "npm:2.13.7"
     react-focus-on: "npm:3.10.2"
@@ -6759,11 +6759,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-day-picker@npm:10.0.2":
-  version: 10.0.2
-  resolution: "react-day-picker@npm:10.0.2"
+"react-day-picker@npm:10.0.3":
+  version: 10.0.3
+  resolution: "react-day-picker@npm:10.0.3"
   dependencies:
-    "@date-fns/tz": "npm:^1.4.1"
+    "@date-fns/tz": "npm:^1.5.0"
     date-fns: "npm:^4.1.0"
   peerDependencies:
     "@types/react": ">=16.8.0"
@@ -6771,7 +6771,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10/85b5570e577e3ee84ad1c484cdcc0a8d2003346168afbc46d3889784d50290ee1db1f3356523634b08dd2f7f3b2898d4c710fc895008c8d6b91a83d74656ec24
+  checksum: 10/36ed7d40157d64d3cb2b86acf5d425e4bdfd9b215ca3a8dd60621bace724428e470166f01451d51e4efb454167756410bfd5350ac44015a0d68432ca7408feca
   languageName: node
   linkType: hard
 
