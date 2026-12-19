@@ -23,7 +23,7 @@
     "@types/express-session": "1.19.0",
     "@types/samlp": "1.0.11",
     "concurrently": "10.1.0",
-    "oxfmt": "0.82.0",
+    "oxfmt": "0.83.0",
     "oxlint": "1.96.0",
     "prettier": "3.10.3",
     "tsrs": "7.1.0-rc.4",
