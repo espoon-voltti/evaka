@@ -59,7 +59,7 @@
     "nock": "15.0.7",
     "node-forge": "1.4.5",
     "oxfmt": "0.83.0",
-    "oxlint": "1.96.0",
+    "oxlint": "1.98.0",
     "tough-cookie": "6.1.1",
     "tsrs": "7.1.0-rc.4",
     "typescript": "7.0.2",
