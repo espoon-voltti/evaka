@@ -4880,7 +4880,7 @@ __metadata:
     lib-components: "link:src/lib-components"
     lib-customizations: "link:src/lib-customizations"
     lib-icons: "link:src/lib-icons"
-    linkify-it: "npm:6.1.1"
+    linkify-it: "npm:6.1.2"
     lodash: "npm:4.18.1"
     make-error-cause: "npm:2.3.0"
     oxfmt: "npm:0.83.0"
@@ -5583,12 +5583,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"linkify-it@npm:6.1.1":
-  version: 6.1.1
-  resolution: "linkify-it@npm:6.1.1"
+"linkify-it@npm:6.1.2":
+  version: 6.1.2
+  resolution: "linkify-it@npm:6.1.2"
   dependencies:
     uc.micro: "npm:^3.0.0"
-  checksum: 10/1b15a384b7f45fb297fda6053364efc31745c55e3a7f6721b940f48d859c7ad5b5781881c229f6c5246a132d681e6d72139fd8a344de5c2a85eb3006ec71fd0d
+  checksum: 10/697b4f260063d73ecc5ee1c6644c4c9c29fee7e2e29446febfbe810192fef0b8997034168d0b1ea561deaa3e5742752b3cfdb415d146610a8730c7c6cd7f039f
   languageName: node
   linkType: hard
 
