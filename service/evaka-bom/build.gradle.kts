@@ -58,10 +58,10 @@ dependencies {
         api("org.apache.logging.log4j:log4j-api:2.26.1")
         api("org.apache.tomcat.embed:tomcat-embed-core:11.0.30")
         api("org.apache.tomcat.embed:tomcat-embed-websocket:11.0.30")
-        api("com.fasterxml.jackson.core:jackson-databind:2.23.0")
+        api("com.fasterxml.jackson.core:jackson-databind:2.23.1")
     }
 
-    api(platform("tools.jackson:jackson-bom:3.3.0"))
+    api(platform("tools.jackson:jackson-bom:3.3.1"))
     api(platform("com.squareup.okhttp3:okhttp-bom:5.5.1"))
     api(platform("io.opentelemetry:opentelemetry-bom:1.68.0"))
     api(platform("io.netty:netty-bom:4.2.21.Final"))
