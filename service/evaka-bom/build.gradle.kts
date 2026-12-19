@@ -34,7 +34,7 @@ dependencies {
         api("org.bouncycastle:bcprov-jdk18on:1.87")
         api(libs.flyway.core)
         api(libs.flyway.database.postgresql)
-        api("org.glassfish.jaxb:jaxb-runtime:4.0.9")
+        api("org.glassfish.jaxb:jaxb-runtime:4.0.10")
         api("org.jetbrains:annotations:26.1.0")
         api("org.jsoup:jsoup:1.24.1")
         api(libs.mockito.core)
