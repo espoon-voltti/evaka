@@ -60,7 +60,7 @@
     "wouter": "3.13.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.0",
     "@sentry/vite-plugin": "11.22.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
@@ -82,7 +82,7 @@
     "make-error-cause": "2.3.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.96.0",
-    "playwright": "1.65.1",
+    "playwright": "1.66.0",
     "postcss": "8.5.35",
     "postcss-preset-env": "11.6.3",
     "rollup": "4.70.1",
