@@ -1980,7 +1980,7 @@ __metadata:
     express-http-proxy: "npm:2.1.2"
     express-session: "npm:1.19.0"
     fast-xml-parser: "npm:5.12.1"
-    helmet: "npm:8.3.1"
+    helmet: "npm:9.0.0"
     ipaddr.js: "npm:2.5.0"
     jsonwebtoken: "npm:9.0.3"
     lodash: "npm:4.18.1"
@@ -2358,10 +2358,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"helmet@npm:8.3.1":
-  version: 8.3.1
-  resolution: "helmet@npm:8.3.1"
-  checksum: 10/9157c152a98c1460fb631eea38cb5f4111f5a11299b52b32d979435652bfe359e8c1979d683c8ad623f8ab7a83415874aa0dda162febc5e9211c29b36510c2e6
+"helmet@npm:9.0.0":
+  version: 9.0.0
+  resolution: "helmet@npm:9.0.0"
+  checksum: 10/2270995f458031bdfee0ed2a4e1b72f831f18fa5cddc7ca897ba7290abe8e48047a61a5610dd970075928a05c96065519eec28c654df0242ed0c35822303908c
   languageName: node
   linkType: hard
 
