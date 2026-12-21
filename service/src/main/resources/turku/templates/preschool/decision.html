@@ -39,7 +39,6 @@ SPDX-License-Identifier: LGPL-2.1-or-later
     <th:block th:if="${reasoning != null}">
         <div th:replace="~{shared/decision-reasoning :: section(reasoning=${reasoning}, extraReasoning=null)}"></div>
     </th:block>
-    <div th:utext="#{decision.appeal}"></div>
     <div th:replace="~{shared/daycare-correction :: preschool-correction}"></div>
 </div>
 
