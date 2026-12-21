@@ -52,6 +52,12 @@ class HameenkyroDecisionPdfGeneratorTest : AbstractDecisionPdfGeneratorTest() {
                 serviceNeed = standardServiceNeed,
             ),
             DecisionScenario(
+                "vaka_liittyvä_palse",
+                DecisionType.PRESCHOOL_DAYCARE,
+                providerType = ProviderType.PRIVATE_SERVICE_VOUCHER,
+                serviceNeed = standardServiceNeed,
+            ),
+            DecisionScenario(
                 "vaka_osa-aika",
                 DecisionType.DAYCARE_PART_TIME,
                 serviceNeed = standardServiceNeed,
