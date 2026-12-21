@@ -367,7 +367,7 @@ SPDX-License-Identifier: LGPL-2.1-or-later
     </div>
 </div>
 
-<div th:fragment="decision-details">
+<div th:fragment="decision-details(approverName, approverTitle)">
     <div class="decision-details-container">
         <p>
             <strong th:if="${type == 'notice'}" th:text="#{notice.sentDate}">Ilmoituspäivä</strong>
@@ -388,7 +388,8 @@ SPDX-License-Identifier: LGPL-2.1-or-later
             <div th:text="#{decision.approver.additionalInfo}">(allekirjoitettu koneellisesti)</div>
         </th:block>
         <th:block th:unless="${type == 'notice'}">
-            <div th:text="${decision.decidedByName}"></div>
+            <div th:text="${approverName}"></div>
+            <div th:if="${not #strings.isEmpty(approverTitle)}" th:text="${approverTitle}"></div>
             <div th:text="#{decision.approver.additionalInfo}">(allekirjoitettu koneellisesti)</div>
         </th:block>
     </div>

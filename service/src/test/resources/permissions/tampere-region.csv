@@ -1,5 +1,5 @@
 ﻿Tyyppi;Toiminto;"Tekninen nimi";Pääkäyttäjä;Raportointi;"Vaka-päälliköt";Talous;"Talouden työntekijä (ulkoinen)";Palveluohjaus;Viestintä;Johtaja;Henkilökunta;Erityisopettaja;Varhaiskasvatussihteeri
-;"Asetukset-sivu";SETTINGS_PAGE;"TRE,NOK,YLO,ORI";;;;;"TRE,NOK,YLO,ORI";;;;;
+;"Asetukset-sivu";SETTINGS_PAGE;"TRE,HAM,NOK,YLO,ORI";;;;;"TRE,NOK,YLO,ORI";;;;;
 ;"Asiakastiedot-sivu";PERSON_SEARCH_PAGE;x;;x;x;x;x;;x;;x;x
 ;"Asiakirjapohjat-sivu";DOCUMENT_TEMPLATES_PAGE;x;;;;;;;;;;
 ;"Hakemukset-sivu";APPLICATIONS_PAGE;x;;x;;;x;;;;x;
@@ -40,7 +40,7 @@
 ;"Yksiköt-raportti";READ_UNITS_REPORT;x;x;x;;;;;;;;
 ;"Aktiivisten lomakyselyiden luku";"READ_ACTIVE_HOLIDAY_QUESTIONNAIRES";;;;;;;;;;;
 ;"Arvopäätösten haku";"SEARCH_VOUCHER_VALUE_DECISIONS";x;;x;x;;;;;;;
-;"Asetuksien muokkaus";UPDATE_SETTINGS;"TRE,NOK,YLO,ORI";;;;;"TRE,NOK,YLO,ORI";;;;;
+;"Asetuksien muokkaus";UPDATE_SETTINGS;"TRE,HAM,NOK,YLO,ORI";;;;;"TRE,NOK,YLO,ORI";;;;;
 ;"Asiakirjapohjan luonti";CREATE_DOCUMENT_TEMPLATE;x;;;;;;;;;;
 ;"Asiakirjapohjien luku";READ_DOCUMENT_TEMPLATE;x;;x;;;;;x;x;x;
 ;"Erityisruokavalioiden luku";READ_SPECIAL_DIET_LIST;x;;;;;x;;x;x;x;
