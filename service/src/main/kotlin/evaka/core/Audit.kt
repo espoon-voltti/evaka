@@ -499,6 +499,7 @@ enum class Audit(
     DecisionAccept,
     DecisionArchive,
     DecisionDownloadPdf,
+    DecisionDraftPreviewPdf,
     DecisionDraftRead,
     DecisionDraftUpdate,
     DecisionRead,

@@ -3568,6 +3568,10 @@ export const sv: typeof fi = {
     noOtherGuardian: 'Det finns ingen andra vårdnadshavare',
     differentUnit:
       'Enheten som visas på beslutet är en annan än i den ursprungliga placeringen.',
+    previewPdf: 'Visa beslutsutkast',
+    unsavedChanges: 'Du har osparade ändringar',
+    unsavedChangesWarning:
+      'Alla ändringar har inte sparats. Vill du verkligen lämna sidan?',
     reasonings: {
       generic: 'Allmän motivering',
       individual: 'Individuella motiveringar',
