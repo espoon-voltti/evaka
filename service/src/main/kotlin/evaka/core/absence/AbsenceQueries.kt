@@ -217,6 +217,7 @@ RETURNING id
         .executeAndReturn()
         .toList()
 
+@IgnorableReturnValue
 fun Database.Transaction.deleteChildAbsences(
     childId: ChildId,
     date: LocalDate,

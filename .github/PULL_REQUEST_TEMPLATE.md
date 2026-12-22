@@ -15,7 +15,7 @@ Ohjeet PR:n tekijälle:
 - PR:t ryhmitellään muutoslokille labelien mukaisesti. Lisää PR:lle yksi label seuraavista:
   - breaking: Rikkova muutos, joka vaatii toimia päivitettäessä
   - enhancement: Uusi toiminnallisuus tai parannus
-  - bug: Bugikorjaus olemassaolevaan toiminnallisuuteen
+  - bugfix: Bugikorjaus olemassaolevaan toiminnallisuuteen
   - tech: Tekninen muutos, esim. refaktorointi
   - dependencies: Riippuvuuspäivitys
   - no-changelog: PR:ää ei sisällytetä muutoslokille lainkaan

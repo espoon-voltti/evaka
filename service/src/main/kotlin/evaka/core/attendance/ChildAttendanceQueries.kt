@@ -470,20 +470,6 @@ fun Database.Transaction.deleteAttendance(id: ChildAttendanceId) {
     }
 }
 
-@IgnorableReturnValue
-fun Database.Transaction.deleteAbsencesByDate(childId: ChildId, date: LocalDate): List<AbsenceId> =
-    createUpdate {
-        sql(
-            """
-        DELETE FROM absence
-        WHERE child_id = ${bind(childId)} AND date = ${bind(date)}
-        RETURNING id
-        """,
-        )
-    }
-    .executeAndReturnGeneratedKeys()
-    .toList()
-
 data class ChildAttendanceTableRow(
     val id: ChildAttendanceId,
     val childId: ChildId,
