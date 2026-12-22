@@ -58,7 +58,8 @@ fun isAllowedByPilotFeatures(
 ): Boolean =
     (PilotFeature.VASU_AND_PEDADOC in enabledPilotFeatures || !isPedagogicalDocument(type)) &&
         (PilotFeature.OTHER_DECISION in enabledPilotFeatures ||
-            type != ChildDocumentType.OTHER_DECISION) &&
+            (type != ChildDocumentType.OTHER_DECISION &&
+                type != ChildDocumentType.HEARING_INVITATION)) &&
         (PilotFeature.CITIZEN_BASIC_DOCUMENT in enabledPilotFeatures ||
             type != ChildDocumentType.CITIZEN_BASIC)
 

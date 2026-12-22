@@ -45,23 +45,23 @@ class ProcessMetadataService(
             processName = processName,
             processType = processType,
             businessId = featureConfig.metadataBusinessId,
-            primaryDocument = applicationDocument,
-            secondaryDocuments =
-                decisionDocuments.map { (decisionId, doc) ->
-                    doc.copy(
-                        downloadPath =
-                            doc.downloadPath?.takeIf {
-                                accessControl.hasPermissionFor(
-                                    tx,
-                                    user,
-                                    clock,
-                                    if (isCitizen) Action.Citizen.Decision.DOWNLOAD_PDF
-                                    else Action.Decision.DOWNLOAD_PDF,
-                                    decisionId,
-                                )
-                            },
-                    )
-                },
+            documents =
+                listOf(applicationDocument) +
+                    decisionDocuments.map { (decisionId, doc) ->
+                        doc.copy(
+                            downloadPath =
+                                doc.downloadPath?.takeIf {
+                                    accessControl.hasPermissionFor(
+                                        tx,
+                                        user,
+                                        clock,
+                                        if (isCitizen) Action.Citizen.Decision.DOWNLOAD_PDF
+                                        else Action.Decision.DOWNLOAD_PDF,
+                                        decisionId,
+                                    )
+                                },
+                        )
+                    },
         )
     }
 }

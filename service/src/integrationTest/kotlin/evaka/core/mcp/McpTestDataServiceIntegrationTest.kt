@@ -258,7 +258,7 @@ class McpTestDataServiceIntegrationTest : PureJdbiTest(resetDbBeforeEach = true)
             db.read { tx ->
                 tx.createQuery {
                         sql(
-                            "SELECT archive_externally FROM document_template WHERE id = ${bind(template.id)}",
+                            "SELECT dp.archive_externally FROM document_template dt JOIN document_process dp ON dp.id = dt.process_id WHERE dt.id = ${bind(template.id)}",
                         )
                     }
                     .exactlyOne<Boolean>()

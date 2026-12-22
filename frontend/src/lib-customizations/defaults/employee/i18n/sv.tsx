@@ -952,11 +952,12 @@ export const sv: typeof fi = {
     childDocuments: {
       title: {
         internal: 'Pedagogiska dokument',
-        decision: 'Andra beslut',
+        decision: 'Andra beslut och brev om hörande',
         external: 'Dokument som ska fyllas i av vårdnadshavare'
       },
       table: {
         document: 'Dokument',
+        details: 'Uppgifter',
         status: 'Status',
         open: 'Öppna dokument',
         modified: 'Ändrad',
@@ -972,10 +973,31 @@ export const sv: typeof fi = {
       },
       addNew: {
         internal: 'Skapa nytt pedagogiskt dokument',
-        decision: 'Skapa nytt beslut',
+        decision: 'Skapa nytt beslut eller brev om hörande',
         external: 'Skapa dokument som ska fyllas i av vårdnadshavare'
       },
       select: 'Välj dokument',
+      continue: 'Fortsätt',
+      cases: {
+        title: 'Officiella beslut och dokument',
+        createNew: 'Skapa officiellt dokument',
+        noCases: 'Inga officiella beslut eller dokument',
+        noTemplates: 'Inget nytt officiellt dokument kan skapas för barnet nu.',
+        joinsCase: (processName: string) =>
+          `Läggs till i det anhängiga ärendet: ${processName}`,
+        addDocument: 'Lägg till dokument',
+        expand: 'Visa dokumenten',
+        collapse: 'Dölj dokumenten',
+        closedChip: 'Avslutat',
+        close: 'Markera ärendets behandling som avslutad',
+        closeConfirmTitle: 'Markera ärendets behandling som avslutad?',
+        closeConfirmText: 'Inga dokument kan läggas till i ärendet efter detta.'
+      },
+      plainDocuments: {
+        title: 'Övriga dokument',
+        noDocuments: 'Inga dokument',
+        addNew: 'Skapa annat dokument'
+      },
       removeConfirmation: 'Vill du verkligen radera dokumentet?',
       confirmation:
         'Är du säker på att du vill öppna detta dokument för barnet? Alla dokument publiceras för vårdnadshavare och arkiveras automatiskt vid slutet av verksamhetsperioden',
@@ -1016,6 +1038,19 @@ export const sv: typeof fi = {
           conflict:
             'Klienten har redan ett beslut från och med samma datum. Annullera det gamla beslutet eller gör ett nytt beslut som börjar från ett senare datum.'
         }
+      },
+      attachments: {
+        title: 'Bilagor',
+        noAttachments: 'Inga bilagor',
+        add: 'Lägg till bilaga',
+        info: 'Som bilaga läggs den senaste publicerade versionen av barnets andra dokument. När detta dokument publiceras eller skickas ändras bilagans version inte längre.',
+        select: 'Välj dokument',
+        noCandidates:
+          'Barnet har inga publicerade dokument i andra ärenden som kan bifogas.',
+        remove: 'Ta bort bilaga',
+        published: (date: string) => `publicerad ${date}`,
+        unpublishedChanges:
+          'Dokumentet har opublicerade ändringar. Som bilaga läggs den senaste publicerade versionen.'
       },
       editor: {
         lockedErrorTitle: 'Dokumentet är tillfälligt låst',
@@ -1065,6 +1100,22 @@ export const sv: typeof fi = {
           'Vårdnadshavaren får se den aktuella versionen. Ett dokument i klar-status kan inte längre redigeras. Endast huvudanvändare kan ångra detta.',
         extraConfirmCompletion:
           'Jag förstår att dokumentet inte kan redigeras efter detta',
+        sendHearingInvitation: {
+          button: 'Skicka brevet om hörande',
+          confirmTitle:
+            'Du håller på att skicka brevet om hörande till barnets vårdnadshavare',
+          confirmText:
+            'Ett meddelande om brevet skickas via suomi.fi och vårdnadshavarna kan läsa det i eVaka.',
+          attachments: (count: number) =>
+            count === 1
+              ? 'Med brevet skickas bilagan:'
+              : 'Med brevet skickas bilagorna:',
+          noAttachmentsTitle: 'Inga bilagor har lagts till i brevet om hörande',
+          noAttachmentsMessage:
+            'Kom ihåg att bifoga de dokument som vårdnadshavarna har rätt att ta del av före hörandet.',
+          extraConfirm:
+            'Jag förstår att dokumentet och dess bilagor inte kan redigeras efter detta och att sändningen av brevet om hörande inte kan ångras.'
+        },
         goToPrevStatus: {
           DRAFT: 'Återställ till utkast',
           PREPARED: 'Återställ till upprättad',
@@ -5108,6 +5159,7 @@ export const sv: typeof fi = {
       LEOPS: 'Förskoleplan',
       CITIZEN_BASIC: 'Dokument som fylls i tillsammans med vårdnadshavare',
       OTHER_DECISION: 'Beslutsdokument',
+      HEARING_INVITATION: 'Brev om hörande',
       OTHER: 'Annat barndokument'
     },
     documentTypeInfos: {
@@ -5115,6 +5167,8 @@ export const sv: typeof fi = {
         'Detta är ett dokument som både kommuninvånare och personal kan fylla i. Vid behov kan personalen svara på frågorna först, varefter dokumentet kan skickas till kommuninvånaren för ifyllnad i eVaka.',
       OTHER_DECISION:
         'Detta används för att göra alla beslutsmallar utom beslut relaterade till ansökningar',
+      HEARING_INVITATION:
+        'Kallelse till hörande av vårdnadshavarna. Skickas till vårdnadshavarna också som Suomi.fi-meddelande och öppnar det ärende som det senare beslutet fogas till.',
       OTHER: 'Dokument om barnets pedagogik eller plan som fylls i av anställd'
     },
     languages: {
@@ -5122,8 +5176,15 @@ export const sv: typeof fi = {
       SV: 'Svenskspråkig',
       EN: 'Engelskspråkig'
     },
+    processes: {
+      title: 'Processer för ärendehantering',
+      plainTemplatesTitle: 'Övriga dokumentmallar',
+      noProcesses: 'Inga processer',
+      processDefinitionNumber: 'Uppgiftsklass',
+      archiveDurationMonths: 'Arkiveringstid (månader)'
+    },
     templatesPage: {
-      add: 'Skapa ny',
+      add: 'Ny dokumentmall',
       name: 'Namn',
       type: 'Typ',
       language: 'Språk',
@@ -5133,7 +5194,7 @@ export const sv: typeof fi = {
       published: 'Publicerad',
       draft: 'Utkast',
       export: 'Exportera till fil',
-      import: 'Importera från fil',
+      import: 'Importera dokumentmall från fil',
       filters: {
         validity: 'Giltighet',
         active: 'I bruk',
@@ -5147,6 +5208,9 @@ export const sv: typeof fi = {
     },
     templateModal: {
       title: 'Ny dokumentmall',
+      process: 'Process',
+      requiresProcess:
+        'Denna typ av dokumentmall hör alltid till en process. Importera den till rätt steg på processens sida.',
       name: 'Namn',
       type: 'Dokumenttyp',
       placementTypes: 'I bruk vid placeringar',
@@ -5157,11 +5221,10 @@ export const sv: typeof fi = {
       legalBasis: 'Sekretessgrund / lagrum (syns på blankett)',
       validity: 'Giltigt under perioden',
       processDefinitionNumber: 'Uppgiftsklass',
-      processDefinitionNumberInfo:
-        'Uppgiftsklassens nummer som definierats i informationsstyrningsplanen. Lämna tomt om dokumentet inte arkiveras.',
       archiveDurationMonths: 'Arkiveringstid (månader)',
       archiveExternally: 'Ska överföras till externt arkiv före radering',
       endDecisionWhenUnitChanges: 'Beslutet avbryts om barnet byter enhet',
+      attachmentsAllowed: 'Barnets andra dokument kan bifogas till dokumentet',
       deletionRetentionDays: 'Bevarandetid i eVaka (dagar)',
       deletionRetention: 'Bevarandetid i eVaka',
       deletionRetentionBasis: {
@@ -5170,6 +5233,7 @@ export const sv: typeof fi = {
       }
     },
     templateEditor: {
+      editBasics: 'Redigera blankettens grunduppgifter',
       confidential: 'Sekretessbelagt',
       addSection: 'Nytt avsnitt',
       titleNewSection: 'Nytt avsnitt',
@@ -5235,7 +5299,7 @@ export const sv: typeof fi = {
       PUSH_NOTIFICATIONS: 'Mobilnotifieringar',
       SERVICE_APPLICATIONS: 'Ansökningar om förändring av servicebehov',
       STAFF_ATTENDANCE_INTEGRATION: 'Arbetsturplanserings­integration',
-      OTHER_DECISION: 'Övriga beslut',
+      OTHER_DECISION: 'Övriga beslut och brev om hörande',
       CITIZEN_BASIC_DOCUMENT: 'Dokument som vårdnadshavare fyller i'
     }
   },

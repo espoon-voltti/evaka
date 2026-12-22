@@ -16,6 +16,17 @@ interface IMessageProvider {
 
     fun getChildDocumentDecisionContent(lang: OfficialLanguage): String
 
+    /**
+     * Hearing invitations precede a decision rather than being one, so the wording should differ.
+     * Municipalities that have not taken the document type into use fall back to the decision
+     * message.
+     */
+    fun getHearingInvitationHeader(lang: OfficialLanguage): String =
+        getChildDocumentDecisionHeader(lang)
+
+    fun getHearingInvitationContent(lang: OfficialLanguage): String =
+        getChildDocumentDecisionContent(lang)
+
     fun getFeeDecisionHeader(lang: OfficialLanguage): String
 
     fun getFeeDecisionContent(lang: OfficialLanguage): String

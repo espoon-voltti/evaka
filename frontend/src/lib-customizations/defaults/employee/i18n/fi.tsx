@@ -948,11 +948,12 @@ export const fi = {
     childDocuments: {
       title: {
         internal: 'Pedagogiset asiakirjat',
-        decision: 'Muut päätökset',
+        decision: 'Muut päätökset ja kuulemiskirjeet',
         external: 'Huoltajien täytettävät asiakirjat'
       },
       table: {
         document: 'Asiakirja',
+        details: 'Tiedot',
         status: 'Tila',
         open: 'Avaa asiakirja',
         modified: 'Muokattu',
@@ -968,10 +969,31 @@ export const fi = {
       },
       addNew: {
         internal: 'Luo uusi pedagoginen asiakirja',
-        decision: 'Luo uusi päätös',
+        decision: 'Luo uusi päätös tai kuulemiskirje',
         external: 'Luo huoltajille täytettävä asiakirja'
       },
       select: 'Valitse asiakirja',
+      continue: 'Jatka',
+      cases: {
+        title: 'Viralliset päätökset ja asiakirjat',
+        createNew: 'Luo virallinen asiakirja',
+        noCases: 'Ei virallisia päätöksiä tai asiakirjoja',
+        noTemplates: 'Lapselle ei voi nyt luoda uutta virallista asiakirjaa.',
+        joinsCase: (processName: string) =>
+          `Liitetään vireillä olevaan: ${processName} -asiakokonaisuuteen`,
+        addDocument: 'Lisää asiakirja',
+        expand: 'Näytä asiakirjat',
+        collapse: 'Piilota asiakirjat',
+        closedChip: 'Päättynyt',
+        close: 'Merkitse asian käsittely päättyneeksi',
+        closeConfirmTitle: 'Merkitäänkö asian käsittely päättyneeksi?',
+        closeConfirmText: 'Asiaan ei voi tämän jälkeen lisätä asiakirjoja.'
+      },
+      plainDocuments: {
+        title: 'Muut asiakirjat',
+        noDocuments: 'Ei asiakirjoja',
+        addNew: 'Luo muu asiakirja'
+      },
       removeConfirmation: 'Haluatko varmasti poistaa asiakirjan?',
       confirmation:
         'Oletko varma, että haluat avata tämän asiakirjan lapselle? Kaikki asiakirjat julkaistaan huoltajille ja arkistoidaan automaattisesti toimintakauden päättyessä',
@@ -1012,6 +1034,19 @@ export const fi = {
           conflict:
             'Asiakkaalla on jo päätös alkaen samasta päivämäärästä. Mitätöi vanha päätös tai tee uusi päätös alkamaan myöhemmästä ajankohdasta.'
         }
+      },
+      attachments: {
+        title: 'Liitteet',
+        noAttachments: 'Ei liitteitä',
+        add: 'Lisää liite',
+        info: 'Liitteeksi tulee lapsen toisen asiakirjan viimeisin julkaistu versio. Kun tämä asiakirja julkaistaan tai lähetetään, liitteen versio ei enää muutu.',
+        select: 'Valitse asiakirja',
+        noCandidates:
+          'Lapsella ei ole muissa asioissa julkaistuja asiakirjoja, joita voisi liittää.',
+        remove: 'Poista liite',
+        published: (date: string) => `julkaistu ${date}`,
+        unpublishedChanges:
+          'Asiakirjassa on julkaisemattomia muutoksia. Liitteeksi tulee viimeisin julkaistu versio.'
       },
       editor: {
         lockedErrorTitle: 'Asiakirja on tilapäisesti lukittu',
@@ -1060,6 +1095,21 @@ export const fi = {
           'Huoltaja saa nähdäkseen tämänhetkisen version. Valmis-tilassa olevaa asiakirjaa ei voi enää muokata. Vain pääkäyttäjä voi peruuttaa tämän.',
         extraConfirmCompletion:
           'Ymmärrän, että asiakirjaa ei tämän jälkeen voi enää muokata',
+        sendHearingInvitation: {
+          button: 'Lähetä kuulemiskirje',
+          confirmTitle: 'Olet lähettämässä kuulemiskirjeen lapsen huoltajille',
+          confirmText:
+            'Kuulemiskirjeestä lähtee ilmoitus suomi.fi-viestinä ja se tulee huoltajien nähtäväksi eVakassa.',
+          attachments: (count: number): string =>
+            count === 1
+              ? 'Kirjeen mukana toimitetaan liite:'
+              : 'Kirjeen mukana toimitetaan liitteet:',
+          noAttachmentsTitle: 'Kuulemiskirjeeseen ei ole lisätty liitteitä',
+          noAttachmentsMessage:
+            'Muista liittää asiakirjat, joihin huoltajilla on oikeus tutustua ennen kuulemista.',
+          extraConfirm:
+            'Ymmärrän, että asiakirjaa tai sen liitteitä ei tämän jälkeen voi muokata, eikä kuulemiskirjeen lähettämistä perua.'
+        },
         goToPrevStatus: {
           DRAFT: 'Palauta luonnokseksi',
           PREPARED: 'Palauta laadituksi',
@@ -5077,6 +5127,7 @@ export const fi = {
       LEOPS: 'Esiopetuksen suunnitelma',
       CITIZEN_BASIC: 'Huoltajan kanssa täytettävä asiakirja',
       OTHER_DECISION: 'Päätösasiakirja',
+      HEARING_INVITATION: 'Kuulemiskirje',
       OTHER: 'Muu lapsen asiakirja'
     },
     documentTypeInfos: {
@@ -5084,6 +5135,8 @@ export const fi = {
         'Tämä on asiakirja, jonka sekä kuntalainen, että henkilökunta voivat täyttää. Halutessaan henkilökunta voi vastata kysymyksiin ensin, minkä jälkeen asiakirjan voi lähettää kuntalaiselle täytettäväksi eVakaan.',
       OTHER_DECISION:
         'Tällä tehdään kaikki päätöspohjat hakemuksiin liittyviä päätöksiä lukuunottamatta',
+      HEARING_INVITATION:
+        'Kutsu huoltajien kuulemiseen. Lähetetään huoltajille myös Suomi.fi-viestinä, ja avaa asian, johon myöhemmin tehtävä päätös liitetään.',
       OTHER: 'Työntekijän täyttämä lapsen pedagoginen asiakirja tai suunnitelma'
     },
     languages: {
@@ -5091,8 +5144,15 @@ export const fi = {
       SV: 'Ruotsinkielinen',
       EN: 'Englanninkielinen'
     },
+    processes: {
+      title: 'Asianhallinnan prosessit',
+      plainTemplatesTitle: 'Muut asiakirjapohjat',
+      noProcesses: 'Ei prosesseja',
+      processDefinitionNumber: 'Tehtäväluokka',
+      archiveDurationMonths: 'Arkistointiaika (kuukautta)'
+    },
     templatesPage: {
-      add: 'Luo uusi',
+      add: 'Uusi asiakirjapohja',
       name: 'Nimi',
       type: 'Tyyppi',
       language: 'Kieli',
@@ -5102,7 +5162,7 @@ export const fi = {
       published: 'Julkaistu',
       draft: 'Luonnos',
       export: 'Vie tiedostoon',
-      import: 'Tuo tiedostosta',
+      import: 'Tuo asiakirjapohja tiedostosta',
       filters: {
         validity: 'Voimassaolo',
         active: 'Käytössä',
@@ -5116,6 +5176,9 @@ export const fi = {
     },
     templateModal: {
       title: 'Uusi asiakirjapohja',
+      process: 'Prosessi',
+      requiresProcess:
+        'Tämän tyyppinen asiakirjapohja kuuluu aina prosessiin. Tuo se prosessin sivulla oikeaan vaiheeseen.',
       name: 'Nimi',
       type: 'Asiakirjan tyyppi',
       placementTypes: 'Käytössä sijoituksilla',
@@ -5126,11 +5189,10 @@ export const fi = {
       legalBasis: 'Salassapitoperuste / lakiviittaus (näkyy lomakkeella)',
       validity: 'Voimassa ajalla',
       processDefinitionNumber: 'Tehtäväluokka',
-      processDefinitionNumberInfo:
-        'Tiedonohjaussuunnitelmassa määritelty tehtäväluokan numero. Jätä tyhjäksi jos asiakirjaa ei arkistoida.',
       archiveDurationMonths: 'Arkistointiaika (kuukautta)',
       archiveExternally: 'Siirrettävä ulkoiseen arkistoon ennen poistoa',
       endDecisionWhenUnitChanges: 'Päätös katkeaa, jos lapsi vaihtaa yksikköä',
+      attachmentsAllowed: 'Asiakirjaan voi liittää lapsen muita asiakirjoja',
       deletionRetentionDays: 'Säilytysaika eVakassa (päivää)',
       deletionRetention: 'Säilytysaika eVakassa',
       deletionRetentionBasis: {
@@ -5139,6 +5201,7 @@ export const fi = {
       }
     },
     templateEditor: {
+      editBasics: 'Muokkaa lomakkeen perustietoja',
       confidential: 'Salassapidettävä',
       addSection: 'Uusi osio',
       titleNewSection: 'Uusi osio',
@@ -5205,7 +5268,7 @@ export const fi = {
       PUSH_NOTIFICATIONS: 'Mobiilinotifikaatiot',
       SERVICE_APPLICATIONS: 'Palveluntarpeen muutoshakemukset',
       STAFF_ATTENDANCE_INTEGRATION: 'Työvuoro­suunnittelu­integraatio',
-      OTHER_DECISION: 'Muut päätökset',
+      OTHER_DECISION: 'Muut päätökset ja kuulemiskirjeet',
       CITIZEN_BASIC_DOCUMENT: 'Huoltajien täytettävät dokumentit'
     }
   },

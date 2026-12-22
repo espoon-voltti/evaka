@@ -2896,15 +2896,17 @@ class ApplicationStateServiceIntegrationTests : FullApplicationTest(resetDbBefor
         assertEquals(serviceWorker.evakaUserId, metadata.process.history[2].enteredBy.id)
         assertEquals(CaseProcessState.COMPLETED, metadata.process.history[3].state)
         assertEquals(guardian.evakaUserId(), metadata.process.history[3].enteredBy.id)
-        assertEquals("Varhaiskasvatus- ja palvelusetelihakemus", metadata.primaryDocument.name)
-        assertEquals(ApplicationType.DAYCARE, metadata.primaryDocument.applicationType)
         assertEquals(ProcessType.APPLICATION_DAYCARE, metadata.processType)
-        assertEquals(guardian.evakaUserId(), metadata.primaryDocument.createdBy?.id)
-        assertEquals(clock.today(), metadata.primaryDocument.createdAtDate)
-        assertEquals(clock.now().toLocalTime(), metadata.primaryDocument.createdAtTime)
-        assertNull(metadata.primaryDocument.downloadPath)
-        assertEquals(1, metadata.secondaryDocuments.size)
-        metadata.secondaryDocuments[0].also { doc ->
+        assertEquals(2, metadata.documents.size)
+        metadata.documents[0].also { doc ->
+            assertEquals("Varhaiskasvatus- ja palvelusetelihakemus", doc.name)
+            assertEquals(ApplicationType.DAYCARE, doc.applicationType)
+            assertEquals(guardian.evakaUserId(), doc.createdBy?.id)
+            assertEquals(clock.today(), doc.createdAtDate)
+            assertEquals(clock.now().toLocalTime(), doc.createdAtTime)
+            assertNull(doc.downloadPath)
+        }
+        metadata.documents[1].also { doc ->
             assertEquals("Päätös varhaiskasvatuksesta", doc.name)
             assertEquals(DecisionType.DAYCARE, doc.decisionType)
             assertEquals(serviceWorker.evakaUserId, doc.createdBy?.id)

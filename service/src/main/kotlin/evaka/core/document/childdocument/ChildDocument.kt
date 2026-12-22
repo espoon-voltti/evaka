@@ -10,6 +10,7 @@ import evaka.core.document.ChildDocumentType
 import evaka.core.document.DocumentTemplate
 import evaka.core.document.Question
 import evaka.core.document.QuestionType
+import evaka.core.shared.CaseProcessId
 import evaka.core.shared.ChildDocumentDecisionId
 import evaka.core.shared.ChildDocumentId
 import evaka.core.shared.ChildId
@@ -193,8 +194,10 @@ data class ChildDocumentSummary(
     val type: ChildDocumentType,
     val templateId: DocumentTemplateId,
     val templateName: String,
+    val caseProcessId: CaseProcessId? = null,
     val childFirstName: String,
     val childLastName: String,
+    val createdAt: HelsinkiDateTime,
     val modifiedAt: HelsinkiDateTime,
     val modifiedBy: String,
     val publishedAt: HelsinkiDateTime?,
@@ -221,6 +224,8 @@ data class ChildDocumentDetails(
     val pdfAvailable: Boolean,
     @Json val content: DocumentContent,
     val contentVersion: Int,
+    /** Whether the document is its case's outcome, whose status moves the case's phases */
+    val casePrimary: Boolean,
     @Json val publishedContent: DocumentContent?,
     @Nested("child") val child: ChildBasics,
     @Nested("template") val template: DocumentTemplate,
@@ -228,9 +233,13 @@ data class ChildDocumentDetails(
     @Nested("decision") val decision: ChildDocumentDecision? = null,
 )
 
+/** Identifies the case a document belongs to, and whether that case is still open. */
+data class ChildDocumentCaseProcess(val caseIdentifier: String, val closed: Boolean)
+
 data class ChildDocumentWithPermittedActions(
     val data: ChildDocumentDetails,
     val permittedActions: Set<Action.ChildDocument>,
+    val caseProcess: ChildDocumentCaseProcess?,
 )
 
 data class ChildDocumentCreateRequest(val childId: PersonId, val templateId: DocumentTemplateId)

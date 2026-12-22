@@ -116,7 +116,9 @@ import {
 } from '../child-information/queries'
 import { FlexRow } from '../common/styled/containers'
 
+import ChildDocumentAttachments from './ChildDocumentAttachments'
 import { ActionBar, DocumentBasics } from './ChildDocumentEditView'
+import SendHearingInvitationButton from './SendHearingInvitationButton'
 import {
   getNextDocumentStatus,
   getPrevDocumentStatus,
@@ -456,6 +458,12 @@ const ChildDocumentReadViewInner = React.memo(
               templateLanguage={document.template.language}
             />
           </ContentArea>
+          {document.template.attachmentsAllowed && (
+            <>
+              <Gap $size="s" />
+              <ChildDocumentAttachments document={document} editable={false} />
+            </>
+          )}
           {permittedActions.includes('READ_METADATA') && (
             <>
               <Gap />
@@ -528,6 +536,7 @@ const ChildDocumentReadViewInner = React.memo(
                             i18n.childInformation.childDocuments.editor
                               .deleteDraftConfirmTitle
                           }
+                          data-qa="delete-draft-button"
                         />
                       )}
                     {permittedActions.includes('PREV_STATUS') &&
@@ -632,7 +641,13 @@ const ChildDocumentReadViewInner = React.memo(
                     )}
 
                     {permittedActions.includes('NEXT_STATUS') &&
-                      nextStatus != null && (
+                      nextStatus != null &&
+                      (document.template.type === 'HEARING_INVITATION' ? (
+                        <SendHearingInvitationButton
+                          document={document}
+                          newStatus={nextStatus}
+                        />
+                      ) : (
                         <ConfirmedMutation
                           buttonText={
                             i18n.childInformation.childDocuments.editor
@@ -673,7 +688,7 @@ const ChildDocumentReadViewInner = React.memo(
                           modalType="warning"
                           data-qa="next-status-button"
                         />
-                      )}
+                      ))}
 
                     {permittedActions.includes('REJECT_DECISION') &&
                       isDecidable && (

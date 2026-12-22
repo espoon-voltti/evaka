@@ -147,8 +147,7 @@ private fun generateHeader(document: ChildDocumentDetails): HtmlElement {
                             className = "decision-number",
                         )
                     },
-                    if (template.confidentiality != null)
-                        div(getTranslations(template).confidential)
+                    if (template.confidential) div(getTranslations(template).confidential)
                     else null,
                     template.legalBasis
                         .takeIf { it.isNotBlank() }

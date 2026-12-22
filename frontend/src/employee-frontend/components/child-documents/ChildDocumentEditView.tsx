@@ -54,6 +54,7 @@ import {
   updateChildDocumentContentMutation
 } from '../child-information/queries'
 
+import ChildDocumentAttachments from './ChildDocumentAttachments'
 import { isTemplateValidityEnded } from './statuses'
 
 export const ActionBar = styled.div`
@@ -104,7 +105,7 @@ export const DocumentBasics = React.memo(function DocumentBasics({
         <ChildDocumentStateChip
           status={document.decision?.status ?? document.status}
         />
-        {document.template.confidentiality !== null && (
+        {document.template.confidential && (
           <strong>{i18n.documentTemplates.templateEditor.confidential}</strong>
         )}
         {!!document.template.legalBasis && (
@@ -422,6 +423,12 @@ const ChildDocumentEditViewInner = React.memo(
             <Gap $size="XXL" />
             <DocumentView bind={bind} readOnly={false} />
           </ContentArea>
+          {document.template.attachmentsAllowed && (
+            <>
+              <Gap $size="s" />
+              <ChildDocumentAttachments document={document} editable />
+            </>
+          )}
         </Container>
 
         <ActionBar>
