@@ -40,6 +40,26 @@ private fun hasExtendedCompulsoryEducation(level: PreschoolAssistanceLevel) =
         PreschoolAssistanceLevel.GROUP_SUPPORT -> false
     }
 
+private fun supportLevelText(level: PreschoolAssistanceLevel) =
+    when (level) {
+        PreschoolAssistanceLevel.INTENSIFIED_SUPPORT -> "Tehostettu tuki"
+        PreschoolAssistanceLevel.SPECIAL_SUPPORT ->
+            "Erityinen tuki ilman pidennettyä oppivelvollisuutta"
+        PreschoolAssistanceLevel.SPECIAL_SUPPORT_WITH_DECISION_LEVEL_1 ->
+            "Erityinen tuki ja pidennetty oppivelvollisuus - muu (Koskeen)"
+        PreschoolAssistanceLevel.SPECIAL_SUPPORT_WITH_DECISION_LEVEL_2 ->
+            "Erityinen tuki ja pidennetty oppivelvollisuus - kehitysvamma 2 (Koskeen)"
+        PreschoolAssistanceLevel.CHILD_SUPPORT ->
+            "Lapsikohtainen tuki ilman varhennettua oppivelvollisuutta (Koskeen)"
+        PreschoolAssistanceLevel.CHILD_SUPPORT_AND_EXTENDED_COMPULSORY_EDUCATION ->
+            "Lapsikohtainen tuki ja varhennettu oppivelvollisuus (Koskeen)"
+        PreschoolAssistanceLevel.CHILD_SUPPORT_AND_OLD_EXTENDED_COMPULSORY_EDUCATION ->
+            "Lapsikohtainen tuki ja vanhan mallinen pidennetty ov - muu (Koskeen, käytössä siirtymäkautena 1.8.2025 - 31.7.2026)"
+        PreschoolAssistanceLevel.CHILD_SUPPORT_2_AND_OLD_EXTENDED_COMPULSORY_EDUCATION ->
+            "Lapsikohtainen tuki ja vanhan mallinen pidennetty ov - kehitysvamma 2 (Koskeen, käytössä siirtymäkautena 1.8.2025 - 31.7.2026)"
+        PreschoolAssistanceLevel.GROUP_SUPPORT -> "Ryhmäkohtaiset tukimuodot"
+    }
+
 class PreschoolerExportTest : AbstractKangasalaIntegrationTest() {
     @Test
     fun `mimimal data`() {
@@ -77,8 +97,9 @@ class PreschoolerExportTest : AbstractKangasalaIntegrationTest() {
                 phone = "0409876543",
                 email = "maija.virtanen@example.com",
             )
+        val unit = DevDaycare(areaId = areaId, name = "Pikkolan esiopetus")
         db.transaction { tx ->
-            val unitId = tx.insert(DevDaycare(areaId = areaId))
+            val unitId = tx.insert(unit)
             val childId = tx.insert(child, DevPersonType.CHILD)
             tx.insert(guardian1, DevPersonType.ADULT)
             tx.insert(guardian2, DevPersonType.ADULT)
@@ -110,6 +131,8 @@ class PreschoolerExportTest : AbstractKangasalaIntegrationTest() {
         assertThat(row.`esioppilaan lähiosoite`).isEqualTo(child.streetAddress)
         assertThat(row.`esioppilaan postinumero`)
             .isEqualTo("${child.postalCode} ${child.postOffice}")
+        assertThat(row.`esioppilaan esiopetuspaikka`).isEqualTo(unit.name)
+        assertThat(row.`esioppilaan voimassa oleva tuen taso`).isNull()
         assertThat(row.`huoltajan 1 henkilötunnus`).isEqualTo(guardian1.ssn)
         assertThat(row.`huoltajan 1 sukunimi`).isEqualTo(guardian1.lastName)
         assertThat(row.`huoltajan 1 etunimet`).isEqualTo(guardian1.firstName)
@@ -231,7 +254,9 @@ class PreschoolerExportTest : AbstractKangasalaIntegrationTest() {
         if (extendedCompulsoryEducation) {
             assertThat(rows).isEmpty()
         } else {
-            assertThat(rows).hasSize(1)
+            assertThat(rows)
+                .extracting<String?> { it.`esioppilaan voimassa oleva tuen taso` }
+                .containsExactly(supportLevelText(level))
         }
     }
 
@@ -267,7 +292,52 @@ class PreschoolerExportTest : AbstractKangasalaIntegrationTest() {
                 .toList<PreschoolerExportRow>()
         }
 
-        assertThat(rows).hasSize(1)
+        assertThat(rows)
+            .extracting<String?> { it.`esioppilaan voimassa oleva tuen taso` }
+            .containsExactly(supportLevelText(level))
+    }
+
+    @Test
+    fun `support level that is not valid on the date is not included`() {
+        db.transaction { tx ->
+            val unitId = tx.insert(DevDaycare(areaId = areaId))
+            val childId =
+                tx.insert(DevPerson(dateOfBirth = LocalDate.of(2019, 1, 1)), DevPersonType.CHILD)
+            tx.insert(
+                DevPlacement(
+                    type = PlacementType.PRESCHOOL,
+                    childId = childId,
+                    unitId = unitId,
+                    startDate = date,
+                    endDate = date,
+                ),
+            )
+            tx.insert(
+                DevPreschoolAssistance(
+                    childId = childId,
+                    validDuring = FiniteDateRange(date.minusDays(1), date.minusDays(1)),
+                    level = PreschoolAssistanceLevel.CHILD_SUPPORT,
+                ),
+            )
+            tx.insert(
+                DevPreschoolAssistance(
+                    childId = childId,
+                    validDuring = FiniteDateRange(date.plusDays(1), date.plusDays(1)),
+                    level = PreschoolAssistanceLevel.GROUP_SUPPORT,
+                ),
+            )
+        }
+
+        val rows = db.read { tx ->
+            tx.createQuery {
+                    sql("SELECT * FROM kangasala_preschooler_export(2019, ${bind(date)})")
+                }
+                .toList<PreschoolerExportRow>()
+        }
+
+        assertThat(rows)
+            .extracting<String?> { it.`esioppilaan voimassa oleva tuen taso` }
+            .containsExactly(null)
     }
 }
 
@@ -277,6 +347,8 @@ private data class PreschoolerExportRow(
     val `esioppilaan etunimet`: String,
     val `esioppilaan lähiosoite`: String,
     val `esioppilaan postinumero`: String,
+    val `esioppilaan esiopetuspaikka`: String,
+    val `esioppilaan voimassa oleva tuen taso`: String?,
     val `huoltajan 1 henkilötunnus`: String?,
     val `huoltajan 1 sukunimi`: String?,
     val `huoltajan 1 etunimet`: String?,
