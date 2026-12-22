@@ -246,18 +246,27 @@ The job runs immediately (`runAt = now`, `retryCount = 1`). Examples 01–11 and
   (`core/shared/config/ScheduledJobConfig.kt:32`). Locally, selection was triggered
   by adding a `RunScheduledJob {"job": "ArchiveEligibleChildDocuments"}` row to the `async_job` table.
 - Selection (`core/document/archival/ChildDocumentArchivalScheduling.kt`,
-  query `getChildDocumentsEligibleForArchival`, `core/document/childdocument/ChildDocumentQueries.kt:796`)
+  query `getChildDocumentsEligibleForArchival`, `core/document/childdocument/ChildDocumentQueries.kt:817`)
   includes child documents that satisfy:
   - `document_template.archive_externally = true`,
   - `child_document.archived_at IS NULL`,
+  - `child_document.status = 'COMPLETED'`, as on the manual path,
+  - the latest published version, which is the one that is uploaded, has a stored PDF
+    (`document_key`),
+  - `document_template.type` is one that the metadata has a document type for (section 3):
+    VASU, MIGRATED_VASU, LEOPS, MIGRATED_LEOPS, HOJKS, PEDAGOGICAL_ASSESSMENT or
+    PEDAGOGICAL_REPORT. Documents of other types can only be archived manually.
   - `upper(document_template.validity) <= today - delay`. The delay is
-    `evaka.child_document_archival_delay_days`, default 30 (`core/EvakaEnv.kt:737`).
+    `evaka.child_document_archival_delay_days`, default 30 (`core/EvakaEnv.kt:769`).
+  - If the template has **no validity end date**, the document qualifies when the child has
+    no placement that ends on or after `today - delay`.
+    The same delay is used, counted from the end of the last placement. With a delay of 0, the
+    document qualifies the day after the last placement ends, also during a gap between
+    placements, and at once if the child has no placements. The SQL scripts used before the
+    scheduled job never selected these documents, so this rule is a first version that the
+    product owner has not confirmed.
   - Ordered by `created_at`, with an optional limit of `evaka.child_document_archival_limit`
     (default 0 = unlimited).
-- Notes on selection criteria:
-  - Documents from **templates with no validity end date** (`NULL`)
-    never qualify because `upper(...)` is NULL. They can only be archived manually.
-  - **The document status is not checked.** See section 7.
 - Jobs are scheduled without a user (`user = null`), so `ArchivalService` uses
   the system user. However, this user is not included in the Särmä request as the export initiator.
 
@@ -288,7 +297,7 @@ Each directory contains:
 | `10-paatosasiakirja-hylatty` | OTHER_DECISION, rejected | manual | same metadata as for an accepted decision |
 | `11-paatosasiakirja-mitatoity` | OTHER_DECISION, accepted and annulled | manual | same metadata; annulment is not reflected in the metadata |
 | `12-ajastettu-poiminta-valmis` | VASU, completed, template expired more than 30 days ago | scheduled | requests from the scheduled path use the same format |
-| `13-ajastettu-poiminta-luonnos` | LEOPS, **draft** (published version), expired template | scheduled | a draft is sent to the archive. `Case_Finished` = `created` = template end date (2026-07-31), which precedes `Case_Created` (2026-10-15). See section 7. |
+| `13-ajastettu-poiminta-luonnos` | LEOPS, **draft** (published version), expired template | scheduled | produced before scheduled selection required `COMPLETED`; a draft is no longer selected. `Case_Finished` = `created` = template end date (2026-07-31), which precedes `Case_Created` (2026-10-15). See section 7. |
 | `14-virhevastaus` | PEDAGOGICAL_ASSESSMENT | manual | response `HTTP 200` + `status_code=400`: the document was not marked as archived and the job was not retried |
 
 ## 6. Missing examples and why they are missing
@@ -303,37 +312,23 @@ Each directory contains:
   is sent.
   - A missing process definition number causes `IllegalStateException` (`SärmäChildDocumentClient.kt:68–72`).
   - A missing published version causes `NotFound` (`ArchivalService.kt:199`). This was observed
-    with an unpublished draft during scheduled selection.
+    with an unpublished draft during scheduled selection, before the selection required a
+    published version.
 - **Actual Särmä responses:** these were not available. The response format is based on
   `SärmäMockClient` and the integration test
   (`service/src/integrationTest/kotlin/evaka/core/document/archival/ArchivalServiceIntegrationTest.kt`).
 
 ## 7. Notes on the current implementation
 
-1. **Scheduled selection sends drafts, and the same document may be sent again every night.**
-   `getChildDocumentsEligibleForArchival` does not filter by status, unlike the manual path,
-   which requires `COMPLETED`.
-   - If a draft has a published version, the PDF and metadata are sent to Särmä, and Särmä
-     responds successfully (example 13).
-   - After this, `markDocumentAsArchived` fails on the database constraint
-     `archived_documents_must_be_completed` (`CHECK (archived_at IS NULL OR status = 'COMPLETED')`,
-     `docs/db/schema.sql`).
-   - `archived_at` remains empty, so the document is selected on every run, creating
-     duplicates in Särmä.
-   - An unpublished draft fails with `NotFound` on every run.
-   - Observed in the local run with the log messages "violates check constraint
-     archived_documents_must_be_completed" and "No published version found".
-2. **Documents from templates with no validity end date are never selected by the scheduled job**
-   (`upper(validity)` is NULL).
-3. **`creation/created` is the case completion date, not its creation date**
+1. **`creation/created` is the case completion date, not its creation date**
    (`creation.copy(created = caseFinishDate)`, `DocumentMetadataUtils.kt:287`). If the document
    has no COMPLETED entry, `Case_Finished` (and `created`) may precede `Case_Created`
    (example 13). This may be intentional if Särmä calculates retention from
    `created`, but there is no comment explaining it.
-4. **A guardian is included in `Agents` with the role "Henkilökunta" (staff)** (example 08):
+2. **A guardian is included in `Agents` with the role "Henkilökunta" (staff)** (example 08):
    `createAgents` assigns the same role to everyone who has recorded a process history entry.
-5. **The decision outcome and annulment are not reflected in the metadata** (examples 09–11).
-6. **Särmä's `instance_ids` value is not stored in eVaka.** It appears only in the log, so
+3. **The decision outcome and annulment are not reflected in the metadata** (examples 09–11).
+4. **Särmä's `instance_ids` value is not stored in eVaka.** It appears only in the log, so
    an archived copy can only be matched to an eVaka document using `RecordIdentifier`
    (= `child_document.id`).
 

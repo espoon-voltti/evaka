@@ -816,15 +816,31 @@ fun childDocumentTemplateValidityNotEnded(today: LocalDate) = Predicate {
 
 fun Database.Read.getChildDocumentsEligibleForArchival(
     eligibleDate: LocalDate,
+    documentTypes: Set<ChildDocumentType>,
 ): List<ChildDocumentId> = createQuery {
     sql(
         """
                 SELECT cd.id
                 FROM child_document cd
                 JOIN document_template dt ON cd.template_id = dt.id
-                WHERE upper(dt.validity) <= ${bind(eligibleDate)}
+                WHERE (
+                    upper(dt.validity) <= ${bind(eligibleDate)}
+                    OR (
+                        upper_inf(dt.validity)
+                        AND NOT EXISTS (
+                            SELECT FROM placement pl
+                            WHERE pl.child_id = cd.child_id AND pl.end_date >= ${bind(eligibleDate)}
+                        )
+                    )
+                )
                   AND dt.archive_externally = true
+                  AND dt.type = ANY (${bind(documentTypes)})
                   AND cd.archived_at IS NULL
+                  AND cd.status = 'COMPLETED'
+                  AND EXISTS (
+                      SELECT FROM child_document_latest_published_version v
+                      WHERE v.child_document_id = cd.id AND v.document_key IS NOT NULL
+                  )
                 ORDER BY cd.created_at
                 """,
     )
