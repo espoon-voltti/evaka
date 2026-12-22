@@ -324,28 +324,10 @@ data class MutpaEnv(
     companion object {
         fun fromEnvironment(env: Environment) =
             MutpaEnv(
-                url =
-                    env.lookup(
-                        "evaka.integration.mutpa.url",
-                        "evaka.integration.dvv_modifications.url",
-                    ),
-                userId =
-                    env.lookup(
-                        "evaka.integration.mutpa.user_id",
-                        "evaka.integration.dvv_modifications.user_id",
-                    ),
-                password =
-                    Sensitive(
-                        env.lookup(
-                            "evaka.integration.mutpa.password",
-                            "evaka.integration.dvv_modifications.password",
-                        ),
-                    ),
-                xroadClientId =
-                    env.lookup(
-                        "evaka.integration.mutpa.xroad_client_id",
-                        "evaka.integration.dvv_modifications.xroad_client_id",
-                    ),
+                url = env.lookup("evaka.integration.mutpa.url"),
+                userId = env.lookup("evaka.integration.mutpa.user_id"),
+                password = Sensitive(env.lookup("evaka.integration.mutpa.password")),
+                xroadClientId = env.lookup("evaka.integration.mutpa.xroad_client_id"),
             )
     }
 }
