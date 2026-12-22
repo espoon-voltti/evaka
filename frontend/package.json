@@ -81,7 +81,7 @@
     "jsdom": "31.3.0",
     "make-error-cause": "2.3.0",
     "oxfmt": "0.83.0",
-    "oxlint": "1.96.0",
+    "oxlint": "1.98.0",
     "playwright": "1.66.0",
     "postcss": "8.5.35",
     "postcss-preset-env": "11.6.3",
