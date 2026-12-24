@@ -28,6 +28,16 @@ SPDX-License-Identifier: LGPL-2.1-or-later
         <h2 th:text="#{notice.title}">Tiedoksisaanti</h2>
         <div th:utext="#{notice.content}">Asianosaisen katsotaan saaneen päätöksestä tiedon, ...</div>
     </div>
+
+    <div class="correction-content">
+        <h2 th:text="#{complaint.title}">Oikaisuvaatimus</h2>
+        <div th:utext="#{complaint.content}">Oikaisuvaatimuksessa on ilmoitettava ...</div>
+    </div>
+
+    <div class="correction-content">
+        <h2 th:text="#{delivery.title}">Oikaisuvaatimuksen toimittaminen</h2>
+        <div th:utext="#{delivery.content}">Oikaisuvaatimus on toimitettava ...</div>
+    </div>
 </th:block>
 </body>
 </html>
