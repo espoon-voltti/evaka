@@ -1678,9 +1678,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dd-trace@npm:6.29.0":
-  version: 6.29.0
-  resolution: "dd-trace@npm:6.29.0"
+"dd-trace@npm:6.31.0":
+  version: 6.31.0
+  resolution: "dd-trace@npm:6.31.0"
   dependencies:
     "@datadog/libdatadog": "npm:^0.21.0"
     "@datadog/libdatadog-extras": "npm:^0.21.0"
@@ -1716,7 +1716,7 @@ __metadata:
       optional: true
     oxc-parser:
       optional: true
-  checksum: 10/c32319aa698b09738bd15640aaba0e0d24769f83bbd996510773e84355ab5b57391c72ed33f8332cbc7ad638ed4f9734a75b9b0dd1fae4c5f7d4286145dd20c2
+  checksum: 10/1e124d73862f410fcfb83ad6db27ad1b60c7dc73c6d578ef917382d7154bd4eec4a3faf9ed1376f508b8aff14054e1058d4e95a4aecd29ca620c04ed7e80bdb0
   languageName: node
   linkType: hard
 
@@ -1974,7 +1974,7 @@ __metadata:
     cookie-parser: "npm:1.4.7"
     cookie-signature: "npm:1.2.2"
     date-fns: "npm:4.4.0"
-    dd-trace: "npm:6.29.0"
+    dd-trace: "npm:6.31.0"
     express: "npm:5.3.0"
     express-basic-auth: "npm:1.2.1"
     express-http-proxy: "npm:2.1.2"
