@@ -4884,7 +4884,7 @@ __metadata:
     postcss-preset-env: "npm:11.6.3"
     punycode: "npm:2.3.1"
     react: "npm:19.3.1"
-    react-chartjs-2: "npm:6.0.0"
+    react-chartjs-2: "npm:6.0.2"
     react-day-picker: "npm:10.0.3"
     react-dom: "npm:19.3.1"
     react-focus-lock: "npm:2.13.7"
@@ -6739,13 +6739,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-chartjs-2@npm:6.0.0":
-  version: 6.0.0
-  resolution: "react-chartjs-2@npm:6.0.0"
+"react-chartjs-2@npm:6.0.2":
+  version: 6.0.2
+  resolution: "react-chartjs-2@npm:6.0.2"
   peerDependencies:
     chart.js: ^4.1.1
     react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10/20e489cb91285d824d4f21fb5d46dc52847e1e8facca3ae0948652ef7ab100f0a09f0b8c079da95d43807e7359e2fb1bad9d6b3d0f6e81eb61962ad00a968b98
+  checksum: 10/7d785a1b818e4a4e1eda9b9e1525f43dc3e875898bb9ce2b2cf566e2b8fcbcbcc4d5a0baa92b6182d7a6bb82b95521e7d13c44cc12332025e5fd5837cb219a8d
   languageName: node
   linkType: hard
 
