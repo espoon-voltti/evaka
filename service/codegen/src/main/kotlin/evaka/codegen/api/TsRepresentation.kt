@@ -223,6 +223,7 @@ data class TsProperty(val type: KType, val isOptional: Boolean = type.isMarkedNu
 
 private fun collectProperties(props: Collection<KProperty1<*, *>>): Map<String, TsProperty> =
     props
+        .sortedBy { it.name }
         .filterNot {
             (it.findAnnotation<JsonIgnore>() ?: it.getter.findAnnotation<JsonIgnore>())?.value ==
                 true

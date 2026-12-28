@@ -64,7 +64,7 @@ fun <T : Any> toCsvRecords(
     values: Sequence<T>,
 ): Sequence<String> {
     check(clazz.isData)
-    val props = clazz.declaredMemberProperties.toList()
+    val props = clazz.declaredMemberProperties.sortedBy { it.name }
     val header =
         props.joinToString(CSV_FIELD_SEPARATOR, postfix = CSV_RECORD_SEPARATOR) {
             CsvEscape.escapeCsv(it.name)

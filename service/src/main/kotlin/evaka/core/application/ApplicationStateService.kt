@@ -341,11 +341,12 @@ class ApplicationStateService(
                     application.form.guardian.email
                 else it.email
 
-            tx.updatePersonBasicContactInfo(
-                id = application.guardianId,
-                email = email,
-                phone = application.form.guardian.phoneNumber,
-            )
+            val _ =
+                tx.updatePersonBasicContactInfo(
+                    id = application.guardianId,
+                    email = email,
+                    phone = application.form.guardian.phoneNumber,
+                )
         }
 
         if (!application.hideFromGuardian && application.type == ApplicationType.DAYCARE) {

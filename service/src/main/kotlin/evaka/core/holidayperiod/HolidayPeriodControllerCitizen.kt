@@ -452,7 +452,7 @@ class HolidayPeriodControllerCitizen(
             .map { absence -> absence.childId to absence.date }
             .let {
                 tx.clearOldReservations(it)
-                tx.clearOldCitizenEditableAbsences(it, reservableRange)
+                val _ = tx.clearOldCitizenEditableAbsences(it, reservableRange)
             }
         tx.deleteAbsencesCreatedFromQuestionnaire(questionnaire.id, childIds)
         tx.upsertFullDayAbsences(user.evakaUserId, now, absences)

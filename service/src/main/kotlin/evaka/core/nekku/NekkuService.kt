@@ -396,7 +396,7 @@ private fun LocalDate.toNekkuWeekday(): NekkuCustomerWeekday {
     return if (isHoliday(this)) {
         NekkuCustomerWeekday.WEEKDAYHOLIDAY
     } else {
-        when (this.dayOfWeek) {
+        when (this.dayOfWeek!!) {
             DayOfWeek.MONDAY -> NekkuCustomerWeekday.MONDAY
             DayOfWeek.TUESDAY -> NekkuCustomerWeekday.TUESDAY
             DayOfWeek.WEDNESDAY -> NekkuCustomerWeekday.WEDNESDAY
