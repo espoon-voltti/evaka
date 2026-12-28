@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test
 
 class NoTripleEqualsTest {
     private val assertThatRule =
-        com.pinterest.ktlint.test.KtLintAssertThat.assertThatRule { NoTripleEquals() }
+        io.github.ktlint.core.test.KtLintAssertThat.assertThatRule { NoTripleEquals() }
 
     private fun assertThatCode(@Language("kotlin") code: String) = assertThatRule(code)
 

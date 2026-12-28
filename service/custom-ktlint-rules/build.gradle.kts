@@ -18,18 +18,10 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(kotlin("test-junit5"))
 
-    implementation("com.pinterest.ktlint:ktlint-cli-ruleset-core")
-    implementation("com.pinterest.ktlint:ktlint-rule-engine-core")
+    implementation("io.github.ktlint.core:ktlint-cli-ruleset-core")
+    implementation("io.github.ktlint.core:ktlint-rule-engine-core")
     testImplementation("org.slf4j:slf4j-simple")
-    testImplementation("com.pinterest.ktlint:ktlint-test")
-
-    // ktlint's rule engine breaks on kotlin-compiler-embeddable 2.4.20. Use custom version instead
-    // of the one coming from BOM.
-    constraints {
-        implementation(libs.ktlint.kotlin.compiler.embeddable) {
-            version { strictly(libs.versions.ktlint.kotlin.get()) }
-        }
-    }
+    testImplementation("io.github.ktlint.core:ktlint-test")
 }
 
 ktfmt { kotlinLangStyle() }

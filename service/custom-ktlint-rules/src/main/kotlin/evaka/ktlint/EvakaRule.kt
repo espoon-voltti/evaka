@@ -4,13 +4,13 @@
 
 package evaka.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
 
 private val about =
-    Rule.About(
+    RuleV2.About(
         maintainer = "eVaka core team",
         repositoryUrl = "https://github.com/espoon-voltti/evaka",
     )
 
-open class EvakaRule(name: String) : Rule(RuleId("evaka:$name"), about)
+open class EvakaRule(name: String) : RuleV2(RuleId("evaka:$name"), about)

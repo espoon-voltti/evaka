@@ -9,9 +9,8 @@ flyway = "13.15.0"
 java = "25"
 kotlin = "2.5.0"
 ktfmt = "0.29.0"
-ktlint = "1.8.0"
+ktlint = "2.0.0"
 ktlint-gradle = "15.0.1"
-ktlint-kotlin = "2.4.10"
 mockito = "5.25.0"
 spring-boot = "4.2.0"
 
@@ -22,10 +21,9 @@ flyingsaucer-pdf = { module = "org.xhtmlrenderer:flying-saucer-pdf", version.ref
 flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
 flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
 kotlin-bom = { module = "org.jetbrains.kotlin:kotlin-bom", version.ref = "kotlin" }
-ktlint-cli-ruleset-core = { module = "com.pinterest.ktlint:ktlint-cli-ruleset-core", version.ref = "ktlint" }
-ktlint-kotlin-compiler-embeddable = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version.ref = "ktlint-kotlin" }
-ktlint-rule-engine-core = { module = "com.pinterest.ktlint:ktlint-rule-engine-core", version.ref = "ktlint" }
-ktlint-test = { module = "com.pinterest.ktlint:ktlint-test", version.ref = "ktlint" }
+ktlint-cli-ruleset-core = { module = "io.github.ktlint.core:ktlint-cli-ruleset-core", version.ref = "ktlint" }
+ktlint-rule-engine-core = { module = "io.github.ktlint.core:ktlint-rule-engine-core", version.ref = "ktlint" }
+ktlint-test = { module = "io.github.ktlint.core:ktlint-test", version.ref = "ktlint" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter", version.ref = "mockito" }
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }

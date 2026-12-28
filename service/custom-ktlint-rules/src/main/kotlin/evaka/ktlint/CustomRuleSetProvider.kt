@@ -4,15 +4,15 @@
 
 package evaka.ktlint
 
-import com.pinterest.ktlint.cli.ruleset.core.api.RuleSetProviderV3
-import com.pinterest.ktlint.rule.engine.core.api.RuleProvider
-import com.pinterest.ktlint.rule.engine.core.api.RuleSetId
+import io.github.ktlint.core.cli.ruleset.core.api.RuleSetV2Provider
+import io.github.ktlint.core.rule.engine.core.api.RuleSetId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2Provider
 
-class CustomRuleSetProvider : RuleSetProviderV3(RuleSetId("evaka")) {
-    override fun getRuleProviders(): Set<RuleProvider> =
+class CustomRuleSetProvider : RuleSetV2Provider(RuleSetId("evaka")) {
+    override fun getRuleProviders(): Set<RuleV2Provider> =
         setOf(
-            RuleProvider { NoJUnit4Imports() },
-            RuleProvider { NoPrint() },
-            RuleProvider { NoTripleEquals() },
+            RuleV2Provider { NoJUnit4Imports() },
+            RuleV2Provider { NoPrint() },
+            RuleV2Provider { NoTripleEquals() },
         )
 }
