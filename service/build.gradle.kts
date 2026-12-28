@@ -211,6 +211,14 @@ dependencies {
 allOpen { annotation("org.springframework.boot.test.context.TestConfiguration") }
 
 allprojects {
+    configurations.configureEach {
+        // ktlint depends on org.lz4:lz4-java, which has known vulnerabilities and no fixed version.
+        // The replacement is its maintained fork, which has the same Java packages.
+        resolutionStrategy.dependencySubstitution {
+            substitute(module("org.lz4:lz4-java")).using(module(libs.lz4.java.get().toString()))
+        }
+    }
+
     tasks.withType<JavaCompile> {
         sourceCompatibility = libs.versions.java.get()
         targetCompatibility = libs.versions.java.get()

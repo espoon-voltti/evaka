@@ -4,27 +4,21 @@
 
 package evaka.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtReferenceExpression
 
-class NoPrint : EvakaRule("no-println"), RuleAutocorrectApproveHandler {
+class NoPrint : EvakaRule("no-println") {
     private val printFunctions = setOf("print", "println")
 
-    override fun afterVisitChildNodes(
-        node: ASTNode,
-        emit:
-            (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision,
-    ) {
+    override fun afterVisitChildNodes(node: ASTNode) {
         val expression = node.psi as? KtCallExpression ?: return
         val isPrintCall =
             expression.children.any { e ->
                 e is KtReferenceExpression && printFunctions.contains(e.text)
             }
         if (isPrintCall) {
-            val _ = emit(node.startOffset, ERROR_MESSAGE, false)
+            emit(node.startOffset, ERROR_MESSAGE)
         }
     }
 

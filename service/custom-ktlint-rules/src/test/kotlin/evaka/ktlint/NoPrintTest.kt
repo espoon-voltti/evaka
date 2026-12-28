@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test
 
 class NoPrintTest {
     private val assertThatRule =
-        com.pinterest.ktlint.test.KtLintAssertThat.assertThatRule { NoPrint() }
+        io.github.ktlint.core.test.KtLintAssertThat.assertThatRule { NoPrint() }
 
     private fun assertThatCode(@Language("kotlin") code: String) = assertThatRule(code)
 

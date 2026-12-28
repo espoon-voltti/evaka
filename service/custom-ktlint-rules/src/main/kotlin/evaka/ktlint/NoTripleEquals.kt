@@ -4,10 +4,8 @@
 
 package evaka.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.impl.source.tree.LeafPsiElement
+import com.intellij.lang.ASTNode
+import com.intellij.psi.impl.source.tree.LeafPsiElement
 import org.jetbrains.kotlin.lexer.KtSingleValueToken
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtOperationReferenceExpression
@@ -17,12 +15,8 @@ private fun KtOperationReferenceExpression.replaceOperator(token: KtSingleValueT
         LeafPsiElement(token, token.value),
     )
 
-class NoTripleEquals : EvakaRule("no-triple-equals"), RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit:
-            (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision,
-    ) {
+class NoTripleEquals : EvakaRule("no-triple-equals") {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         val expression = node.psi as? KtOperationReferenceExpression ?: return
         val correctOperator =
             when (expression.operationSignTokenType) {
@@ -30,9 +24,7 @@ class NoTripleEquals : EvakaRule("no-triple-equals"), RuleAutocorrectApproveHand
                 KtTokens.EXCLEQEQEQ -> KtTokens.EXCLEQ
                 else -> return
             }
-        if (emit(node.startOffset, ERROR_MESSAGE, true) == AutocorrectDecision.ALLOW_AUTOCORRECT) {
-            expression.replaceOperator(correctOperator)
-        }
+        emit(node.startOffset, ERROR_MESSAGE) { expression.replaceOperator(correctOperator) }
     }
 
     companion object {
