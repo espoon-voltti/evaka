@@ -2,16 +2,23 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+import { once } from 'node:events'
+import type { AddressInfo } from 'node:net'
+
+import express from 'express'
+import pino from 'pino'
 import { describe, expect, it, test } from 'vitest'
 
 import { createSha256Hash } from '../crypto.ts'
 import {
   contentLengthResSerializer,
+  createLoggingMiddleware,
   queryStringReqSerializer,
   reqSerializer,
   resSerializer,
   userIdHashReqSerializer
 } from '../logging.ts'
+import tracing from '../middleware/tracing.ts'
 import type { PinoRequest, PinoResponse, UserPinoRequest } from '../types.d.ts'
 
 const path = '/api/grants/youth/v1/grant-applications'
@@ -157,6 +164,58 @@ describe('logging', () => {
           Number(validPinoRes.headers['content-length'])
         )
       })
+    })
+  })
+
+  describe('createLoggingMiddleware', () => {
+    test('logs the request without credentials from request and response headers', async () => {
+      // An app which captures its access log line and sets a cookie in the response
+      const logLine = Promise.withResolvers<string>()
+      const app = express()
+      app.use(tracing)
+      app.use(
+        createLoggingMiddleware(
+          pino({ messageKey: 'message' }, { write: logLine.resolve })
+        )
+      )
+      app.get('/test', (_, res) => {
+        res.cookie('session', 'secret-set-cookie').json({ ok: true })
+      })
+      const server = app.listen(0)
+      try {
+        // A request with credentials in its headers
+        await once(server, 'listening')
+        const { port } = server.address() as AddressInfo
+        await fetch(`http://localhost:${port}/test?a=1`, {
+          headers: {
+            authorization: 'Basic secret-authorization',
+            cookie: 'session=secret-cookie',
+            'x-request-id': 'test-trace-id'
+          }
+        })
+
+        // No credentials in the log line, which still identifies the request and response
+        const line = await logLine.promise
+        expect(line).not.toContain('secret')
+        const { req, res, responseTime } = JSON.parse(line) as {
+          req: Record<string, unknown>
+          res: Record<string, unknown>
+          responseTime: unknown
+        }
+        expect(req).not.toHaveProperty('headers')
+        expect(res).not.toHaveProperty('headers')
+        expect(req).toMatchObject({
+          method: 'GET',
+          path: '/test',
+          queryString: '?a=1',
+          traceId: 'test-trace-id'
+        })
+        expect(req.remoteAddress).toEqual(expect.any(String))
+        expect(res).toMatchObject({ statusCode: 200, contentLength: 11 })
+        expect(responseTime).toEqual(expect.any(Number))
+      } finally {
+        server.close()
+      }
     })
   })
 })
