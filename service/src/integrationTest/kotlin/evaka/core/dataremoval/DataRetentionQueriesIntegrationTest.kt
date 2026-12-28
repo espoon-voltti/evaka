@@ -5,6 +5,9 @@
 package evaka.core.dataremoval
 
 import evaka.core.PureJdbiTest
+import evaka.core.absence.AbsenceCategory
+import evaka.core.absence.application.AbsenceApplicationCreateRequest
+import evaka.core.absence.application.insertAbsenceApplication
 import evaka.core.application.ApplicationStatus
 import evaka.core.application.ApplicationType
 import evaka.core.application.persistence.club.Adult as ClubAdult
@@ -15,6 +18,8 @@ import evaka.core.application.persistence.daycare.Adult
 import evaka.core.application.persistence.daycare.Apply
 import evaka.core.application.persistence.daycare.Child as ApplicationFormChild
 import evaka.core.application.persistence.daycare.DaycareFormV0
+import evaka.core.assistance.OtherAssistanceMeasureType
+import evaka.core.calendarevent.CalendarEventType
 import evaka.core.childimages.insertChildImage
 import evaka.core.decision.DecisionStatus
 import evaka.core.decision.DecisionType
@@ -27,6 +32,8 @@ import evaka.core.document.childdocument.AnsweredQuestion
 import evaka.core.document.childdocument.ChildDocumentDecisionStatus
 import evaka.core.document.childdocument.DocumentContent
 import evaka.core.document.childdocument.DocumentStatus
+import evaka.core.finance.notes.createFinanceNote
+import evaka.core.holidayperiod.QuestionnaireType
 import evaka.core.incomestatement.IncomeStatementBody
 import evaka.core.incomestatement.IncomeStatementStatus
 import evaka.core.insertServiceNeedOptions
@@ -35,10 +42,17 @@ import evaka.core.invoicing.domain.FeeDecisionStatus
 import evaka.core.invoicing.domain.VoucherValueDecisionStatus
 import evaka.core.invoicing.service.ProductKey
 import evaka.core.messaging.createPersonMessageAccount
+import evaka.core.nekku.insertNekkuSpecialDietChoice
+import evaka.core.nekku.insertSpecialDiets
+import evaka.core.note.child.sticky.ChildStickyNoteBody
+import evaka.core.note.child.sticky.createChildStickyNote
+import evaka.core.person.blockGuardian
 import evaka.core.placement.PlacementSource
 import evaka.core.reports.oldestShownVoucherValueReportMonth
 import evaka.core.serviceneed.application.ServiceApplicationDecisionStatus
 import evaka.core.shared.ApplicationId
+import evaka.core.shared.AssistanceActionOptionId
+import evaka.core.shared.BackupPickupId
 import evaka.core.shared.ChildDocumentId
 import evaka.core.shared.ChildId
 import evaka.core.shared.ChildImageId
@@ -46,18 +60,30 @@ import evaka.core.shared.DatabaseTable
 import evaka.core.shared.DocumentTemplateId
 import evaka.core.shared.IncomeStatementId
 import evaka.core.shared.PartnershipId
+import evaka.core.shared.PedagogicalDocumentId
 import evaka.core.shared.PersonId
 import evaka.core.shared.PlacementId
 import evaka.core.shared.VoucherValueDecisionId
 import evaka.core.shared.async.AsyncJob
 import evaka.core.shared.db.Database
+import evaka.core.shared.dev.DevAbsence
+import evaka.core.shared.dev.DevAssistanceAction
+import evaka.core.shared.dev.DevAssistanceActionOption
+import evaka.core.shared.dev.DevAssistanceFactor
+import evaka.core.shared.dev.DevAssistanceNeedVoucherCoefficient
 import evaka.core.shared.dev.DevBackupCare
+import evaka.core.shared.dev.DevBackupPickup
+import evaka.core.shared.dev.DevCalendarEvent
+import evaka.core.shared.dev.DevCalendarEventTime
 import evaka.core.shared.dev.DevCareArea
 import evaka.core.shared.dev.DevChildAttendance
 import evaka.core.shared.dev.DevChildDocument
 import evaka.core.shared.dev.DevChildDocumentDecision
 import evaka.core.shared.dev.DevChildDocumentPublishedVersion
+import evaka.core.shared.dev.DevDailyServiceTimeNotification
+import evaka.core.shared.dev.DevDailyServiceTimes
 import evaka.core.shared.dev.DevDaycare
+import evaka.core.shared.dev.DevDaycareAssistance
 import evaka.core.shared.dev.DevDaycareGroup
 import evaka.core.shared.dev.DevDaycareGroupPlacement
 import evaka.core.shared.dev.DevDocumentTemplate
@@ -66,19 +92,25 @@ import evaka.core.shared.dev.DevFamilyContact
 import evaka.core.shared.dev.DevFeeAlteration
 import evaka.core.shared.dev.DevFeeDecision
 import evaka.core.shared.dev.DevFeeDecisionChild
+import evaka.core.shared.dev.DevFosterParent
 import evaka.core.shared.dev.DevFridgeChild
 import evaka.core.shared.dev.DevFridgePartnership
 import evaka.core.shared.dev.DevGuardian
+import evaka.core.shared.dev.DevHolidayQuestionnaire
+import evaka.core.shared.dev.DevHolidayQuestionnaireAnswer
 import evaka.core.shared.dev.DevIncome
 import evaka.core.shared.dev.DevIncomeStatement
 import evaka.core.shared.dev.DevInvoice
 import evaka.core.shared.dev.DevInvoiceCorrection
 import evaka.core.shared.dev.DevInvoiceRow
+import evaka.core.shared.dev.DevOtherAssistanceMeasure
+import evaka.core.shared.dev.DevPedagogicalDocument
 import evaka.core.shared.dev.DevPerson
 import evaka.core.shared.dev.DevPersonType
 import evaka.core.shared.dev.DevPlacement
 import evaka.core.shared.dev.DevPlacementDraft
 import evaka.core.shared.dev.DevPlacementPlan
+import evaka.core.shared.dev.DevPreschoolAssistance
 import evaka.core.shared.dev.DevReservation
 import evaka.core.shared.dev.DevServiceApplication
 import evaka.core.shared.dev.DevServiceNeed
@@ -90,6 +122,7 @@ import evaka.core.shared.dev.insertTestDecision
 import evaka.core.shared.domain.DateRange
 import evaka.core.shared.domain.FiniteDateRange
 import evaka.core.shared.domain.HelsinkiDateTime
+import evaka.core.shared.domain.Translatable
 import evaka.core.snDefaultDaycare
 import evaka.instance.espoo.espooDataRetentionOverrides
 import java.time.LocalDate
@@ -584,6 +617,153 @@ class DataRetentionQueriesIntegrationTest : PureJdbiTest(resetDbBeforeEach = tru
     }
 
     @Test
+    fun `the child's run deletes the support, absence, care and note rows after the last placement, and the foster parent and blocklist rows with the child row`() {
+        // A child whose only placement ended long ago
+        val period = FiniteDateRange(LocalDate.of(2014, 8, 1), LocalDate.of(2015, 6, 30))
+        db.transaction { tx ->
+            tx.insert(
+                DevPlacement(
+                    childId = child.id,
+                    unitId = daycare.id,
+                    startDate = period.start,
+                    endDate = period.end,
+                ),
+            )
+            // The head of family's parentship names the child, so it keeps the child row
+            tx.insert(
+                DevFridgeChild(
+                    childId = child.id,
+                    headOfChild = guardian.id,
+                    startDate = child.dateOfBirth,
+                    endDate = child.dateOfBirth.plusYears(18).minusDays(1),
+                ),
+            )
+        }
+        insertCareAndSupportRows(period)
+
+        // The support, absence, care and note rows go, and the rows tied to the child row stay
+        assertEquals(
+            mapOf(
+                "assistance_factor" to 1,
+                "daycare_assistance" to 1,
+                "preschool_assistance" to 1,
+                "other_assistance_measure" to 1,
+                "assistance_need_voucher_coefficient" to 1,
+                "assistance_action_option_ref" to 1,
+                "assistance_action" to 1,
+                "pedagogical_document_read" to 1,
+                "pedagogical_document" to 1,
+                "absence_application" to 1,
+                "absence" to 1,
+                "daily_service_time" to 1,
+                "holiday_questionnaire_answer" to 1,
+                "backup_pickup" to 1,
+                "child_daily_note" to 1,
+                "child_sticky_note" to 1,
+                "nekku_special_diet_choices" to 1,
+                "calendar_event_time" to 1,
+            ),
+            execute(child.id).deletedRowCountsByTable,
+        )
+        assertEquals(
+            setOf("person", "child", "placement", "foster_parent", "guardian_blocklist"),
+            remaining(child.id),
+        )
+
+        // Once the parentship is gone, the child row goes and takes the foster parent and
+        // blocklist rows with it
+        db.transaction { tx ->
+            tx.execute { sql("DELETE FROM fridge_child WHERE child_id = ${bind(child.id)}") }
+        }
+        assertEquals(
+            mapOf(
+                "placement" to 1,
+                "foster_parent" to 1,
+                "guardian_blocklist" to 1,
+                "child" to 1,
+                "person" to 1,
+            ),
+            execute(child.id).deletedRowCountsByTable,
+        )
+        assertEquals(false, personExists(child.id))
+    }
+
+    @Test
+    fun `an adult's run deletes each expired income notification and daily service time notification on its own, and the finance notes with the person row`() {
+        // A finance note, and one expired and one recent notification of each kind
+        val recentDailyServiceTimeNotification = db.transaction { tx ->
+            tx.createFinanceNote(
+                guardian.id,
+                "note",
+                employee.user,
+                longAgo,
+            )
+            tx.execute {
+                sql(
+                    """
+INSERT INTO income_notification (receiver_id, notification_type, created)
+VALUES
+    (${bind(guardian.id)}, 'INITIAL_EMAIL', ${bind(longAgo)}),
+    (${bind(guardian.id)}, 'REMINDER_EMAIL', ${bind(now.minusYears(1))})
+""",
+                )
+            }
+            tx.insert(
+                DevDailyServiceTimeNotification(
+                    guardianId = guardian.id,
+                    createdAt = now.minusMonths(3),
+                ),
+            )
+            tx.insert(
+                DevDailyServiceTimeNotification(
+                    guardianId = guardian.id,
+                    createdAt = now.minusMonths(1),
+                ),
+            )
+        }
+
+        // The recent notifications keep the person row, and the finance note waits for it
+        assertEquals(
+            mapOf("income_notification" to 1, "daily_service_time_notification" to 1),
+            execute(guardian.id).deletedRowCountsByTable,
+        )
+        assertEquals(
+            setOf(
+                "person",
+                "finance_note",
+                "income_notification",
+                "daily_service_time_notification",
+            ),
+            remaining(guardian.id),
+        )
+        assertEquals(1, count("income_notification WHERE notification_type = 'REMINDER_EMAIL'"))
+        assertEquals(
+            1,
+            count(
+                "daily_service_time_notification WHERE id = '${recentDailyServiceTimeNotification.raw}'",
+            ),
+        )
+
+        // Once every notification has expired, nothing keeps the person row
+        db.transaction { tx ->
+            tx.execute { sql("UPDATE income_notification SET created = ${bind(longAgo)}") }
+            tx.execute {
+                sql("UPDATE daily_service_time_notification SET created_at = ${bind(longAgo)}")
+            }
+        }
+        assertEquals(
+            mapOf(
+                "income_notification" to 1,
+                "daily_service_time_notification" to 1,
+                "finance_note" to 1,
+                "person" to 1,
+            ),
+            execute(guardian.id).deletedRowCountsByTable,
+        )
+        assertEquals(false, personExists(guardian.id))
+    }
+
+    @Test
     fun `the rows deleted are exactly the rows evaluated`() {
         db.transaction { it.insertFamily() }
         val plan = plan(guardian.id)
@@ -607,6 +787,7 @@ class DataRetentionQueriesIntegrationTest : PureJdbiTest(resetDbBeforeEach = tru
     @Test
     fun `a recent placement keeps everything the child's rules govern`() {
         db.transaction { it.insertFamily(lastPlacementEnd = today.minusDays(1)) }
+        insertCareAndSupportRows(FiniteDateRange(today.minusYears(1), today.minusDays(1)))
 
         assertEquals(emptyMap(), execute(child.id).deletedRowCountsByTable)
         assertEquals(noFreezes, freezes(child.id))
@@ -2386,5 +2567,162 @@ VALUES ('MESSAGE', 'About the application', false, false, ${bind(applicationId)}
             partnershipId,
             voucherValueDecisionId,
         )
+    }
+
+    /**
+     * Inserts rows of the child's support, absences, care arrangements, notes, foster parents and
+     * guardian blocklist, one per table, dated within [period]
+     */
+    private fun insertCareAndSupportRows(period: FiniteDateRange) {
+        val at = HelsinkiDateTime.of(period.end, LocalTime.NOON)
+        insertSpecialDiets(db)
+        insertNekkuSpecialDietChoice(
+            db,
+            child.id,
+            "2",
+            "56789ABC-DEF0-1234-5678-9ABCDEF01234",
+            "value",
+        )
+        db.transaction { tx ->
+            tx.insert(DevAssistanceFactor(childId = child.id, validDuring = period))
+            tx.insert(DevDaycareAssistance(childId = child.id, validDuring = period))
+            tx.insert(DevPreschoolAssistance(childId = child.id, validDuring = period))
+            tx.insert(
+                DevOtherAssistanceMeasure(
+                    childId = child.id,
+                    validDuring = period,
+                    type = OtherAssistanceMeasureType.TRANSPORT_BENEFIT,
+                ),
+            )
+            tx.insert(
+                DevAssistanceNeedVoucherCoefficient(childId = child.id, validityPeriod = period),
+            )
+            tx.insert(
+                DevAssistanceActionOption(
+                    id = AssistanceActionOptionId(UUID.randomUUID()),
+                    value = "SPECIAL_GROUP",
+                ),
+            )
+            tx.insert(
+                DevAssistanceAction(
+                    childId = child.id,
+                    startDate = period.start,
+                    endDate = period.end,
+                    actions = setOf("SPECIAL_GROUP"),
+                ),
+            )
+            val pedagogicalDocumentId =
+                tx.insert(
+                    DevPedagogicalDocument(
+                        id = PedagogicalDocumentId(UUID.randomUUID()),
+                        childId = child.id,
+                        description = "description",
+                        createdAt = at,
+                        modifiedAt = at,
+                    ),
+                )
+            tx.execute {
+                sql(
+                    """
+INSERT INTO pedagogical_document_read (pedagogical_document_id, person_id, read_at)
+VALUES (${bind(pedagogicalDocumentId)}, ${bind(guardian.id)}, ${bind(at)})
+""",
+                )
+            }
+            tx.insertAbsenceApplication(
+                AbsenceApplicationCreateRequest(
+                    childId = child.id,
+                    startDate = period.end.minusDays(4),
+                    endDate = period.end,
+                    description = "description",
+                ),
+                createdAt = at,
+                createdBy = employee.evakaUserId,
+            )
+            tx.insert(
+                DevFosterParent(
+                    childId = child.id,
+                    parentId = otherGuardian.id,
+                    validDuring = period.asDateRange(),
+                    modifiedAt = at,
+                    modifiedBy = employee.evakaUserId,
+                ),
+            )
+            tx.insert(
+                DevAbsence(
+                    childId = child.id,
+                    date = period.end,
+                    absenceCategory = AbsenceCategory.BILLABLE,
+                    modifiedAt = at,
+                    modifiedBy = employee.evakaUserId,
+                ),
+            )
+            tx.insert(
+                DevDailyServiceTimes(childId = child.id, validityPeriod = period.asDateRange()),
+            )
+            val questionnaire =
+                DevHolidayQuestionnaire(
+                    type = QuestionnaireType.FIXED_PERIOD,
+                    periodOptions = listOf(period),
+                    periodOptionLabel = Translatable("", "", ""),
+                    period = null,
+                    absenceTypeThreshold = null,
+                )
+            tx.insert(questionnaire)
+            tx.insert(
+                DevHolidayQuestionnaireAnswer(
+                    modifiedBy = employee.evakaUserId,
+                    questionnaireId = questionnaire.id,
+                    childId = child.id,
+                    fixedPeriod = period,
+                ),
+            )
+            tx.insert(
+                DevBackupPickup(
+                    id = BackupPickupId(UUID.randomUUID()),
+                    childId = child.id,
+                    name = "name",
+                    phone = "0401234567",
+                ),
+            )
+            // The note expires a day after its last change whatever the placements, so it is kept
+            // only when the period ends yesterday or later
+            tx.execute {
+                sql(
+                    """
+INSERT INTO child_daily_note (child_id, note, reminder_note, modified_at)
+VALUES (${bind(child.id)}, 'note', '', ${bind(at)})
+""",
+                )
+            }
+            tx.createChildStickyNote(child.id, ChildStickyNoteBody("note", period.end))
+            val calendarEventId =
+                tx.insert(
+                    DevCalendarEvent(
+                        title = "title",
+                        description = "description",
+                        period = period,
+                        modifiedAt = at,
+                        modifiedBy = employee.evakaUserId,
+                        eventType = CalendarEventType.DISCUSSION_SURVEY,
+                    ),
+                )
+            tx.insert(
+                DevCalendarEventTime(
+                    calendarEventId = calendarEventId,
+                    date = period.end,
+                    start = LocalTime.of(9, 0),
+                    end = LocalTime.of(10, 0),
+                    childId = child.id,
+                    modifiedBy = employee.evakaUserId,
+                    modifiedAt = at,
+                ),
+            )
+            // Someone other than the family's guardians, because blocking a guardian deletes the
+            // guardianship
+            val blockedGuardian = DevPerson()
+            tx.insert(blockedGuardian, DevPersonType.RAW_ROW)
+            tx.blockGuardian(childId = child.id, guardianId = blockedGuardian.id)
+        }
     }
 }
