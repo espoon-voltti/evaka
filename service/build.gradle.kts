@@ -221,18 +221,16 @@ allprojects {
             jvmTarget = JvmTarget.fromTarget(libs.versions.java.get())
             allWarningsAsErrors = true
             freeCompilerArgs =
-                listOfNotNull(
+                listOf(
                     // This will become the default in the future
                     // https://kotlinlang.org/docs/whatsnew2020.html#data-class-copy-function-to-have-the-same-visibility-as-constructor
                     "-Xconsistent-data-class-copy-visibility",
 
                     // Warnings from discarded return values
                     // https://kotlinlang.org/docs/unused-return-value-checker.html
-                    if (name.lowercase().contains("integrationtest")) null
-                    else {
-                        "-Xreturn-value-checker=full"
-                    },
-                    "-Xallow-returns-result-of",
+                    if (name.lowercase().contains("integrationtest"))
+                        "-Xreturn-value-checker=disable"
+                    else "-Xreturn-value-checker=full",
                 )
         }
     }

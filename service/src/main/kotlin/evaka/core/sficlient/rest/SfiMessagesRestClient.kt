@@ -254,7 +254,6 @@ class SfiMessagesRestClient(
                     logger.info {
                         "SFI message delivery succeeded with messageId: ${body.messageId}"
                     }
-                    body.messageId
                 } else if (response.code == 409) {
                     logger.info {
                         "SFI message delivery failed with HTTP ${response.code} ${response.message}. Skipping duplicate message"
