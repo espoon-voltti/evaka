@@ -15,6 +15,9 @@ import evaka.core.shared.security.actionrule.UnscopedActionRule
 class HameenkyroActionRuleMapping(private val commonRules: ActionRuleMapping) : ActionRuleMapping {
     override fun rulesOf(action: Action.UnscopedAction): Sequence<UnscopedActionRule> =
         when (action) {
+            Action.Global.SETTINGS_PAGE,
+            Action.Global.UPDATE_SETTINGS -> action.defaultRules.asSequence()
+
             else -> commonRules.rulesOf(action)
         }
 
