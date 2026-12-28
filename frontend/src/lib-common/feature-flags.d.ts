@@ -240,15 +240,6 @@ interface BaseFeatureFlags {
   employeeLanguageSelection?: boolean
 
   /**
-   * Use the shared citizen/employee application editor in the employee frontend
-   * instead of the legacy employee-only one.
-   *
-   * Temporary: remove this flag and the legacy editor once the shared editor has
-   * been validated in production.
-   */
-  sharedApplicationEditor?: boolean
-
-  /**
    * PWA manifest, service worker and push notifications for every citizen.
    * When off, a browser can still opt in with the `?pwa=1` query parameter.
    */

@@ -54,8 +54,7 @@ const prod: FeatureFlags = {
   },
   placementDesktop: true,
   citizenChildDocumentTypes: true,
-  citizenPwa: true,
-  sharedApplicationEditor: true
+  citizenPwa: true
 }
 
 const features: Features = {

@@ -321,11 +321,8 @@ export const sv: typeof fi = {
       'Datumintervallet får inte täcka en existerande period helt',
     email: 'E-postadressen är i fel format',
     phone: 'Telefonnumret är i fel format',
-    ssn: 'Personbeteckningen är i fel format',
-    time: 'Tiden är i fel format',
     cents: 'Eurobeloppet är i fel format',
-    decimal: 'Decimaltal är i fel format',
-    startDateNotOnTerm: 'Startdatum måste infalla under en period'
+    decimal: 'Decimaltal är i fel format'
   },
   login: {
     title: 'Småbarnspedagogik',
@@ -528,8 +525,6 @@ export const sv: typeof fi = {
       dob: 'Födelsedatum',
       address: 'Adress',
       restricted: 'Spärr markering i kraft',
-      hasFutureAddress:
-        'Adressen i befolkningsregistret har ändrats / kommer att ändras',
       futureAddress: 'Kommande adress',
       movingDate: 'Flyttdatum',
       language: 'Språk',
@@ -555,8 +550,6 @@ export const sv: typeof fi = {
         'Önskat startdatum för anslutande småbarnspedagogik',
       connectedDaycareServiceNeedOptionLabel: 'Behov av kompletterande service',
       dailyTime: 'Daglig närvarotid',
-      startTimePlaceholder: '08:00',
-      endTimePlaceholder: '16:00',
       shiftCareLabel: 'Kvälls- och skiftvård',
       shiftCareNeeded: 'Behöver kvälls- och skiftvård',
       shiftCareWithAttachments: 'Behöver kvälls- och skiftvård, bilagor:',
@@ -588,10 +581,6 @@ export const sv: typeof fi = {
     preferences: {
       title: 'Ansökningsönskemål',
       preferredUnits: 'Ansökningsönskemål',
-      moveUp: 'Flytta uppåt',
-      moveDown: 'Flytta nedåt',
-      missingPreferredUnits: 'Välj minst ett ansökningsönskemål',
-      unitMismatch: 'Ansökningsönskemål motsvarar inte sökta enheter',
       unitsOnMap: 'Enheter på kartan',
       siblingBasisLabel: 'Syskongrund',
       siblingBasisValue: 'Jag ansöker om plats på syskongrund',
@@ -624,8 +613,7 @@ export const sv: typeof fi = {
       title: 'Andra personer',
       adult: 'Annan vuxen',
       spouse: 'Sökande bor tillsammans med annan make eller sambo',
-      children: 'Andra barn i samma hushåll',
-      addChild: 'Lägg till barn'
+      children: 'Andra barn i samma hushåll'
     },
     additionalInfo: {
       title: 'Tilläggsuppgifter',
