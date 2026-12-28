@@ -5,7 +5,6 @@
 type EnvVariables = typeof envVariables
 const envVariables = {
   HTTP_PORT: 9090,
-  IDP_PUBLIC_CERT_PATH: 'test-cert/dummy-idp.pem',
   IDP_PRIVATE_KEY_PATH: 'test-cert/dummy-idp.key',
   SP_PUBLIC_CERT_PATH: 'test-cert/sp-public-cert.pem',
   SP_ENTITY_ID: 'http://localhost:9099/api/application/auth/saml/',
@@ -41,7 +40,6 @@ function parseEnv<K extends keyof EnvVariables>(
 function configFromEnv(): EnvVariables {
   return {
     HTTP_PORT: parseEnv('HTTP_PORT', parseInteger),
-    IDP_PUBLIC_CERT_PATH: parseEnv('IDP_PUBLIC_CERT_PATH', unchanged),
     IDP_PRIVATE_KEY_PATH: parseEnv('IDP_PRIVATE_KEY_PATH', unchanged),
     SP_PUBLIC_CERT_PATH: parseEnv('SP_PUBLIC_CERT_PATH', unchanged),
     SP_ENTITY_ID: parseEnv('SP_ENTITY_ID', unchanged),
