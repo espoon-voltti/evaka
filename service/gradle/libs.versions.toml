@@ -11,6 +11,7 @@ kotlin = "2.5.0"
 ktfmt = "0.29.0"
 ktlint = "2.0.0"
 ktlint-gradle = "15.0.1"
+lz4-java = "1.16.0"
 mockito = "5.25.0"
 spring-boot = "4.2.0"
 
@@ -24,6 +25,7 @@ kotlin-bom = { module = "org.jetbrains.kotlin:kotlin-bom", version.ref = "kotlin
 ktlint-cli-ruleset-core = { module = "io.github.ktlint.core:ktlint-cli-ruleset-core", version.ref = "ktlint" }
 ktlint-rule-engine-core = { module = "io.github.ktlint.core:ktlint-rule-engine-core", version.ref = "ktlint" }
 ktlint-test = { module = "io.github.ktlint.core:ktlint-test", version.ref = "ktlint" }
+lz4-java = { module = "at.yawk.lz4:lz4-java", version.ref = "lz4-java" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter", version.ref = "mockito" }
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
