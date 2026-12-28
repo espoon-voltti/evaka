@@ -115,6 +115,10 @@ export default React.memo(function ImageEditor({
             crop={crop}
             onChange={(c) => setCrop(c)}
             circularCrop
+            keepSelection
+            // With keepSelection, a crop that shrinks to zero size disappears
+            // and the user cannot draw a new one
+            minWidth={32}
           >
             <img src={image} onLoad={onImageLoad} alt="" />
           </ReactCrop>
@@ -169,49 +173,30 @@ const CropWrapper = styled.div`
   flex-grow: 1;
   flex-shrink: 1;
 
-  .ReactCrop .ord-nw {
-    top: -24px;
-    left: -24px;
-  }
+  /* The handle is an invisible touch target around the visible ::after marker */
 
-  .ReactCrop .ord-nw::after {
-    top: 24px;
-    left: 24px;
-  }
-
-  .ReactCrop .ord-ne {
-    top: -24px;
-    right: -24px;
-  }
-
-  .ReactCrop .ord-ne::after {
-    top: 24px;
-    right: 24px;
-  }
-
-  .ReactCrop .ord-se {
-    bottom: -24px;
-    right: -24px;
-  }
-
-  .ReactCrop .ord-se::after {
-    bottom: 24px;
-    right: 24px;
-  }
-
-  .ReactCrop .ord-sw {
-    bottom: -24px;
-    left: -24px;
-  }
-
-  .ReactCrop .ord-sw::after {
-    bottom: 24px;
-    left: 24px;
-  }
-
-  .ReactCrop__drag-handle {
+  .ReactCrop__drag-handle,
+  .ReactCrop__drag-handle:focus {
     width: 64px;
     height: 64px;
+    background: none;
+    border: none;
+  }
+
+  .ReactCrop__drag-handle::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 12px;
+    height: 12px;
+    background: var(--rc-drag-handle-bg-colour);
+    border: 1px solid var(--rc-border-color);
+  }
+
+  .ReactCrop__drag-handle:focus::after {
+    background: var(--rc-focus-color);
   }
 `
 
