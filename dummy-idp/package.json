@@ -9,7 +9,7 @@
     "type-check": "tsc --noEmit",
     "build": "npm run clean && npm install && tsc --build src",
     "dev": "tsc --build src && concurrently --prefix '[{name}]' --names 'tsc,node' 'tsc --build --preserveWatchOutput -w src' 'NODE_ENV=local node --watch --enable-source-maps dist/index.js'",
-    "test": "node --import tsx --test src/**/*.test.ts"
+    "test": "node --import tsx --test 'src/**/*.test.ts'"
   },
   "dependencies": {
     "express": "5.3.0",
