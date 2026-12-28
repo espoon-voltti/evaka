@@ -9,19 +9,18 @@
     "type-check": "tsc --noEmit",
     "build": "npm run clean && npm install && tsc --build src",
     "dev": "tsc --build src && concurrently --prefix '[{name}]' --names 'tsc,node' 'tsc --build --preserveWatchOutput -w src' 'NODE_ENV=local node --watch --enable-source-maps dist/index.js'",
-    "test": "node --import tsx --test src/**/*.test.ts"
+    "test": "node --import tsx --test 'src/**/*.test.ts'"
   },
   "dependencies": {
     "express": "5.3.0",
     "express-session": "1.19.0",
-    "samlp": "8.0.0",
     "tslib": "2.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@node-saml/node-saml": "5.2.0",
     "@types/express": "5.0.6",
     "@types/express-session": "1.19.0",
-    "@types/samlp": "1.0.11",
     "concurrently": "10.1.0",
     "oxfmt": "0.84.0",
     "oxlint": "1.98.0",
@@ -29,9 +28,6 @@
     "tsrs": "7.1.0",
     "tsx": "4.23.16",
     "typescript": "7.1.2"
-  },
-  "overrides": {
-    "@xmldom/xmldom": "0.8.15"
   },
   "prettier": {
     "arrowParens": "always",

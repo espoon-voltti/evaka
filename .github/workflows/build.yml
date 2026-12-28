@@ -83,6 +83,12 @@ jobs:
           npm ci
           npm run lint
 
+      - name: Type check and test dummy-idp
+        working-directory: dummy-idp
+        run: |
+          npm run type-check
+          npm test
+
   frontend:
     runs-on: ubuntu-latest
     permissions:

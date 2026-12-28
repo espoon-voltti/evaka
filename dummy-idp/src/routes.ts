@@ -8,8 +8,6 @@ import * as crypto from 'node:crypto'
 import * as fs from 'node:fs'
 
 import type express from 'express'
-import type { IdPOptions } from 'samlp'
-import samlp from 'samlp'
 
 import { config } from './config'
 import { defaultDataset } from './default-dataset'
@@ -22,7 +20,12 @@ import {
   sfiSamlAttrUrns,
   toSfiSamlAttrs
 } from './model'
-import { SessionParticipants, SimpleProfileMapper } from './saml'
+import {
+  createLoginResponse,
+  createLogoutResponseUrl,
+  isValidRedirectSignature,
+  parseSamlRequest
+} from './saml'
 import { VtjStore } from './vtj-store'
 
 const store = new VtjStore(mockVtjDatasetSchema.parse(defaultDataset))
@@ -62,14 +65,14 @@ export const getVtjPerson: express.RequestHandler = (req, res) => {
   res.json(person)
 }
 
-const idpPublicCert = fs.readFileSync(config.IDP_PUBLIC_CERT_PATH)
-const idpPrivateKey = fs.readFileSync(config.IDP_PRIVATE_KEY_PATH)
-const spPublicCert = fs.readFileSync(config.SP_PUBLIC_CERT_PATH)
-// samlp library needs the public key separately for some reason, but it can be derived from the certificate
-const spPublicKey = crypto.createPublicKey(spPublicCert).export({
-  format: 'pem',
-  type: 'pkcs1'
-})
+const idpIssuer = 'dummy-idp'
+const idpSessionIndex = '1'
+const idpPrivateKey = crypto.createPrivateKey(
+  fs.readFileSync(config.IDP_PRIVATE_KEY_PATH)
+)
+const spPublicKey = crypto.createPublicKey(
+  fs.readFileSync(config.SP_PUBLIC_CERT_PATH)
+)
 
 // responds with an HTML form page that captures SAML state from query parameters using hidden inputs
 const renderSamlFormPage = (
@@ -78,7 +81,7 @@ const renderSamlFormPage = (
   params: { uri: string; bodyHtml: Html }
 ) => {
   // Preserve SAML state in hidden input fields
-  const samlStateInputs = ['SAMLRequest', 'RelayState', 'SigAlg']
+  const samlStateInputs = ['SAMLRequest', 'RelayState']
     .map((key) => [key, req.query[key] ?? ''] as [string, string])
     .map(
       ([key, value]) =>
@@ -238,79 +241,99 @@ export const samlSingleSignOnConfirmRoute: express.RequestHandler = (
   void confirmHandler(req, res, next)
 }
 
-// @types/samlp is not fully correct, so fix things here
-type LoginIdpOptions = IdPOptions & {
-  sessionIndex?: string
-}
-export const samlSingleSignOnFinishRoute: express.RequestHandler = (
-  req,
-  res,
-  next
-) => {
-  console.log('SSO finish endpoint called')
-  // oxlint-disable-next-line typescript/no-unsafe-argument
-  void samlp.auth({
-    cert: idpPublicCert,
-    key: idpPrivateKey,
-    signatureAlgorithm: 'rsa-sha256',
-    digestAlgorithm: 'sha256',
-    issuer: 'dummy-idp',
-    signResponse: true,
-    encryptionCert: spPublicCert,
-    encryptionAlgorithm: 'http://www.w3.org/2009/xmlenc11#aes128-gcm',
-    encryptionPublicKey: spPublicKey,
-    keyEncryptionAlgorighm: 'http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p',
-    sessionIndex: '1',
-    getUserFromRequest: (req) => req.session.user,
-    // oxlint-disable-next-line typescript/no-explicit-any typescript/no-unsafe-argument
-    profileMapper: (pu: any) => new SimpleProfileMapper(pu),
-    getPostURL: (audience, authnRequestDom, req, callback) => {
-      if (audience === config.SP_ENTITY_ID) {
-        return callback(null, config.SP_SSO_CALLBACK_URL)
-      } else {
-        return callback(new Error(`Unexpected SAML audience ${audience}`), '')
-      }
-    }
-    // oxlint-disable-next-line typescript/no-explicit-any
-  } satisfies LoginIdpOptions as any)(req, res, next)
+const readSamlRequest = (req: express.Request) => {
+  const { SAMLRequest, RelayState } = req.query
+  if (typeof SAMLRequest !== 'string') throw new Error('No SAMLRequest found')
+  const samlRequest = parseSamlRequest(SAMLRequest)
+  if (samlRequest.issuer !== config.SP_ENTITY_ID)
+    throw new Error(`Unexpected SAML issuer ${samlRequest.issuer}`)
+  return {
+    samlRequest,
+    relayState: typeof RelayState === 'string' ? RelayState : undefined
+  }
 }
 
-// @types/samlp is not fully correct, so fix things here
-type LogoutIdpOptions = Pick<IdPOptions, 'cert' | 'key' | 'issuer'> & {
-  deflate?: boolean
-  sessionParticipants: SessionParticipants
-  // oxlint-disable-next-line typescript/no-explicit-any
-  clearIdPSession: (cb: (err: any) => void) => void
+export const samlSingleSignOnFinishRoute: express.RequestHandler = (
+  req,
+  res
+) => {
+  console.log('SSO finish endpoint called')
+  const user = req.session.user
+  if (!user) {
+    res.sendStatus(401)
+    return
+  }
+  const { samlRequest, relayState } = readSamlRequest(req)
+  const samlResponse = createLoginResponse({
+    idpPrivateKey,
+    spPublicKey,
+    issuer: idpIssuer,
+    audience: config.SP_ENTITY_ID,
+    destination: config.SP_SSO_CALLBACK_URL,
+    inResponseTo: samlRequest.id,
+    nameId: user.nameId,
+    sessionIndex: idpSessionIndex,
+    attributes: toSfiSamlAttrs(user.person)
+  })
+  res.contentType('text/html').send(
+    html`<!DOCTYPE html>
+      <html lang="fi">
+        <head>
+          <meta charset="UTF-8" />
+          <title>dummy-idp</title>
+        </head>
+        <body>
+          <form method="post" action="${config.SP_SSO_CALLBACK_URL}">
+            <input
+              type="hidden"
+              name="SAMLResponse"
+              value="${Buffer.from(samlResponse).toString('base64')}"
+            />
+            <input
+              type="hidden"
+              name="RelayState"
+              value="${relayState ?? ''}"
+            />
+          </form>
+          <script>
+            document.forms[0].submit()
+          </script>
+        </body>
+      </html>`.toString()
+  )
 }
+
 export const samlSingleLogoutRoute: express.RequestHandler = (
   req,
   res,
   next
 ) => {
   console.log('SLO endpoint called')
-  // oxlint-disable-next-line typescript/no-unsafe-argument
-  void samlp.logout({
-    cert: idpPublicCert,
-    key: idpPrivateKey,
-    issuer: 'dummy-idp',
-    deflate: true,
-    sessionParticipants: new SessionParticipants(
-      req.session.user
-        ? [
-            {
-              serviceProviderId: config.SP_ENTITY_ID,
-              sessionIndex: '1',
-              nameId: req.session.user.nameId,
-              nameIdFormat:
-                'urn:oasis:names:tc:SAML:2.0:nameid-format:transient',
-              serviceProviderLogoutURL: config.SP_SLO_CALLBACK_URL,
-              cert: spPublicCert,
-              binding: 'urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect'
-            }
-          ]
-        : []
-    ),
-    clearIdPSession: (cb) => req.session.destroy(cb)
-    // oxlint-disable-next-line typescript/no-explicit-any
-  } satisfies LogoutIdpOptions as any)(req, res, next)
+  const { samlRequest, relayState } = readSamlRequest(req)
+  const rawQuery = req.originalUrl.slice(req.originalUrl.indexOf('?') + 1)
+  if (!isValidRedirectSignature(rawQuery, spPublicKey))
+    throw new Error('Invalid SAML request signature')
+  const user = req.session.user
+  if (
+    !user ||
+    samlRequest.nameId !== user.nameId ||
+    samlRequest.sessionIndex !== idpSessionIndex
+  )
+    throw new Error('SAML logout request does not match the IDP session')
+
+  req.session.destroy((err) => {
+    if (err) {
+      next(err)
+      return
+    }
+    res.redirect(
+      createLogoutResponseUrl({
+        idpPrivateKey,
+        issuer: idpIssuer,
+        destination: config.SP_SLO_CALLBACK_URL,
+        inResponseTo: samlRequest.id,
+        relayState
+      })
+    )
+  })
 }

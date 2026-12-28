@@ -7,7 +7,7 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 # dummy-idp
 
 dummy-idp is a minimalistic SAML identity provider (IDP) for local eVaka development and automated tests.
-It uses a library called samlp for low-level SAML protocol functionality.
+It implements the small part of the SAML protocol that eVaka needs in `src/saml.ts`.
 
 ## Features
 
@@ -28,18 +28,21 @@ It uses a library called samlp for low-level SAML protocol functionality.
 
 Notes:
 
-- we intentionally use SAML Redirect binding (= GET requests with query parameters) in everything
-- the original SAML state (request, signature, RelayState) is passed using hidden form inputs on every page so they persist until the final `/idp/sso-login-finish` request where salmp needs them
+- the SAML request uses the Redirect binding (= GET request with query parameters), and the SAML response uses the POST binding (= an HTML form that the browser submits automatically)
+- the original SAML state (request, RelayState) is passed using hidden form inputs on every page so they persist until the final `/idp/sso-login-finish` request, which needs them
+- the signature of the login request is not checked
+- apigw checks the responses with the certificate `apigw/config/test-cert/dummy-idp.pem`, which must match the key `test-cert/dummy-idp.key`
 
 ## SAML logout flow
 
 1. Service provider (= eVaka apigw) redirects the user's browser to `/idp/slo`.
-2. The IDP session is destroyed
+2. The signature of the request is checked, and the IDP session is destroyed
 3. A SAML response is created and the browser is redirected back to the service provider (= eVaka apigw)
 
 Notes:
 
-- samlp seems to technically support IDP-initiated logout, but this is not implemented in dummy-idp
+- IDP-initiated logout is not implemented
+- the request and the response both use the Redirect binding
 
 ## Local development
 
