@@ -5,7 +5,8 @@
 import type { SyntheticEvent } from 'react'
 import React, { useCallback, useEffect, useState } from 'react'
 import type { Crop } from 'react-image-crop'
-import ReactCrop, {
+import {
+  ReactCrop,
   centerCrop,
   convertToPixelCrop,
   makeAspectCrop
