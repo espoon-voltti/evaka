@@ -200,14 +200,19 @@ export function contentLengthResSerializer(res: PinoResponse): PinoResponse {
   return res
 }
 
-export const loggingMiddleware = pinoHttp({
-  logger: middlewareLogger,
-  serializers: {
-    req: reqSerializer([
-      userIdHashReqSerializer,
-      queryStringReqSerializer,
-      tracingReqSerializer
-    ]),
-    res: resSerializer([contentLengthResSerializer])
-  }
-})
+export const createLoggingMiddleware = (accessLogger: pino.Logger) =>
+  pinoHttp({
+    logger: accessLogger,
+    serializers: {
+      req: reqSerializer([
+        userIdHashReqSerializer,
+        queryStringReqSerializer,
+        tracingReqSerializer
+      ]),
+      res: resSerializer([contentLengthResSerializer])
+    },
+    // Headers can contain credentials
+    redact: { paths: ['req.headers', 'res.headers'], remove: true }
+  })
+
+export const loggingMiddleware = createLoggingMiddleware(middlewareLogger)
