@@ -66,7 +66,8 @@ export const validPinoAccessLogMessage: PinoAccessLog = {
     },
     contentLength: 19924
   },
-  responseTime: 192
+  responseTime: 192,
+  type: 'app-requests-received'
 }
 
 export const validPinoAppAuditLogMessage: PinoAppAuditLog = {

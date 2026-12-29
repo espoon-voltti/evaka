@@ -90,6 +90,7 @@ export interface PinoAccessLog extends PinoBaseLog {
     contentLength: number
   }
   responseTime: number
+  type: 'app-requests-received'
 }
 
 export interface PinoAppAuditLog extends PinoBaseLog {
@@ -195,7 +196,7 @@ const isPinoAccessLog = (obj: any): boolean =>
   // oxlint-disable-next-line typescript/no-unsafe-member-access
   obj.res &&
   // oxlint-disable-next-line typescript/no-unsafe-member-access
-  (obj.message === 'request completed' || obj.message === 'request errored')
+  obj.type === 'app-requests-received'
 
 // oxlint-disable-next-line typescript/no-explicit-any
 const isPinoAppAuditLog = (obj: any): boolean =>
