@@ -6,6 +6,7 @@ package evaka.core.sficlient.rest
 
 import evaka.core.Sensitive
 import evaka.core.SfiEnv
+import evaka.core.pdfgen.mergePdfs
 import evaka.core.s3.Document
 import evaka.core.s3.DocumentLocation
 import evaka.core.sficlient.SfiMessage
@@ -73,11 +74,15 @@ class Config(env: SfiEnv) {
         )
     val restUsername = requireNotNull(env.restUsername) { "SFI REST username must be set" }
 
-    fun messageRequestBody(msg: SfiMessage, attachment: AttachmentReference) =
+    fun messageRequestBody(
+        msg: SfiMessage,
+        electronicAttachments: List<AttachmentReference>,
+        paperMailAttachment: AttachmentReference,
+    ) =
         MultichannelMessageRequestBody(
             msg.messageId.toString(),
             ElectronicPart(
-                attachments = listOf(attachment),
+                attachments = electronicAttachments,
                 body = msg.messageContent,
                 bodyFormat = BodyFormat.TEXT,
                 messageServiceType = MessageServiceType.NORMAL,
@@ -93,7 +98,7 @@ class Config(env: SfiEnv) {
                 visibility = Visibility.NORMAL,
             ),
             PaperMailPart(
-                attachments = listOf(attachment),
+                attachments = listOf(paperMailAttachment),
                 colorPrinting = true,
                 createAddressPage = true,
                 messageServiceType = MessageServiceType.NORMAL,
@@ -229,6 +234,8 @@ class SfiMessagesRestClient(
 
     override fun send(msg: SfiMessage) {
         val pdfBytes = getDocument(DocumentLocation(msg.documentBucket, msg.documentKey)).bytes
+        val attachmentPdfBytes =
+            msg.attachments.map { getDocument(DocumentLocation(it.bucket, it.key)).bytes }
 
         logger.info(
             mapOf("meta" to mapOf("documentId" to msg.documentId, "messageId" to msg.messageId)),
@@ -236,7 +243,19 @@ class SfiMessagesRestClient(
             "Sending SFI message about ${msg.documentId} with messageId: ${msg.messageId}"
         }
 
-        val attachmentReference = uploadFile(msg.documentDisplayName, pdfBytes)
+        val documentReference = uploadFile(msg.documentDisplayName, pdfBytes)
+        val attachmentReferences =
+            msg.attachments.zip(attachmentPdfBytes) { attachment, bytes ->
+                uploadFile(attachment.displayName, bytes)
+            }
+        // Paper mail takes exactly one PDF, so the attachments are printed after the document
+        val paperMailReference =
+            if (attachmentPdfBytes.isEmpty()) documentReference
+            else
+                uploadFile(
+                    msg.documentDisplayName,
+                    mergePdfs(listOf(pdfBytes) + attachmentPdfBytes),
+                )
 
         httpClient
             .newCall(
@@ -244,7 +263,16 @@ class SfiMessagesRestClient(
                     .url(config.urls.messages)
                     .header("Authorization", authorizationHeader.get().value)
                     .header("Accept", "application/json")
-                    .post(jsonRequestBody(config.messageRequestBody(msg, attachmentReference)))
+                    .post(
+                        jsonRequestBody(
+                            config.messageRequestBody(
+                                msg,
+                                electronicAttachments =
+                                    listOf(documentReference) + attachmentReferences,
+                                paperMailAttachment = paperMailReference,
+                            ),
+                        ),
+                    )
                     .build(),
             )
             .execute()

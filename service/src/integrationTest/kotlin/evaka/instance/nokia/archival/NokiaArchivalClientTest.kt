@@ -897,6 +897,7 @@ private val testVasuDetails =
         pdfAvailable = true,
         content = DocumentContent(answers = emptyList()),
         contentVersion = 0,
+        casePrimary = true,
         publishedContent = DocumentContent(answers = emptyList()),
         child = testChildInfo.toChildBasics(),
         template =
@@ -906,6 +907,7 @@ private val testVasuDetails =
                 type = ChildDocumentType.VASU,
                 placementTypes = setOf(PlacementType.DAYCARE, PlacementType.DAYCARE_PART_TIME),
                 language = UiLanguage.FI,
+                confidential = true,
                 confidentiality =
                     DocumentConfidentiality(
                         durationYears = 100,
@@ -936,6 +938,7 @@ private val testChildDocumentDecisionDetails =
         pdfAvailable = true,
         content = DocumentContent(answers = emptyList()),
         contentVersion = 0,
+        casePrimary = true,
         publishedContent = DocumentContent(answers = emptyList()),
         child = testChildInfo.toChildBasics(),
         template =
@@ -945,6 +948,7 @@ private val testChildDocumentDecisionDetails =
                 type = ChildDocumentType.OTHER_DECISION,
                 placementTypes = setOf(PlacementType.PRESCHOOL, PlacementType.PRESCHOOL_DAYCARE),
                 language = UiLanguage.FI,
+                confidential = true,
                 confidentiality =
                     DocumentConfidentiality(
                         durationYears = 100,

@@ -9,6 +9,7 @@ import evaka.core.AuditContext
 import evaka.core.caseprocess.updateDocumentCaseProcessHistory
 import evaka.core.children.getCitizenChildIds
 import evaka.core.shared.ChildDocumentId
+import evaka.core.shared.ChildDocumentPublishedVersionId
 import evaka.core.shared.ChildId
 import evaka.core.shared.auth.AuthenticatedUser
 import evaka.core.shared.db.Database
@@ -76,7 +77,13 @@ class ChildDocumentControllerCitizen(
 
                     (tx.getCitizenChildDocument(documentId)
                             ?: throw NotFound("Document $documentId not found"))
-                        .also { audit.add(it.child.id).observeDate(it.publishedAt?.toLocalDate()) }
+                        .copy(attachments = tx.getChildDocumentCitizenAttachments(documentId))
+                        .also {
+                            audit
+                                .add(it.child.id)
+                                .add(it.attachments.map { attachment -> attachment.versionId })
+                                .observeDate(it.publishedAt?.toLocalDate())
+                        }
                 }
             }
             .also { audit.log(Audit.ChildDocumentRead, clock) }
@@ -104,6 +111,40 @@ class ChildDocumentControllerCitizen(
                 }
             }
             .also { audit.log(Audit.ChildDocumentDownload, clock) }
+    }
+
+    @GetMapping("/{documentId}/attachments/{versionId}/pdf")
+    fun downloadChildDocumentAttachment(
+        db: Database,
+        user: AuthenticatedUser.Citizen,
+        clock: EvakaClock,
+        @PathVariable documentId: ChildDocumentId,
+        @PathVariable versionId: ChildDocumentPublishedVersionId,
+    ): ResponseEntity<Any> {
+        val audit = AuditContext().add(documentId).add(versionId)
+        return db.connect { dbc ->
+                dbc.read { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.Citizen.ChildDocument.DOWNLOAD,
+                        documentId,
+                    )
+                    tx.getChildDocumentChildId(documentId)?.let { audit.add(it) }
+                    val attachment =
+                        tx.getChildDocumentCitizenAttachments(documentId).find {
+                            it.versionId == versionId
+                        } ?: throw NotFound("Document $documentId has no attachment $versionId")
+                    audit.addMeta("attachedDocumentId", attachment.attachedDocumentId)
+                    childDocumentService.getPdfResponse(
+                        tx,
+                        attachment.attachedDocumentId,
+                        attachment.versionNumber,
+                    )
+                }
+            }
+            .also { audit.log(Audit.ChildDocumentAttachmentDownload, clock) }
     }
 
     @PutMapping("/{documentId}/read")

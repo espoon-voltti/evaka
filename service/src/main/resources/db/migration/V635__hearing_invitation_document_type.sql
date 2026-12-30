@@ -1,0 +1,1 @@
+ALTER TYPE document_template_type ADD VALUE 'HEARING_INVITATION' BEFORE 'OTHER';

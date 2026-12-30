@@ -7,6 +7,7 @@ package evaka.codegen.api
 import evaka.codegen.api.TsProject.E2ETest
 import evaka.codegen.api.TsProject.LibCommon
 import evaka.core.Sensitive
+import evaka.core.document.ExportedDocumentTemplate
 import evaka.core.identity.ExternalId
 import evaka.core.invoicing.service.ProductKey
 import evaka.core.pairing.MobileDeviceDetails
@@ -40,6 +41,8 @@ val forceIncludes: Set<KType> =
         typeOf<SystemController.EmployeeUserResponse>(),
         typeOf<SystemController.PinLoginResponse>(),
         typeOf<MobileDeviceDetails>(),
+        // the file format of exported templates, read by the import dialog
+        typeOf<ExportedDocumentTemplate>(),
     )
 
 // these endpoint paths are deprecated, and API clients should not call them

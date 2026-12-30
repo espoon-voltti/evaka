@@ -48,6 +48,7 @@ import type { DecisionType } from 'lib-common/generated/api-types/decision'
 import type { DocumentConfidentiality } from 'lib-common/generated/api-types/caseprocess'
 import type { DocumentContent } from 'lib-common/generated/api-types/document'
 import type { DocumentDeletionBasis } from 'lib-common/generated/api-types/document'
+import type { DocumentProcessId } from 'lib-common/generated/api-types/shared'
 import type { DocumentStatus } from 'lib-common/generated/api-types/document'
 import type { DocumentTemplateContent } from 'lib-common/generated/api-types/document'
 import type { DocumentTemplateId } from 'lib-common/generated/api-types/shared'
@@ -392,6 +393,7 @@ export interface DevChildAttendance {
 export interface DevChildDocument {
   answeredAt: HelsinkiDateTime | null
   answeredBy: EvakaUserId | null
+  casePrimary: boolean
   childId: PersonId
   content: DocumentContent
   contentLockedAt: HelsinkiDateTime
@@ -605,11 +607,25 @@ export interface DevDecisionReasoningIndividual {
 }
 
 /**
+* Generated from evaka.core.shared.dev.DevDocumentProcess
+*/
+export interface DevDocumentProcess {
+  archiveDurationMonths: number
+  archiveExternally: boolean
+  id: DocumentProcessId
+  language: UiLanguage
+  name: string
+  placementTypes: PlacementType[]
+  processDefinitionNumber: string
+}
+
+/**
 * Generated from evaka.core.shared.dev.DevDocumentTemplate
 */
 export interface DevDocumentTemplate {
   archiveDurationMonths: number | null
   archiveExternally: boolean
+  attachmentsAllowed: boolean
   confidentiality: DocumentConfidentiality | null
   content: DocumentTemplateContent
   deletionRetentionBasis: DocumentDeletionBasis
@@ -621,6 +637,7 @@ export interface DevDocumentTemplate {
   name: string
   placementTypes: PlacementType[]
   processDefinitionNumber: string | null
+  processId: DocumentProcessId | null
   published: boolean
   type: ChildDocumentType
   validity: DateRange
@@ -1186,6 +1203,7 @@ export interface ReservationInsert {
 * Generated from evaka.core.sficlient.SfiMessage
 */
 export interface SfiMessage {
+  attachments: SfiMessageAttachment[]
   countryCode: string
   documentBucket: string
   documentDisplayName: string
@@ -1202,6 +1220,15 @@ export interface SfiMessage {
   postalCode: string
   ssn: string
   streetAddress: string
+}
+
+/**
+* Generated from evaka.core.sficlient.SfiMessageAttachment
+*/
+export interface SfiMessageAttachment {
+  bucket: string
+  displayName: string
+  key: string
 }
 
 export type SfiMessageId = Id<'SfiMessage'>

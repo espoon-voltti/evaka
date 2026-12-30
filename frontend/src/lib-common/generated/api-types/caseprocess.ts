@@ -99,11 +99,10 @@ export interface DocumentVersion {
 */
 export interface ProcessMetadata {
   businessId: string
-  primaryDocument: DocumentMetadata
+  documents: DocumentMetadata[]
   process: CaseProcess
   processName: string | null
   processType: ProcessType | null
-  secondaryDocuments: DocumentMetadata[]
 }
 
 /**
@@ -185,9 +184,8 @@ export function deserializeJsonDocumentVersion(json: JsonOf<DocumentVersion>): D
 export function deserializeJsonProcessMetadata(json: JsonOf<ProcessMetadata>): ProcessMetadata {
   return {
     ...json,
-    primaryDocument: deserializeJsonDocumentMetadata(json.primaryDocument),
-    process: deserializeJsonCaseProcess(json.process),
-    secondaryDocuments: json.secondaryDocuments.map(e => deserializeJsonDocumentMetadata(e))
+    documents: json.documents.map(e => deserializeJsonDocumentMetadata(e)),
+    process: deserializeJsonCaseProcess(json.process)
   }
 }
 

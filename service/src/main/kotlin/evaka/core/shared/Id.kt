@@ -52,9 +52,13 @@ sealed interface DatabaseTable {
 
     sealed class ChildDocument : DatabaseTable
 
+    sealed class ChildDocumentAttachment : DatabaseTable
+
     sealed class ChildDocumentDecision : DatabaseTable
 
     sealed class ChildDocumentPublishedVersion : DatabaseTable
+
+    sealed class ChildDocumentPublishedVersionAttachment : DatabaseTable
 
     sealed class ChildImage : DatabaseTable
 
@@ -83,6 +87,8 @@ sealed interface DatabaseTable {
     sealed class DecisionGenericReasoning : DatabaseTable
 
     sealed class DecisionIndividualReasoning : DatabaseTable
+
+    sealed class DocumentProcess : DatabaseTable
 
     sealed class DocumentTemplate : DatabaseTable
 
@@ -257,9 +263,14 @@ typealias ChildDailyNoteId = Id<DatabaseTable.ChildDailyNote>
 
 typealias ChildDocumentId = Id<DatabaseTable.ChildDocument>
 
+typealias ChildDocumentAttachmentId = Id<DatabaseTable.ChildDocumentAttachment>
+
 typealias ChildDocumentDecisionId = Id<DatabaseTable.ChildDocumentDecision>
 
 typealias ChildDocumentPublishedVersionId = Id<DatabaseTable.ChildDocumentPublishedVersion>
+
+typealias ChildDocumentPublishedVersionAttachmentId =
+    Id<DatabaseTable.ChildDocumentPublishedVersionAttachment>
 
 typealias ChildId = Id<DatabaseTable.Person>
 
@@ -288,6 +299,8 @@ typealias DecisionId = Id<DatabaseTable.Decision>
 typealias DecisionGenericReasoningId = Id<DatabaseTable.DecisionGenericReasoning>
 
 typealias DecisionIndividualReasoningId = Id<DatabaseTable.DecisionIndividualReasoning>
+
+typealias DocumentProcessId = Id<DatabaseTable.DocumentProcess>
 
 typealias DocumentTemplateId = Id<DatabaseTable.DocumentTemplate>
 

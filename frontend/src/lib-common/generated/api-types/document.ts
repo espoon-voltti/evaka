@@ -5,10 +5,14 @@
 // GENERATED FILE: no manual modifications
 
 import type { Action } from '../action'
+import type { CaseProcessId } from './shared'
+import type { CaseProcessState } from './caseprocess'
 import type { ChildDocumentDecisionId } from './shared'
 import type { ChildDocumentId } from './shared'
+import type { ChildDocumentPublishedVersionId } from './shared'
 import DateRange from '../../date-range'
 import type { DocumentConfidentiality } from './caseprocess'
+import type { DocumentProcessId } from './shared'
 import type { DocumentTemplateId } from './shared'
 import type { EmployeeId } from './shared'
 import type { EvakaUser } from './user'
@@ -118,6 +122,18 @@ export type AnsweredQuestion = AnsweredQuestion.CheckboxAnswer | AnsweredQuestio
 
 
 /**
+* Generated from evaka.core.document.childdocument.CaseDocumentTemplateOption
+*/
+export interface CaseDocumentTemplateOption {
+  joinsCaseId: CaseProcessId | null
+  processId: DocumentProcessId
+  processName: string
+  templateId: DocumentTemplateId
+  templateName: string
+  type: ChildDocumentType
+}
+
+/**
 * Generated from evaka.core.document.childdocument.CheckboxGroupAnswerContent
 */
 export interface CheckboxGroupAnswerContent {
@@ -145,9 +161,84 @@ export interface ChildBasics {
 }
 
 /**
+* Generated from evaka.core.document.childdocument.ChildDocumentAttachment
+*/
+export interface ChildDocumentAttachment {
+  attachedDocumentHasUnpublishedChanges: boolean
+  attachedDocumentId: ChildDocumentId
+  pdfAvailable: boolean
+  publishedAt: HelsinkiDateTime
+  templateName: string
+  type: ChildDocumentType
+  versionId: ChildDocumentPublishedVersionId
+  versionNumber: number
+}
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentAttachmentCandidate
+*/
+export interface ChildDocumentAttachmentCandidate {
+  hasUnpublishedChanges: boolean
+  id: ChildDocumentId
+  publishedAt: HelsinkiDateTime
+  templateName: string
+  type: ChildDocumentType
+}
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentController.ChildDocumentAttachmentRequest
+*/
+export interface ChildDocumentAttachmentRequest {
+  attachedDocumentId: ChildDocumentId
+}
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentAttachmentWithPermission
+*/
+export interface ChildDocumentAttachmentWithPermission {
+  canDownload: boolean
+  data: ChildDocumentAttachment
+}
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentCase
+*/
+export interface ChildDocumentCase {
+  canClose: boolean
+  canIncludeDecision: boolean
+  caseIdentifier: string
+  childId: PersonId
+  closed: boolean
+  id: CaseProcessId
+  processId: DocumentProcessId | null
+  processName: string | null
+  state: CaseProcessState
+}
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentCaseProcess
+*/
+export interface ChildDocumentCaseProcess {
+  caseIdentifier: string
+  closed: boolean
+}
+
+/**
+* Generated from evaka.core.document.childdocument.ChildDocumentCitizenAttachment
+*/
+export interface ChildDocumentCitizenAttachment {
+  attachedDocumentId: ChildDocumentId
+  publishedAt: HelsinkiDateTime
+  templateName: string
+  versionId: ChildDocumentPublishedVersionId
+  versionNumber: number
+}
+
+/**
 * Generated from evaka.core.document.childdocument.ChildDocumentCitizenDetails
 */
 export interface ChildDocumentCitizenDetails {
+  attachments: ChildDocumentCitizenAttachment[]
   child: ChildBasics
   content: DocumentContent
   decision: ChildDocumentDecision | null
@@ -208,6 +299,7 @@ export type ChildDocumentDecisionStatus =
 */
 export interface ChildDocumentDetails {
   archivedAt: HelsinkiDateTime | null
+  casePrimary: boolean
   child: ChildBasics
   content: DocumentContent
   contentVersion: number
@@ -241,8 +333,10 @@ export type ChildDocumentOrDecisionStatus =
 export interface ChildDocumentSummary {
   answeredAt: HelsinkiDateTime | null
   answeredBy: EvakaUser | null
+  caseProcessId: CaseProcessId | null
   childFirstName: string
   childLastName: string
+  createdAt: HelsinkiDateTime
   decision: ChildDocumentDecision | null
   decisionMaker: EvakaUser | null
   id: ChildDocumentId
@@ -260,6 +354,7 @@ export interface ChildDocumentSummary {
 * Generated from evaka.core.document.childdocument.ChildDocumentController.ChildDocumentSummaryWithPermittedActions
 */
 export interface ChildDocumentSummaryWithPermittedActions {
+  attachments: ChildDocumentAttachmentWithPermission[]
   data: ChildDocumentSummary
   permittedActions: Action.ChildDocument[]
 }
@@ -279,6 +374,7 @@ export const childDocumentTypes = [
   'LEOPS',
   'CITIZEN_BASIC',
   'OTHER_DECISION',
+  'HEARING_INVITATION',
   'OTHER'
 ] as const
 
@@ -288,6 +384,7 @@ export type ChildDocumentType = typeof childDocumentTypes[number]
 * Generated from evaka.core.document.childdocument.ChildDocumentWithPermittedActions
 */
 export interface ChildDocumentWithPermittedActions {
+  caseProcess: ChildDocumentCaseProcess | null
   data: ChildDocumentDetails
   permittedActions: Action.ChildDocument[]
 }
@@ -334,6 +431,31 @@ export interface DocumentLockResponse {
 }
 
 /**
+* Generated from evaka.core.document.DocumentProcess
+*/
+export interface DocumentProcess {
+  archiveDurationMonths: number
+  archiveExternally: boolean
+  id: DocumentProcessId
+  language: UiLanguage
+  name: string
+  placementTypes: PlacementType[]
+  processDefinitionNumber: string
+}
+
+/**
+* Generated from evaka.core.document.DocumentProcessRequest
+*/
+export interface DocumentProcessRequest {
+  archiveDurationMonths: number
+  archiveExternally: boolean
+  language: UiLanguage
+  name: string
+  placementTypes: PlacementType[]
+  processDefinitionNumber: string
+}
+
+/**
 * Generated from evaka.core.document.childdocument.DocumentStatus
 */
 export type DocumentStatus =
@@ -349,6 +471,8 @@ export type DocumentStatus =
 export interface DocumentTemplate {
   archiveDurationMonths: number | null
   archiveExternally: boolean
+  attachmentsAllowed: boolean
+  confidential: boolean
   confidentiality: DocumentConfidentiality | null
   content: DocumentTemplateContent
   deletionRetentionBasis: DocumentDeletionBasis
@@ -359,66 +483,51 @@ export interface DocumentTemplate {
   legalBasis: string
   name: string
   placementTypes: PlacementType[]
+  process: DocumentTemplateProcess | null
   processDefinitionNumber: string | null
   published: boolean
   type: ChildDocumentType
   validity: DateRange
 }
 
-
-export namespace DocumentTemplateBasicsRequest {
-  /**
-  * Generated from evaka.core.document.DocumentTemplateBasicsRequest.ArchivedExternally
-  */
-  export interface ArchivedExternally {
-    templateType: 'ARCHIVED_EXTERNALLY'
-    archiveDurationMonths: number
-    archiveExternally: boolean
-    confidentiality: DocumentConfidentiality | null
-    deletionRetentionBasis: DocumentDeletionBasis
-    deletionRetentionDays: number
-    endDecisionWhenUnitChanges: boolean | null
-    language: UiLanguage
-    legalBasis: string
-    name: string
-    placementTypes: PlacementType[]
-    processDefinitionNumber: string
-    type: ChildDocumentType
-    validity: DateRange
-  }
-
-  /**
-  * Generated from evaka.core.document.DocumentTemplateBasicsRequest.Regular
-  */
-  export interface Regular {
-    templateType: 'REGULAR'
-    archiveDurationMonths: number | null
-    archiveExternally: boolean
-    confidentiality: DocumentConfidentiality | null
-    deletionRetentionBasis: DocumentDeletionBasis
-    deletionRetentionDays: number
-    endDecisionWhenUnitChanges: boolean | null
-    language: UiLanguage
-    legalBasis: string
-    name: string
-    placementTypes: PlacementType[]
-    processDefinitionNumber: string | null
-    type: ChildDocumentType
-    validity: DateRange
-  }
-}
-
 /**
 * Generated from evaka.core.document.DocumentTemplateBasicsRequest
 */
-export type DocumentTemplateBasicsRequest = DocumentTemplateBasicsRequest.ArchivedExternally | DocumentTemplateBasicsRequest.Regular
-
+export interface DocumentTemplateBasicsRequest {
+  attachmentsAllowed: boolean
+  caseHandling: TemplateCaseHandling
+  confidential: boolean
+  confidentiality: DocumentConfidentiality | null
+  deletionRetentionBasis: DocumentDeletionBasis
+  deletionRetentionDays: number
+  endDecisionWhenUnitChanges: boolean | null
+  legalBasis: string
+  name: string
+  type: ChildDocumentType
+  validity: DateRange
+}
 
 /**
 * Generated from evaka.core.document.DocumentTemplateContent
 */
 export interface DocumentTemplateContent {
   sections: Section[]
+}
+
+/**
+* Generated from evaka.core.document.DocumentTemplateImportRequest
+*/
+export interface DocumentTemplateImportRequest {
+  basics: DocumentTemplateBasicsRequest
+  content: DocumentTemplateContent
+}
+
+/**
+* Generated from evaka.core.document.DocumentTemplateProcess
+*/
+export interface DocumentTemplateProcess {
+  id: DocumentProcessId
+  name: string
 }
 
 /**
@@ -430,6 +539,7 @@ export interface DocumentTemplateSummary {
   language: UiLanguage
   name: string
   placementTypes: PlacementType[]
+  process: DocumentTemplateProcess | null
   published: boolean
   type: ChildDocumentType
   validity: DateRange
@@ -450,6 +560,8 @@ export interface DocumentWriteLock {
 export interface ExportedDocumentTemplate {
   archiveDurationMonths: number | null
   archiveExternally: boolean
+  attachmentsAllowed: boolean
+  confidential: boolean
   confidentiality: DocumentConfidentiality | null
   content: DocumentTemplateContent
   deletionRetentionBasis: DocumentDeletionBasis
@@ -596,6 +708,32 @@ export interface StatusChangeRequest {
   newStatus: DocumentStatus
 }
 
+
+export namespace TemplateCaseHandling {
+  /**
+  * Generated from evaka.core.document.TemplateCaseHandling.InProcess
+  */
+  export interface InProcess {
+    type: 'IN_PROCESS'
+    processId: DocumentProcessId
+  }
+
+  /**
+  * Generated from evaka.core.document.TemplateCaseHandling.NoCase
+  */
+  export interface NoCase {
+    type: 'NO_CASE'
+    language: UiLanguage
+    placementTypes: PlacementType[]
+  }
+}
+
+/**
+* Generated from evaka.core.document.TemplateCaseHandling
+*/
+export type TemplateCaseHandling = TemplateCaseHandling.InProcess | TemplateCaseHandling.NoCase
+
+
 /**
 * Generated from evaka.core.document.childdocument.ChildDocumentController.UpdateChildDocumentContentRequest
 */
@@ -666,9 +804,42 @@ export function deserializeJsonChildBasics(json: JsonOf<ChildBasics>): ChildBasi
 }
 
 
+export function deserializeJsonChildDocumentAttachment(json: JsonOf<ChildDocumentAttachment>): ChildDocumentAttachment {
+  return {
+    ...json,
+    publishedAt: HelsinkiDateTime.parseIso(json.publishedAt)
+  }
+}
+
+
+export function deserializeJsonChildDocumentAttachmentCandidate(json: JsonOf<ChildDocumentAttachmentCandidate>): ChildDocumentAttachmentCandidate {
+  return {
+    ...json,
+    publishedAt: HelsinkiDateTime.parseIso(json.publishedAt)
+  }
+}
+
+
+export function deserializeJsonChildDocumentAttachmentWithPermission(json: JsonOf<ChildDocumentAttachmentWithPermission>): ChildDocumentAttachmentWithPermission {
+  return {
+    ...json,
+    data: deserializeJsonChildDocumentAttachment(json.data)
+  }
+}
+
+
+export function deserializeJsonChildDocumentCitizenAttachment(json: JsonOf<ChildDocumentCitizenAttachment>): ChildDocumentCitizenAttachment {
+  return {
+    ...json,
+    publishedAt: HelsinkiDateTime.parseIso(json.publishedAt)
+  }
+}
+
+
 export function deserializeJsonChildDocumentCitizenDetails(json: JsonOf<ChildDocumentCitizenDetails>): ChildDocumentCitizenDetails {
   return {
     ...json,
+    attachments: json.attachments.map(e => deserializeJsonChildDocumentCitizenAttachment(e)),
     child: deserializeJsonChildBasics(json.child),
     content: deserializeJsonDocumentContent(json.content),
     decision: (json.decision != null) ? deserializeJsonChildDocumentDecision(json.decision) : null,
@@ -717,6 +888,7 @@ export function deserializeJsonChildDocumentSummary(json: JsonOf<ChildDocumentSu
   return {
     ...json,
     answeredAt: (json.answeredAt != null) ? HelsinkiDateTime.parseIso(json.answeredAt) : null,
+    createdAt: HelsinkiDateTime.parseIso(json.createdAt),
     decision: (json.decision != null) ? deserializeJsonChildDocumentDecision(json.decision) : null,
     modifiedAt: HelsinkiDateTime.parseIso(json.modifiedAt),
     publishedAt: (json.publishedAt != null) ? HelsinkiDateTime.parseIso(json.publishedAt) : null
@@ -727,6 +899,7 @@ export function deserializeJsonChildDocumentSummary(json: JsonOf<ChildDocumentSu
 export function deserializeJsonChildDocumentSummaryWithPermittedActions(json: JsonOf<ChildDocumentSummaryWithPermittedActions>): ChildDocumentSummaryWithPermittedActions {
   return {
     ...json,
+    attachments: json.attachments.map(e => deserializeJsonChildDocumentAttachmentWithPermission(e)),
     data: deserializeJsonChildDocumentSummary(json.data)
   }
 }
@@ -772,25 +945,18 @@ export function deserializeJsonDocumentTemplate(json: JsonOf<DocumentTemplate>):
 }
 
 
-
-export function deserializeJsonDocumentTemplateBasicsRequestArchivedExternally(json: JsonOf<DocumentTemplateBasicsRequest.ArchivedExternally>): DocumentTemplateBasicsRequest.ArchivedExternally {
-  return {
-    ...json,
-    validity: DateRange.parseJson(json.validity)
-  }
-}
-
-export function deserializeJsonDocumentTemplateBasicsRequestRegular(json: JsonOf<DocumentTemplateBasicsRequest.Regular>): DocumentTemplateBasicsRequest.Regular {
-  return {
-    ...json,
-    validity: DateRange.parseJson(json.validity)
-  }
-}
 export function deserializeJsonDocumentTemplateBasicsRequest(json: JsonOf<DocumentTemplateBasicsRequest>): DocumentTemplateBasicsRequest {
-  switch (json.templateType) {
-    case 'ARCHIVED_EXTERNALLY': return deserializeJsonDocumentTemplateBasicsRequestArchivedExternally(json)
-    case 'REGULAR': return deserializeJsonDocumentTemplateBasicsRequestRegular(json)
-    default: return json
+  return {
+    ...json,
+    validity: DateRange.parseJson(json.validity)
+  }
+}
+
+
+export function deserializeJsonDocumentTemplateImportRequest(json: JsonOf<DocumentTemplateImportRequest>): DocumentTemplateImportRequest {
+  return {
+    ...json,
+    basics: deserializeJsonDocumentTemplateBasicsRequest(json.basics)
   }
 }
 

@@ -33,7 +33,9 @@ export class DocumentTemplatesListPage {
   }
 
   async openTemplate(name: string) {
-    await this.page.find('a', { hasText: name }).click()
+    await this.page
+      .find('[data-qa="template-row"] a', { hasText: name })
+      .click()
   }
 
   async openCreateModal(): Promise<TemplateModal> {

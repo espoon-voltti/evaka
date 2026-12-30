@@ -248,6 +248,7 @@ CREATE TYPE public.document_template_type AS ENUM (
     'LEOPS',
     'CITIZEN_BASIC',
     'OTHER_DECISION',
+    'HEARING_INVITATION',
     'OTHER',
     'MIGRATED_DAYCARE_ASSISTANCE_NEED_DECISION',
     'MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION'
@@ -1674,13 +1675,14 @@ CREATE FUNCTION public.trigger_prevent_unarchived_document_deletion() RETURNS tr
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    -- Check if the document template requires external archiving,
+    -- Check if the document's process requires external archiving,
     -- the document hasn't been archived yet, and the status is not DRAFT
     IF EXISTS (
-        SELECT 1 
-        FROM document_template dt 
-        WHERE dt.id = OLD.template_id 
-        AND dt.archive_externally = true 
+        SELECT 1
+        FROM document_template dt
+        JOIN document_process dp ON dp.id = dt.process_id
+        WHERE dt.id = OLD.template_id
+        AND dp.archive_externally = true
         AND OLD.archived_at IS NULL
         AND OLD.status != 'DRAFT'
     ) THEN
@@ -1972,7 +1974,8 @@ CREATE TABLE public.case_process (
     organization text CONSTRAINT archived_process_organization_not_null NOT NULL,
     archive_duration_months smallint CONSTRAINT archived_process_archive_duration_months_not_null NOT NULL,
     migrated boolean CONSTRAINT archived_process_migrated_not_null NOT NULL,
-    case_identifier text GENERATED ALWAYS AS (((((number || '/'::text) || process_definition_number) || '/'::text) || year)) STORED
+    case_identifier text GENERATED ALWAYS AS (((((number || '/'::text) || process_definition_number) || '/'::text) || year)) STORED,
+    document_process_id uuid
 );
 
 -- Name: archived_process; Type: VIEW; Schema: public
@@ -2351,9 +2354,11 @@ CREATE TABLE public.child_document (
     updated timestamp with time zone GENERATED ALWAYS AS (updated_at) STORED,
     status_modified_at timestamp with time zone NOT NULL,
     content_version integer DEFAULT 0 NOT NULL,
+    case_primary boolean NOT NULL,
     CONSTRAINT answerable_document CHECK (((type = 'CITIZEN_BASIC'::public.document_template_type) OR ((answered_at IS NULL) AND (answered_by IS NULL)))),
     CONSTRAINT answered_consistency CHECK (((answered_at IS NULL) = (answered_by IS NULL))),
     CONSTRAINT archived_documents_must_be_completed CHECK (((archived_at IS NULL) OR (status = 'COMPLETED'::public.child_document_status))),
+    CONSTRAINT "check$case_primary_only_in_case" CHECK (((NOT case_primary) OR (process_id IS NOT NULL))),
     CONSTRAINT decision_consistency CHECK (((decision_id IS NOT NULL) = ((status = 'COMPLETED'::public.child_document_status) AND (type = ANY (ARRAY['OTHER_DECISION'::public.document_template_type, 'MIGRATED_DAYCARE_ASSISTANCE_NEED_DECISION'::public.document_template_type, 'MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION'::public.document_template_type]))))),
     CONSTRAINT decision_maker_consistency CHECK (
 CASE
@@ -2374,9 +2379,21 @@ CASE
     WHEN (type = 'LEOPS'::public.document_template_type) THEN (status = ANY (ARRAY['DRAFT'::public.child_document_status, 'PREPARED'::public.child_document_status, 'COMPLETED'::public.child_document_status]))
     WHEN (type = 'CITIZEN_BASIC'::public.document_template_type) THEN (status = ANY (ARRAY['DRAFT'::public.child_document_status, 'CITIZEN_DRAFT'::public.child_document_status, 'COMPLETED'::public.child_document_status]))
     WHEN (type = 'OTHER_DECISION'::public.document_template_type) THEN (status = ANY (ARRAY['DRAFT'::public.child_document_status, 'DECISION_PROPOSAL'::public.child_document_status, 'COMPLETED'::public.child_document_status]))
+    WHEN (type = 'HEARING_INVITATION'::public.document_template_type) THEN (status = ANY (ARRAY['DRAFT'::public.child_document_status, 'COMPLETED'::public.child_document_status]))
     WHEN (type = 'OTHER'::public.document_template_type) THEN (status = ANY (ARRAY['DRAFT'::public.child_document_status, 'COMPLETED'::public.child_document_status]))
     ELSE NULL::boolean
 END)
+);
+
+-- Name: child_document_attachment; Type: TABLE; Schema: public
+
+CREATE TABLE public.child_document_attachment (
+    id uuid DEFAULT ext.uuid_generate_v1mc() NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    created_by uuid NOT NULL,
+    document_id uuid NOT NULL,
+    attached_document_id uuid NOT NULL,
+    CONSTRAINT "check$attachment_not_document_itself" CHECK ((attached_document_id <> document_id))
 );
 
 -- Name: child_document_decision_number_seq; Type: SEQUENCE; Schema: public
@@ -2460,6 +2477,14 @@ CREATE VIEW public.child_document_latest_published_version AS
    FROM (public.child_document_published_version v
      JOIN public.evaka_user u ON ((v.created_by = u.id)))
   ORDER BY v.child_document_id, v.version_number DESC;
+
+-- Name: child_document_published_version_attachment; Type: TABLE; Schema: public
+
+CREATE TABLE public.child_document_published_version_attachment (
+    id uuid DEFAULT ext.uuid_generate_v1mc() NOT NULL,
+    published_version_id uuid CONSTRAINT child_document_published_version__published_version_id_not_null NOT NULL,
+    attached_version_id uuid CONSTRAINT child_document_published_version_a_attached_version_id_not_null NOT NULL
+);
 
 -- Name: child_document_read; Type: TABLE; Schema: public
 
@@ -2755,6 +2780,22 @@ CREATE TABLE public.decision_reasoning_individual_selection (
     created_by uuid NOT NULL
 );
 
+-- Name: document_process; Type: TABLE; Schema: public
+
+CREATE TABLE public.document_process (
+    id uuid DEFAULT ext.uuid_generate_v1mc() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    name text NOT NULL,
+    language public.ui_language NOT NULL,
+    process_definition_number text NOT NULL,
+    archive_duration_months smallint NOT NULL,
+    placement_types public.placement_type[] NOT NULL,
+    archive_externally boolean NOT NULL,
+    CONSTRAINT "check$archive_duration_months_positive" CHECK ((archive_duration_months > 0)),
+    CONSTRAINT "check$process_definition_number_not_blank" CHECK ((TRIM(BOTH FROM process_definition_number) <> ''::text))
+);
+
 -- Name: document_template; Type: TABLE; Schema: public
 
 CREATE TABLE public.document_template (
@@ -2763,31 +2804,27 @@ CREATE TABLE public.document_template (
     updated_at timestamp with time zone DEFAULT now() CONSTRAINT document_template_updated_not_null NOT NULL,
     name text NOT NULL,
     type public.document_template_type NOT NULL,
-    language public.ui_language NOT NULL,
+    language public.ui_language,
     confidential boolean NOT NULL,
     legal_basis text NOT NULL,
     validity daterange NOT NULL,
     published boolean DEFAULT false NOT NULL,
     content jsonb NOT NULL,
-    process_definition_number text,
-    archive_duration_months smallint,
-    placement_types public.placement_type[] NOT NULL,
+    placement_types public.placement_type[],
     confidentiality_duration_years smallint,
     confidentiality_basis text,
-    archive_externally boolean NOT NULL,
     end_decision_when_unit_changes boolean,
     created timestamp with time zone GENERATED ALWAYS AS (created_at) STORED,
     updated timestamp with time zone GENERATED ALWAYS AS (updated_at) STORED,
     deletion_retention_days integer NOT NULL,
     deletion_retention_basis public.document_deletion_basis NOT NULL,
-    CONSTRAINT "check$archive_duration_months_positive" CHECK (((archive_duration_months IS NULL) OR (archive_duration_months > 0))),
-    CONSTRAINT "check$archive_externally_requires_metadata" CHECK (((NOT archive_externally) OR ((process_definition_number IS NOT NULL) AND (archive_duration_months IS NOT NULL)))),
-    CONSTRAINT "check$archive_fields_nullability" CHECK (((process_definition_number IS NOT NULL) = (archive_duration_months IS NOT NULL))),
+    process_id uuid,
+    attachments_allowed boolean DEFAULT false NOT NULL,
+    CONSTRAINT "check$confidentiality_metadata" CHECK (((NOT confidential) OR (process_id IS NULL) OR ((confidentiality_duration_years IS NOT NULL) AND (confidentiality_basis IS NOT NULL)))),
     CONSTRAINT "check$deletion_retention_days_positive" CHECK ((deletion_retention_days > 0)),
-    CONSTRAINT "check$process_definition_number_not_blank" CHECK ((process_definition_number <> ''::text)),
+    CONSTRAINT "check$plain_template_settings" CHECK ((((process_id IS NULL) = (language IS NOT NULL)) AND ((process_id IS NULL) = (placement_types IS NOT NULL)))),
     CONSTRAINT "check$validity" CHECK ((NOT lower_inf(validity))),
-    CONSTRAINT decision_config CHECK (((type = ANY (ARRAY['OTHER_DECISION'::public.document_template_type, 'MIGRATED_DAYCARE_ASSISTANCE_NEED_DECISION'::public.document_template_type, 'MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION'::public.document_template_type])) = (end_decision_when_unit_changes IS NOT NULL))),
-    CONSTRAINT document_template_confidentiality_check CHECK (((confidential = false) OR ((confidentiality_duration_years IS NOT NULL) AND (confidentiality_basis IS NOT NULL))))
+    CONSTRAINT decision_config CHECK (((type = ANY (ARRAY['OTHER_DECISION'::public.document_template_type, 'MIGRATED_DAYCARE_ASSISTANCE_NEED_DECISION'::public.document_template_type, 'MIGRATED_PRESCHOOL_ASSISTANCE_NEED_DECISION'::public.document_template_type])) = (end_decision_when_unit_changes IS NOT NULL)))
 );
 
 -- Name: dvv_modification_token; Type: TABLE; Schema: public
@@ -4420,6 +4457,11 @@ ALTER TABLE ONLY public.child_attendance
 ALTER TABLE ONLY public.child_attendance
     ADD CONSTRAINT child_attendance_pkey PRIMARY KEY (id);
 
+-- Name: child_document_attachment child_document_attachment_pkey; Type: CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.child_document_attachment
+    ADD CONSTRAINT child_document_attachment_pkey PRIMARY KEY (id);
+
 -- Name: child_document_decision child_document_decision_pkey; Type: CONSTRAINT; Schema: public
 
 ALTER TABLE ONLY public.child_document_decision
@@ -4429,6 +4471,11 @@ ALTER TABLE ONLY public.child_document_decision
 
 ALTER TABLE ONLY public.child_document
     ADD CONSTRAINT child_document_pkey PRIMARY KEY (id);
+
+-- Name: child_document_published_version_attachment child_document_published_version_attachment_pkey; Type: CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.child_document_published_version_attachment
+    ADD CONSTRAINT child_document_published_version_attachment_pkey PRIMARY KEY (id);
 
 -- Name: child_document_published_version child_document_published_version_pkey; Type: CONSTRAINT; Schema: public
 
@@ -4539,6 +4586,11 @@ ALTER TABLE ONLY public.decision_reasoning_individual
 
 ALTER TABLE ONLY public.decision_reasoning_individual_selection
     ADD CONSTRAINT decision_reasoning_individual_selection_pkey PRIMARY KEY (decision_id, reasoning_id);
+
+-- Name: document_process document_process_pkey; Type: CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.document_process
+    ADD CONSTRAINT document_process_pkey PRIMARY KEY (id);
 
 -- Name: document_template document_template_pkey; Type: CONSTRAINT; Schema: public
 
@@ -5408,6 +5460,10 @@ CREATE INDEX "fk$calendar_event_created_by" ON public.calendar_event USING btree
 
 CREATE INDEX "fk$calendar_event_modified_by" ON public.calendar_event USING btree (modified_by);
 
+-- Name: fk$case_process_document_process_id; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$case_process_document_process_id" ON public.case_process USING btree (document_process_id);
+
 -- Name: fk$case_process_history_entered_by; Type: INDEX; Schema: public
 
 CREATE INDEX "fk$case_process_history_entered_by" ON public.case_process_history USING btree (entered_by);
@@ -5435,6 +5491,14 @@ CREATE INDEX "fk$child_attendance_modified_by" ON public.child_attendance USING 
 -- Name: fk$child_document_answered_by; Type: INDEX; Schema: public
 
 CREATE INDEX "fk$child_document_answered_by" ON public.child_document USING btree (answered_by);
+
+-- Name: fk$child_document_attachment_attached_document_id; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$child_document_attachment_attached_document_id" ON public.child_document_attachment USING btree (attached_document_id);
+
+-- Name: fk$child_document_attachment_created_by; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$child_document_attachment_created_by" ON public.child_document_attachment USING btree (created_by);
 
 -- Name: fk$child_document_content_locked_by; Type: INDEX; Schema: public
 
@@ -5467,6 +5531,10 @@ CREATE INDEX "fk$child_document_process_id" ON public.child_document USING btree
 -- Name: fk$child_document_published_by; Type: INDEX; Schema: public
 
 CREATE INDEX "fk$child_document_published_by" ON public.child_document USING btree (deprecated_published_by);
+
+-- Name: fk$child_document_published_version_attachment_attached_version; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$child_document_published_version_attachment_attached_version" ON public.child_document_published_version_attachment USING btree (attached_version_id);
 
 -- Name: fk$child_document_published_version_created_by; Type: INDEX; Schema: public
 
@@ -5507,6 +5575,10 @@ CREATE INDEX "fk$decision_reasoning_individual_selection_reasoning_id" ON public
 -- Name: fk$decision_resolved_by; Type: INDEX; Schema: public
 
 CREATE INDEX "fk$decision_resolved_by" ON public.decision USING btree (resolved_by) WHERE (resolved_by IS NOT NULL);
+
+-- Name: fk$document_template_process_id; Type: INDEX; Schema: public
+
+CREATE INDEX "fk$document_template_process_id" ON public.document_template USING btree (process_id);
 
 -- Name: fk$fee_decision_process_id; Type: INDEX; Schema: public
 
@@ -6612,9 +6684,25 @@ CREATE UNIQUE INDEX "uniq$child_attendance_active" ON public.child_attendance US
 
 CREATE UNIQUE INDEX "uniq$child_daily_note_child_id" ON public.child_daily_note USING btree (child_id);
 
+-- Name: uniq$child_document_attachment_document_attached_document; Type: INDEX; Schema: public
+
+CREATE UNIQUE INDEX "uniq$child_document_attachment_document_attached_document" ON public.child_document_attachment USING btree (document_id, attached_document_id);
+
+-- Name: uniq$child_document_case_primary; Type: INDEX; Schema: public
+
+CREATE UNIQUE INDEX "uniq$child_document_case_primary" ON public.child_document USING btree (process_id) WHERE case_primary;
+
+-- Name: uniq$child_document_case_unfinished; Type: INDEX; Schema: public
+
+CREATE UNIQUE INDEX "uniq$child_document_case_unfinished" ON public.child_document USING btree (process_id) WHERE (status <> 'COMPLETED'::public.child_document_status);
+
 -- Name: uniq$child_document_decision_id; Type: INDEX; Schema: public
 
 CREATE UNIQUE INDEX "uniq$child_document_decision_id" ON public.child_document USING btree (decision_id) WHERE (decision_id IS NOT NULL);
+
+-- Name: uniq$child_document_published_version_attachment_versions; Type: INDEX; Schema: public
+
+CREATE UNIQUE INDEX "uniq$child_document_published_version_attachment_versions" ON public.child_document_published_version_attachment USING btree (published_version_id, attached_version_id);
 
 -- Name: uniq$child_images_child_id; Type: INDEX; Schema: public
 
@@ -6867,6 +6955,10 @@ CREATE TRIGGER set_timestamp BEFORE UPDATE ON public.decision_reasoning_generic 
 -- Name: decision_reasoning_individual set_timestamp; Type: TRIGGER; Schema: public
 
 CREATE TRIGGER set_timestamp BEFORE UPDATE ON public.decision_reasoning_individual FOR EACH ROW EXECUTE FUNCTION public.trigger_refresh_updated_at();
+
+-- Name: document_process set_timestamp; Type: TRIGGER; Schema: public
+
+CREATE TRIGGER set_timestamp BEFORE UPDATE ON public.document_process FOR EACH ROW EXECUTE FUNCTION public.trigger_refresh_updated_at();
 
 -- Name: document_template set_timestamp; Type: TRIGGER; Schema: public
 
@@ -7287,6 +7379,11 @@ ALTER TABLE ONLY public.calendar_event_time
 ALTER TABLE ONLY public.calendar_event_time
     ADD CONSTRAINT calendar_event_time_modified_by_fkey FOREIGN KEY (modified_by) REFERENCES public.evaka_user(id);
 
+-- Name: case_process case_process_document_process_id_fkey; Type: FK CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.case_process
+    ADD CONSTRAINT case_process_document_process_id_fkey FOREIGN KEY (document_process_id) REFERENCES public.document_process(id);
+
 -- Name: child_attendance child_attendance_arrived_added_by_fkey; Type: FK CONSTRAINT; Schema: public
 
 ALTER TABLE ONLY public.child_attendance
@@ -7326,6 +7423,21 @@ ALTER TABLE ONLY public.child_attendance
 
 ALTER TABLE ONLY public.child_document
     ADD CONSTRAINT child_document_answered_by_fkey FOREIGN KEY (answered_by) REFERENCES public.evaka_user(id);
+
+-- Name: child_document_attachment child_document_attachment_attached_document_id_fkey; Type: FK CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.child_document_attachment
+    ADD CONSTRAINT child_document_attachment_attached_document_id_fkey FOREIGN KEY (attached_document_id) REFERENCES public.child_document(id);
+
+-- Name: child_document_attachment child_document_attachment_created_by_fkey; Type: FK CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.child_document_attachment
+    ADD CONSTRAINT child_document_attachment_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.evaka_user(id);
+
+-- Name: child_document_attachment child_document_attachment_document_id_fkey; Type: FK CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.child_document_attachment
+    ADD CONSTRAINT child_document_attachment_document_id_fkey FOREIGN KEY (document_id) REFERENCES public.child_document(id);
 
 -- Name: child_document child_document_child_id_fkey; Type: FK CONSTRAINT; Schema: public
 
@@ -7375,12 +7487,22 @@ ALTER TABLE ONLY public.child_document
 -- Name: child_document child_document_process_id_fkey; Type: FK CONSTRAINT; Schema: public
 
 ALTER TABLE ONLY public.child_document
-    ADD CONSTRAINT child_document_process_id_fkey FOREIGN KEY (process_id) REFERENCES public.case_process(id) ON DELETE SET NULL;
+    ADD CONSTRAINT child_document_process_id_fkey FOREIGN KEY (process_id) REFERENCES public.case_process(id);
 
 -- Name: child_document child_document_published_by_fkey; Type: FK CONSTRAINT; Schema: public
 
 ALTER TABLE ONLY public.child_document
     ADD CONSTRAINT child_document_published_by_fkey FOREIGN KEY (deprecated_published_by) REFERENCES public.evaka_user(id);
+
+-- Name: child_document_published_version_attachment child_document_published_version_atta_published_version_id_fkey; Type: FK CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.child_document_published_version_attachment
+    ADD CONSTRAINT child_document_published_version_atta_published_version_id_fkey FOREIGN KEY (published_version_id) REFERENCES public.child_document_published_version(id);
+
+-- Name: child_document_published_version_attachment child_document_published_version_attac_attached_version_id_fkey; Type: FK CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.child_document_published_version_attachment
+    ADD CONSTRAINT child_document_published_version_attac_attached_version_id_fkey FOREIGN KEY (attached_version_id) REFERENCES public.child_document_published_version(id);
 
 -- Name: child_document_published_version child_document_published_version_child_document_id_fkey; Type: FK CONSTRAINT; Schema: public
 
@@ -7491,6 +7613,11 @@ ALTER TABLE ONLY public.decision_reasoning_individual_selection
 
 ALTER TABLE ONLY public.decision_reasoning_individual_selection
     ADD CONSTRAINT decision_reasoning_individual_selection_reasoning_id_fkey FOREIGN KEY (reasoning_id) REFERENCES public.decision_reasoning_individual(id);
+
+-- Name: document_template document_template_process_id_fkey; Type: FK CONSTRAINT; Schema: public
+
+ALTER TABLE ONLY public.document_template
+    ADD CONSTRAINT document_template_process_id_fkey FOREIGN KEY (process_id) REFERENCES public.document_process(id);
 
 -- Name: employee_pin employee_pin_user_id_fkey; Type: FK CONSTRAINT; Schema: public
 

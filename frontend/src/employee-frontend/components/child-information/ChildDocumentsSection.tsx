@@ -25,6 +25,10 @@ export default React.memo(function ChildDocumentsSection({ childId }: Props) {
     () => permittedActions.has('CREATE_CHILD_DECISION_DOCUMENT'),
     [permittedActions]
   )
+  const hasCloseCasePermission = useMemo(
+    () => permittedActions.has('CLOSE_CHILD_DOCUMENT_CASE'),
+    [permittedActions]
+  )
 
   return (
     <div>
@@ -33,6 +37,7 @@ export default React.memo(function ChildDocumentsSection({ childId }: Props) {
         hasCreateDecisionDocumentPermission={
           hasChildDecisionDocumentCreatePermission
         }
+        hasCloseCasePermission={hasCloseCasePermission}
         childId={childId}
       />
     </div>

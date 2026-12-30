@@ -131,10 +131,10 @@ JOIN mcp_test_data_batch b ON b.id = e.batch_id
         val count =
             tx.createUpdate { sql("DELETE FROM $table WHERE id = ${bind(id)}") }
                 .executeAndReturnCount()
-        externallyArchivedTemplate?.let { templateId ->
+        externallyArchivedTemplate?.let { processId ->
             tx.execute {
                 sql(
-                    "UPDATE document_template SET archive_externally = true WHERE id = ${bind(templateId)}",
+                    "UPDATE document_process SET archive_externally = true WHERE id = ${bind(processId)}",
                 )
             }
         }
@@ -142,16 +142,21 @@ JOIN mcp_test_data_batch b ON b.id = e.batch_id
     }
 
     /**
-     * A trigger refuses to delete a child document whose template is archived externally until the
-     * document has been archived. Test documents are never archived, so the template's flag is
-     * cleared for the duration of the delete. Returns the template id if the flag was cleared.
+     * A trigger refuses to delete a child document whose process is archived externally until the
+     * document has been archived. Test documents are never archived, so the process's flag is
+     * cleared for the duration of the delete. Returns the process id if the flag was cleared.
      */
     private fun suspendExternalArchiving(childDocumentId: UUID): UUID? =
         tx.createUpdate {
                 sql(
                     """
-UPDATE document_template SET archive_externally = false
-WHERE archive_externally AND id = (SELECT template_id FROM child_document WHERE id = ${bind(childDocumentId)})
+UPDATE document_process SET archive_externally = false
+WHERE archive_externally AND id = (
+    SELECT dt.process_id
+    FROM child_document cd
+    JOIN document_template dt ON dt.id = cd.template_id
+    WHERE cd.id = ${bind(childDocumentId)}
+)
 RETURNING id
 """,
                 )

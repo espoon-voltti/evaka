@@ -34,4 +34,5 @@ data class ChildDocumentCitizenDetails(
     @Nested("child") val child: ChildBasics,
     @Nested("template") val template: DocumentTemplate,
     @Nested("decision") val decision: ChildDocumentDecision? = null,
+    val attachments: List<ChildDocumentCitizenAttachment> = emptyList(),
 )

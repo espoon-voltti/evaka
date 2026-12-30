@@ -118,7 +118,7 @@ private fun selectLimitedEligibleDocumentIds(
             """
             -- upper is exclusive
             upper($it.validity) - interval '1 day' <= ${bind(clock.today().minusDays(schedule.documentPlanDelayDays)!!)}
-            AND $it.archive_externally = true
+            AND EXISTS (SELECT FROM document_process dp WHERE dp.id = $it.process_id AND dp.archive_externally)
             AND $it.type <> 'OTHER_DECISION'
         """,
         )
@@ -129,7 +129,7 @@ private fun selectLimitedEligibleDocumentIds(
             """
             -- must have no placements at all since delay days ago
             NOT EXISTS (select from placement pla where cd.child_id = pla.child_id AND pla.end_date > ${bind(clock.today().minusDays(schedule.documentDecisionDelayDays)!!)})
-            AND $it.archive_externally = true
+            AND EXISTS (SELECT FROM document_process dp WHERE dp.id = $it.process_id AND dp.archive_externally)
             AND $it.type = 'OTHER_DECISION'
         """,
         )

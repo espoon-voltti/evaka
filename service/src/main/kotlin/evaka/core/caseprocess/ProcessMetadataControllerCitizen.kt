@@ -105,8 +105,7 @@ class ProcessMetadataControllerCitizen(
                                 process = process,
                                 processName = "Varhaiskasvatuksen maksupäätös",
                                 processType = ProcessType.FEE_DECISION,
-                                primaryDocument = decisionDocument,
-                                secondaryDocuments = emptyList(),
+                                documents = listOf(decisionDocument),
                                 businessId = featureConfig.metadataBusinessId,
                             )
                             .redactForCitizen(),
@@ -157,8 +156,7 @@ class ProcessMetadataControllerCitizen(
                                 process = process,
                                 processName = "Varhaiskasvatuksen palvelusetelin arvopäätös",
                                 processType = ProcessType.VOUCHER_VALUE_DECISION,
-                                primaryDocument = decisionDocument,
-                                secondaryDocuments = emptyList(),
+                                documents = listOf(decisionDocument),
                                 businessId = featureConfig.metadataBusinessId,
                             )
                             .redactForCitizen(),

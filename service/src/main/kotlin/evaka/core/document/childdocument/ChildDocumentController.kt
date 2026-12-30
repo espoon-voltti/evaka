@@ -8,7 +8,9 @@ import evaka.core.Audit
 import evaka.core.AuditContext
 import evaka.core.EvakaEnv
 import evaka.core.caseprocess.CaseProcessState
-import evaka.core.caseprocess.deleteProcessByDocumentId
+import evaka.core.caseprocess.deleteOrphanedCaseProcesses
+import evaka.core.caseprocess.getCaseProcessByChildDocumentId
+import evaka.core.caseprocess.getChildDocumentCaseProcessId
 import evaka.core.caseprocess.insertCaseProcess
 import evaka.core.caseprocess.insertCaseProcessHistoryRow
 import evaka.core.caseprocess.updateDocumentCaseProcessHistory
@@ -22,8 +24,10 @@ import evaka.core.document.isTemplateApplicableToPlacement
 import evaka.core.employee.Employee
 import evaka.core.person.listPersonByDuplicateOf
 import evaka.core.placement.getPlacementsForChildDuring
+import evaka.core.shared.CaseProcessId
 import evaka.core.shared.ChildDocumentDecisionId
 import evaka.core.shared.ChildDocumentId
+import evaka.core.shared.ChildDocumentPublishedVersionId
 import evaka.core.shared.ChildId
 import evaka.core.shared.DocumentTemplateId
 import evaka.core.shared.EmployeeId
@@ -83,7 +87,8 @@ class ChildDocumentController(
                         body.childId,
                     )
 
-                    val template = getTemplate(tx, body, clock)
+                    val template =
+                        getTemplateForNewDocument(tx, body.childId, body.templateId, clock)
                     if (template.type.decision) {
                         throw BadRequest(
                             "Cannot create document. Template ${body.templateId} is for decision",
@@ -115,7 +120,8 @@ class ChildDocumentController(
                         body.childId,
                     )
 
-                    val template = getTemplate(tx, body, clock)
+                    val template =
+                        getTemplateForNewDocument(tx, body.childId, body.templateId, clock)
                     if (!template.type.decision) {
                         throw BadRequest(
                             "Cannot create decision. Template ${body.templateId} is not for decision",
@@ -129,6 +135,10 @@ class ChildDocumentController(
             .also { audit.log(Audit.ChildDocumentCreate, clock) }
     }
 
+    /**
+     * A document of a process template joins the child's open case of the process, or opens a new
+     * case when the child has none. A document of a plain template has no case.
+     */
     private fun createChildDocument(
         tx: Database.Transaction,
         user: AuthenticatedUser.Employee,
@@ -137,16 +147,29 @@ class ChildDocumentController(
         template: DocumentTemplate,
     ): ChildDocumentId {
         val now = clock.now()
-        val processId =
-            template.processDefinitionNumber?.let { processDefinitionNumber ->
-                // guaranteed to be not null when processDefinitionNumber is not null by db
-                // constraint
-                val archiveDurationMonths = template.archiveDurationMonths!!
-                tx.insertCaseProcess(
-                        processDefinitionNumber = processDefinitionNumber,
+        val process =
+            template.process
+                ?: return tx.insertChildDocument(
+                    childId = childId,
+                    templateId = template.id,
+                    now = now,
+                    userId = user.evakaUserId,
+                    processId = null,
+                    casePrimary = false,
+                )
+
+        tx.lockChildDocumentCases(childId)
+        val openCase = tx.getOpenChildDocumentCase(childId, process.id)
+        if (openCase != null && !openCase.acceptsDocuments)
+            throw Conflict("The child's open case of the process doesn't accept documents now")
+        val caseProcessId =
+            openCase?.id
+                ?: tx.insertCaseProcess(
+                        processDefinitionNumber = template.processDefinitionNumber!!,
                         year = now.year,
                         organization = featureConfig.archiveMetadataOrganization,
-                        archiveDurationMonths = archiveDurationMonths,
+                        archiveDurationMonths = template.archiveDurationMonths!!,
+                        documentProcessId = process.id,
                     )
                     .id
                     .also { processId ->
@@ -157,15 +180,124 @@ class ChildDocumentController(
                             userId = user.evakaUserId,
                         )
                     }
-            }
 
         return tx.insertChildDocument(
             childId = childId,
             templateId = template.id,
             now = now,
             userId = user.evakaUserId,
-            processId = processId,
+            processId = caseProcessId,
+            casePrimary = tx.isCasePrimaryType(process.id, template.type, now.toLocalDate()),
         )
+    }
+
+    @GetMapping("/cases")
+    fun getCases(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @RequestParam childId: PersonId,
+    ): List<ChildDocumentCase> {
+        val audit = AuditContext().add(childId)
+        return db.connect { dbc ->
+                dbc.read { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.Child.READ_CHILD_DOCUMENT,
+                        childId,
+                    )
+                    val duplicates =
+                        tx.listPersonByDuplicateOf(childId).also { duplicates ->
+                            audit.add(duplicates.map { it.id })
+                        }
+                    tx.getChildDocumentCases(
+                            listOf(ChildId(childId.raw)) + duplicates.map { ChildId(it.id.raw) },
+                        )
+                        .also { cases -> audit.add(cases.map { it.id }) }
+                }
+            }
+            .also { audit.log(Audit.ChildDocumentCasesRead, clock) }
+    }
+
+    /**
+     * Process templates the user can create a document from for the child now, each with the open
+     * case that the document would join
+     */
+    @GetMapping("/case-document-templates")
+    fun getCaseDocumentTemplateOptions(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @RequestParam childId: ChildId,
+    ): List<CaseDocumentTemplateOption> {
+        val audit = AuditContext().add(childId)
+        return db.connect { dbc ->
+                dbc.read { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.Child.READ_CHILD_DOCUMENT,
+                        childId,
+                    )
+                    val permittedActions =
+                        accessControl.getPermittedActions<ChildId, Action.Child>(
+                            tx,
+                            user,
+                            clock,
+                            childId,
+                        )
+                    val placement =
+                        tx.getCurrentOrNextPlacement(
+                            childId,
+                            clock.today(),
+                            CITIZEN_DOCUMENT_CREATION_DAYS_BEFORE_PLACEMENT,
+                        )
+                    tx.getCaseDocumentTemplateOptions(childId, placement, clock.today()).filter {
+                        if (it.type.decision)
+                            Action.Child.CREATE_CHILD_DECISION_DOCUMENT in permittedActions
+                        else Action.Child.CREATE_CHILD_DOCUMENT in permittedActions
+                    }
+                }
+            }
+            .also { options ->
+                audit.addMeta("count", options.size)
+                audit.log(Audit.ChildDocumentCaseTemplatesRead, clock)
+            }
+    }
+
+    @PostMapping("/cases/{caseId}/close")
+    fun closeCase(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @PathVariable caseId: CaseProcessId,
+    ) {
+        val audit = AuditContext().add(caseId)
+        db.connect { dbc ->
+                dbc.transaction { tx ->
+                    val case =
+                        tx.getChildDocumentCase(caseId) ?: throw NotFound("Case $caseId not found")
+                    audit.add(case.childId)
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.Child.CLOSE_CHILD_DOCUMENT_CASE,
+                        case.childId,
+                    )
+                    if (!case.canClose) throw BadRequest("The case can't be closed by hand now")
+                    tx.insertCaseProcessHistoryRow(
+                        processId = caseId,
+                        state = CaseProcessState.COMPLETED,
+                        now = clock.now(),
+                        userId = user.evakaUserId,
+                    )
+                }
+            }
+            .also { audit.log(Audit.ChildDocumentCaseClose, clock) }
     }
 
     @PutMapping
@@ -194,11 +326,12 @@ class ChildDocumentController(
                         throw BadRequest("Template ${body.templateId} not active")
                     if (!template.published)
                         throw BadRequest("Template ${body.templateId} not published")
-                    val sameTemplateAlreadyStarted =
-                        tx.getNonCompletedChildDocumentChildIds(template.id, body.childIds)
-                    if (sameTemplateAlreadyStarted.isNotEmpty()) {
+                    val alreadyStarted =
+                        template.process?.let { tx.getChildrenWithOpenCase(it.id, body.childIds) }
+                            ?: tx.getNonCompletedChildDocumentChildIds(template.id, body.childIds)
+                    if (alreadyStarted.isNotEmpty()) {
                         throw Conflict(
-                            "Children $sameTemplateAlreadyStarted already has incomplete document of the same template",
+                            "Children $alreadyStarted already have an unfinished document or an open case of the same template",
                         )
                     }
                     body.childIds.map { childId ->
@@ -251,15 +384,28 @@ class ChildDocumentController(
                             clock,
                             documents.map { it.id },
                         )
-                    documents
-                        .mapNotNull { document ->
-                            permittedActions[document.id]
-                                ?.takeIf { it.contains(Action.ChildDocument.READ) }
-                                ?.let { ChildDocumentSummaryWithPermittedActions(document, it) }
+                    val readableDocuments = documents.filter {
+                        permittedActions[it.id]?.contains(Action.ChildDocument.READ) == true
+                    }
+                    val attachments =
+                        getAttachmentsWithPermissions(
+                            tx,
+                            user,
+                            clock,
+                            readableDocuments.map { it.id },
+                        )
+                    readableDocuments
+                        .map { document ->
+                            ChildDocumentSummaryWithPermittedActions(
+                                document,
+                                permittedActions.getValue(document.id),
+                                attachments[document.id].orEmpty(),
+                            )
                         }
                         .onEach {
                             audit
                                 .add(it.data.id)
+                                .add(it.attachments.map { attachment -> attachment.data.versionId })
                                 .observeDate(
                                     (it.data.publishedAt ?: it.data.modifiedAt).toLocalDate(),
                                 )
@@ -272,7 +418,35 @@ class ChildDocumentController(
     data class ChildDocumentSummaryWithPermittedActions(
         val data: ChildDocumentSummary,
         val permittedActions: Set<Action.ChildDocument>,
+        val attachments: List<ChildDocumentAttachmentWithPermission>,
     )
+
+    private fun getAttachmentsWithPermissions(
+        tx: Database.Read,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        documentIds: Collection<ChildDocumentId>,
+    ): Map<ChildDocumentId, List<ChildDocumentAttachmentWithPermission>> {
+        val attachments = tx.getChildDocumentAttachments(documentIds)
+        val permittedActions =
+            accessControl.getPermittedActions<ChildDocumentId, Action.ChildDocument>(
+                tx,
+                user,
+                clock,
+                attachments.values.flatten().map { it.attachedDocumentId }.distinct(),
+            )
+        return attachments.mapValues { (_, documentAttachments) ->
+            documentAttachments.map {
+                ChildDocumentAttachmentWithPermission(
+                    data = it,
+                    canDownload =
+                        permittedActions[it.attachedDocumentId]?.contains(
+                            Action.ChildDocument.DOWNLOAD,
+                        ) == true,
+                )
+            }
+        }
+    }
 
     @GetMapping("/{documentId}")
     fun getDocument(
@@ -307,9 +481,19 @@ class ChildDocumentController(
                             documentId,
                         )
 
+                    val caseProcess =
+                        tx.getCaseProcessByChildDocumentId(documentId)?.let {
+                            ChildDocumentCaseProcess(
+                                caseIdentifier = it.caseIdentifier,
+                                closed =
+                                    it.history.lastOrNull()?.state == CaseProcessState.COMPLETED,
+                            )
+                        }
+
                     ChildDocumentWithPermittedActions(
                         data = document,
                         permittedActions = permittedActions,
+                        caseProcess = caseProcess,
                     )
                 }
             }
@@ -645,6 +829,10 @@ class ChildDocumentController(
                     }
                     assertTemplateValidityNotEnded(document, clock.today())
 
+                    if (tx.caseHasDocumentsCreatedAfter(documentId)) {
+                        throw BadRequest("A later document of the case already exists")
+                    }
+
                     val statusTransition =
                         validateStatusTransition(
                             document = document,
@@ -693,7 +881,13 @@ class ChildDocumentController(
                             ?: throw NotFound("Document $documentId not found")
                     audit.add(document.child.id).addMeta("templateName", document.template.name)
 
-                    deleteProcessByDocumentId(tx, documentId)
+                    val processId = tx.getChildDocumentCaseProcessId(documentId)
+                    if (tx.caseHasDocumentsCreatedAfter(documentId)) {
+                        throw BadRequest("A later document of the case already exists")
+                    }
+                    if (tx.isAttachedToOtherDocument(documentId)) {
+                        throw BadRequest("The document is attached to another document")
+                    }
 
                     val publishedVersions = tx.getChildDocumentPublishedVersions(documentId)
 
@@ -708,6 +902,7 @@ class ChildDocumentController(
                     }
 
                     tx.deleteChildDocumentDraft(documentId)
+                    tx.deleteOrphanedCaseProcesses(listOfNotNull(processId))
                 }
             }
             .also { audit.log(Audit.ChildDocumentDelete, clock) }
@@ -842,6 +1037,218 @@ class ChildDocumentController(
                 }
             }
             .also { audit.log(Audit.ChildDocumentDownload, clock) }
+    }
+
+    @GetMapping("/{documentId}/attachments")
+    fun getChildDocumentAttachments(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @PathVariable documentId: ChildDocumentId,
+    ): List<ChildDocumentAttachmentWithPermission> {
+        val audit = AuditContext().add(documentId)
+        return db.connect { dbc ->
+                dbc.read { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.ChildDocument.READ,
+                        documentId,
+                    )
+                    tx.getChildDocumentChildId(documentId)?.let { audit.add(it) }
+                    getAttachmentsWithPermissions(tx, user, clock, listOf(documentId))[documentId]
+                        .orEmpty()
+                        .also { attachments -> audit.add(attachments.map { it.data.versionId }) }
+                }
+            }
+            .also { audit.log(Audit.ChildDocumentAttachmentsRead, clock) }
+    }
+
+    @GetMapping("/{documentId}/attachment-candidates")
+    fun getChildDocumentAttachmentCandidates(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @PathVariable documentId: ChildDocumentId,
+    ): List<ChildDocumentAttachmentCandidate> {
+        val audit = AuditContext().add(documentId)
+        return db.connect { dbc ->
+                dbc.read { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.ChildDocument.UPDATE,
+                        documentId,
+                    )
+                    val document =
+                        tx.getChildDocument(documentId)
+                            ?: throw NotFound("Document $documentId not found")
+                    audit.add(document.child.id)
+                    if (!document.template.attachmentsAllowed)
+                        throw BadRequest("The document's template doesn't allow attachments")
+
+                    val candidates = tx.getChildDocumentAttachmentCandidates(documentId)
+                    val permittedActions =
+                        accessControl.getPermittedActions<ChildDocumentId, Action.ChildDocument>(
+                            tx,
+                            user,
+                            clock,
+                            candidates.map { it.id },
+                        )
+                    candidates
+                        .filter {
+                            permittedActions[it.id]?.contains(Action.ChildDocument.READ) == true
+                        }
+                        .also { readable -> audit.add(readable.map { it.id }) }
+                }
+            }
+            .also { audit.log(Audit.ChildDocumentAttachmentCandidatesRead, clock) }
+    }
+
+    data class ChildDocumentAttachmentRequest(val attachedDocumentId: ChildDocumentId)
+
+    @PostMapping("/{documentId}/attachments")
+    fun createChildDocumentAttachment(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @PathVariable documentId: ChildDocumentId,
+        @RequestBody body: ChildDocumentAttachmentRequest,
+    ) {
+        val audit =
+            AuditContext().add(documentId).addMeta("attachedDocumentId", body.attachedDocumentId)
+        db.connect { dbc ->
+                dbc.transaction { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.ChildDocument.UPDATE,
+                        documentId,
+                    )
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.ChildDocument.READ,
+                        body.attachedDocumentId,
+                    )
+                    val document = getDocumentForAttachmentChange(tx, user, clock, documentId)
+                    audit.add(document.child.id)
+                    if (
+                        tx.getChildDocumentAttachmentCandidates(documentId).none {
+                            it.id == body.attachedDocumentId
+                        }
+                    )
+                        throw BadRequest(
+                            "Document ${body.attachedDocumentId} can't be attached to document $documentId",
+                        )
+                    tx.insertChildDocumentAttachment(
+                        documentId = documentId,
+                        attachedDocumentId = body.attachedDocumentId,
+                        now = clock.now(),
+                        userId = user.evakaUserId,
+                    )
+                }
+            }
+            .also { audit.log(Audit.ChildDocumentAttachmentCreate, clock) }
+    }
+
+    @DeleteMapping("/{documentId}/attachments/{attachedDocumentId}")
+    fun deleteChildDocumentAttachment(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @PathVariable documentId: ChildDocumentId,
+        @PathVariable attachedDocumentId: ChildDocumentId,
+    ) {
+        val audit = AuditContext().add(documentId).addMeta("attachedDocumentId", attachedDocumentId)
+        db.connect { dbc ->
+                dbc.transaction { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.ChildDocument.UPDATE,
+                        documentId,
+                    )
+                    val document = getDocumentForAttachmentChange(tx, user, clock, documentId)
+                    audit.add(document.child.id)
+                    tx.deleteChildDocumentAttachment(documentId, attachedDocumentId)
+                }
+            }
+            .also { audit.log(Audit.ChildDocumentAttachmentDelete, clock) }
+    }
+
+    /**
+     * Attachments can be changed while the document's content can, and its published versions keep
+     * the attachments they had
+     */
+    private fun getDocumentForAttachmentChange(
+        tx: Database.Read,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        documentId: ChildDocumentId,
+    ): ChildDocumentDetails {
+        val document =
+            tx.getChildDocument(documentId) ?: throw NotFound("Document $documentId not found")
+        if (!document.template.attachmentsAllowed)
+            throw BadRequest("The document's template doesn't allow attachments")
+        if (!document.status.employeeEditable)
+            throw BadRequest("Cannot change the attachments of a document in this status")
+        assertTemplateValidityNotEnded(document, clock.today())
+        tx.getCurrentWriteLock(documentId, clock.now())?.also { lock ->
+            if (lock.lockedBy != user.id) {
+                throw Conflict(
+                    message = "Did not own the lock on the document",
+                    errorCode = "invalid-lock",
+                )
+            }
+        }
+        return document
+    }
+
+    @GetMapping("/{documentId}/attachments/{versionId}/pdf")
+    fun downloadChildDocumentAttachment(
+        db: Database,
+        user: AuthenticatedUser.Employee,
+        clock: EvakaClock,
+        @PathVariable documentId: ChildDocumentId,
+        @PathVariable versionId: ChildDocumentPublishedVersionId,
+    ): ResponseEntity<Any> {
+        val audit = AuditContext().add(documentId).add(versionId)
+        return db.connect { dbc ->
+                dbc.read { tx ->
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.ChildDocument.READ,
+                        documentId,
+                    )
+                    tx.getChildDocumentChildId(documentId)?.let { audit.add(it) }
+                    val attachment =
+                        tx.getChildDocumentAttachments(documentId).find {
+                            it.versionId == versionId
+                        } ?: throw NotFound("Document $documentId has no attachment $versionId")
+                    audit.addMeta("attachedDocumentId", attachment.attachedDocumentId)
+                    accessControl.requirePermissionFor(
+                        tx,
+                        user,
+                        clock,
+                        Action.ChildDocument.DOWNLOAD,
+                        attachment.attachedDocumentId,
+                    )
+                    childDocumentService.getPdfResponse(
+                        tx,
+                        attachment.attachedDocumentId,
+                        attachment.versionNumber,
+                    )
+                }
+            }
+            .also { audit.log(Audit.ChildDocumentAttachmentDownload, clock) }
     }
 
     data class ProposeChildDocumentDecisionRequest(val decisionMaker: EmployeeId)
@@ -1171,21 +1578,29 @@ class ChildDocumentController(
     }
 }
 
-private fun getTemplate(
+/**
+ * The template of a new document for the child. A document that opens a new case, or has no case,
+ * needs a template that fits the child's placement. A document that joins an open case doesn't.
+ */
+private fun getTemplateForNewDocument(
     tx: Database.Transaction,
-    body: ChildDocumentCreateRequest,
+    childId: ChildId,
+    templateId: DocumentTemplateId,
     clock: EvakaClock,
 ): DocumentTemplate {
     val template =
-        tx.getTemplate(body.templateId)?.also {
+        tx.getTemplate(templateId)?.also {
             if (!it.published || !it.validity.includes(clock.today())) {
                 throw BadRequest("Invalid template")
             }
         } ?: throw NotFound()
 
+    val process = template.process
+    if (process != null && tx.getOpenChildDocumentCase(childId, process.id) != null) return template
+
     val placement =
         tx.getCurrentOrNextPlacement(
-            body.childId,
+            childId,
             clock.today(),
             CITIZEN_DOCUMENT_CREATION_DAYS_BEFORE_PLACEMENT,
         ) ?: throw BadRequest("Child has no current or upcoming placement for the template")
@@ -1198,13 +1613,13 @@ private fun getTemplate(
             clock.today(),
         )
     ) {
-        throw BadRequest("Template ${body.templateId} is not applicable to the child's placement")
+        throw BadRequest("Template $templateId is not applicable to the child's placement")
     }
 
-    val sameTemplateAlreadyStarted =
-        tx.getNonCompletedChildDocumentChildIds(template.id, setOf(body.childId))
-            .contains(body.childId)
-    if (sameTemplateAlreadyStarted) {
+    if (
+        process == null &&
+            tx.getNonCompletedChildDocumentChildIds(template.id, setOf(childId)).contains(childId)
+    ) {
         throw Conflict("Child already has incomplete document of the same template")
     }
     return template
@@ -1252,6 +1667,12 @@ fun validateStatusTransition(
             ?: throw BadRequest("Already in the ${if (goingForward) "final" else "first"} status")
     if (newStatus != requestedStatus) {
         throw Conflict("Idempotency issue: statuses do not match")
+    }
+
+    if (document.template.type == ChildDocumentType.HEARING_INVITATION) {
+        if (!goingForward && document.status == DocumentStatus.COMPLETED) {
+            throw BadRequest("A hearing invitation cannot be reverted once it has been sent")
+        }
     }
 
     if (document.template.type.decision) {
