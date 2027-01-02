@@ -3532,9 +3532,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vitejs/plugin-legacy@npm:8.2.6":
-  version: 8.2.6
-  resolution: "@vitejs/plugin-legacy@npm:8.2.6"
+"@vitejs/plugin-legacy@npm:8.2.7":
+  version: 8.2.7
+  resolution: "@vitejs/plugin-legacy@npm:8.2.7"
   dependencies:
     "@babel/core": "npm:^7.29.21"
     "@babel/plugin-transform-dynamic-import": "npm:^7.29.17"
@@ -3551,7 +3551,7 @@ __metadata:
   peerDependencies:
     terser: ^5.16.0
     vite: ^8.0.0
-  checksum: 10/fb3fd5a0626d3847a4174e022905fc1a88a974f703ea7efb162dfb562ffa809929cae29a3024d56365e647e8461e42e61871632ce31f8b094c1f6a8515454c5d
+  checksum: 10/3698bedb78a9d4a3f4bbb072d97c5d74c9f378afb8c37a9464204bfdb680f97de227209bea2f2fdbb3029d44fef88e93b4c7edc0129721080e77ae0e41eecde8
   languageName: node
   linkType: hard
 
@@ -4601,7 +4601,7 @@ __metadata:
     "@types/punycode": "npm:2.1.4"
     "@types/react": "npm:19.3.4"
     "@types/react-dom": "npm:19.3.0"
-    "@vitejs/plugin-legacy": "npm:8.2.6"
+    "@vitejs/plugin-legacy": "npm:8.2.7"
     "@vitejs/plugin-react": "npm:6.3.1"
     autosize: "npm:6.0.1"
     axios: "npm:1.22.0"
