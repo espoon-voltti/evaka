@@ -197,7 +197,7 @@ dependencies {
     testImplementation("com.networknt:json-schema-validator")
     testImplementation("com.squareup.okhttp3:mockwebserver")
     testImplementation("org.junit-pioneer:junit-pioneer:2.3.0")
-    testImplementation("org.wiremock.integrations:wiremock-spring-boot:4.4.5")
+    testImplementation("org.wiremock.integrations:wiremock-spring-boot:4.4.7")
 
     integrationTestImplementation("com.upokecenter:cbor")
 
