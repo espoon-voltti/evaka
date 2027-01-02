@@ -3981,12 +3981,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"chart.js@npm:4.6.3":
-  version: 4.6.3
-  resolution: "chart.js@npm:4.6.3"
+"chart.js@npm:4.6.4":
+  version: 4.6.4
+  resolution: "chart.js@npm:4.6.4"
   dependencies:
     "@kurkle/color": "npm:^0.6.6"
-  checksum: 10/10b3fb083a326a902ca25c5187c76dd2a3e78f368c86de50f3fed483de1acecd7e8d02b8f04a32cebd4048fbe15328592c724bfdc102fc16cb36ee7567e263f2
+  checksum: 10/26907611313740a6541fef863bead4fba2b6fbf8ee42b7d6e6b6b852ecb16222551ecf534698c8069ec986421b4caa7030a02b9d92e9ad4e907060530b61c61a
   languageName: node
   linkType: hard
 
@@ -4605,7 +4605,7 @@ __metadata:
     "@vitejs/plugin-react": "npm:6.3.1"
     autosize: "npm:6.0.1"
     axios: "npm:1.22.0"
-    chart.js: "npm:4.6.3"
+    chart.js: "npm:4.6.4"
     chartjs-adapter-date-fns: "npm:3.0.0"
     chartjs-plugin-annotation: "npm:3.1.0"
     classnames: "npm:2.5.1"
